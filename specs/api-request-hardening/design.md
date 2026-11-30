@@ -63,6 +63,7 @@ En el prototipo, con las mismas sondas, **cero líneas insertadas**, ninguno de 
 | api | `src/app.ts` | `allowList` del límite con `isApiRoute` |
 | api | `src/lib/logging.ts` | `escapeControl`; rama no OIDC de `writeAuthLog`; comentarios |
 | api | `src/auth.ts` | `onError` fijo en vez de getter; `onOidcError` → `onAuthError`; comentarios |
+| api | `src/plugins/auth.ts` | solo el comentario de `OIDC_RATE_LIMIT`, que esta feature deja desfasado (añadido tras la revisión 1) |
 | api | `test/rate-limit.test.ts`, `logging.test.ts`, `auth-console.test.ts`, `mobile-auth.test.ts`, `static-spa.test.ts` | tests |
 
 ```ts

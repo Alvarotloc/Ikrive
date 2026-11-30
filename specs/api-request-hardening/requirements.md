@@ -5,7 +5,7 @@
 ## Límite
 
 ## R1
-CUANDO una petición llega a una ruta registrada bajo `/api/`, el sistema DEBE contarla en el límite global de 300/min por IP, en el mismo contador para todas las grafías.
+CUANDO una petición llega a una ruta registrada bajo `/api/`, el sistema DEBE contarla en el límite global de 300/min por IP, en el mismo contador para todas las grafías, salvo en las rutas con límite propio (R2), donde ese límite sustituye al global.
 
 ## R2
 CUANDO una petición llega con cualquier grafía a una ruta con límite propio (`/api/public/reports/:token` y el PDF del informe de venta), el sistema DEBE aplicarle ese límite.
