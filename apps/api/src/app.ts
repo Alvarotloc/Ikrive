@@ -18,6 +18,7 @@ import { createAdminUsersService } from './modules/admin-users/service';
 import { createAttachmentsRepository } from './modules/attachments/repository';
 import { attachmentsRoutes } from './modules/attachments/routes';
 import { createAttachmentsService } from './modules/attachments/service';
+import { authConfigRoutes } from './modules/auth-config/routes';
 import { createCalendarRepository } from './modules/calendar/repository';
 import { calendarFeedRoutes, calendarFeedSettingsRoutes } from './modules/calendar/routes';
 import { createCalendarService } from './modules/calendar/service';
@@ -68,6 +69,8 @@ import { createStatsService } from './modules/stats/service';
 import { createVehiclesRepository } from './modules/vehicles/repository';
 import { vehiclesRoutes } from './modules/vehicles/routes';
 import { createVehiclesService } from './modules/vehicles/service';
+import { createOidcDiscovery } from './oidc/discovery';
+import { OIDC_PATHS } from './oidc/plugin';
 import authPlugin from './plugins/auth';
 import corsPlugin from './plugins/cors';
 import errorsPlugin, { problem } from './plugins/errors';
@@ -76,7 +79,7 @@ import staticSpa from './plugins/static-spa';
 export interface AppDeps {
   config: Config;
   db: Db;
-  /** HTTP client for the notification channels; tests replace it so nothing reaches the network. */
+  /** HTTP client for the notification channels and the OIDC provider; tests replace it so nothing reaches the network. */
   fetch?: typeof globalThis.fetch;
   /** Log destination; tests pass one to inspect the logs (otherwise logging is off under `test`). */
   logStream?: LogStream;
@@ -109,8 +112,16 @@ export async function buildApp({ config, db, fetch = globalThis.fetch, logStream
   });
   await app.register(multipart, { limits: { fileSize: config.MAX_UPLOAD_MB * 1024 * 1024, files: 1 } });
 
-  const auth = createAuth(db, config);
-  await app.register(authPlugin, { auth });
+  const oidc = config.OIDC && {
+    config: config.OIDC,
+    discovery: createOidcDiscovery({ issuerUrl: config.OIDC.issuerUrl, fetch, log: app.log }),
+    fetch,
+    log: app.log,
+  };
+  // Not awaited: a provider that is down or hangs must not delay the start.
+  void oidc?.discovery.refresh();
+  const auth = createAuth(db, config, oidc);
+  await app.register(authPlugin, { auth, oidcPaths: oidc ? OIDC_PATHS : undefined });
 
   // Composition root: wire repositories -> services -> routes.
   const storage = createFileStorage(uploadsPath(config));
@@ -237,6 +248,9 @@ export async function buildApp({ config, db, fetch = globalThis.fetch, logStream
   await app.register(
     async (api) => {
       await api.register(healthRoutes);
+      await api.register(authConfigRoutes, {
+        oidc: oidc && { name: oidc.config.providerName, discovery: oidc.discovery },
+      });
       await api.register(clientConfigRoutes, {
         maxUploadMb: config.MAX_UPLOAD_MB,
         localBaseUrl: isLocalBaseUrl(config.BASE_URL),

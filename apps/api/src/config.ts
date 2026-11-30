@@ -7,6 +7,34 @@ const booleanString = z
 /** An origin as sent in the `Origin` header: `scheme://host[:port]`, without path, query, fragment or wildcard. */
 const ORIGIN_PATTERN = /^[a-z][a-z0-9+.-]*:\/\/[^/?#\s*]+$/i;
 
+/** Optional text: surrounding spaces do not count and a blank value is the same as no value. */
+const optionalText = z
+  .string()
+  .trim()
+  .transform((value) => value || undefined)
+  .optional();
+
+/** Variables that OIDC needs together: none of them works without the others. */
+const OIDC_REQUIRED = ['OIDC_ISSUER_URL', 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET'] as const;
+
+const DEFAULT_OIDC_PROVIDER_NAME = 'SSO';
+
+/** OIDC login (`config.OIDC`); without its variables, OIDC is off. */
+export interface OidcConfig {
+  issuerUrl: string;
+  clientId: string;
+  clientSecret: string;
+  /** Name of the provider shown on the login page. */
+  providerName: string;
+}
+
+/** An `http(s)` URL without credentials, query or fragment. */
+function isIssuerUrl(value: string): boolean {
+  if (/[?#]/.test(value) || !URL.canParse(value)) return false;
+  const url = new URL(value);
+  return /^https?:$/.test(url.protocol) && !url.username && !url.password;
+}
+
 const INSECURE_DEV_SECRET = 'ikrive-insecure-development-secret-change-me';
 
 const envObjectSchema = z.object({
@@ -38,21 +66,53 @@ const envObjectSchema = z.object({
     .pipe(z.array(z.string().regex(ORIGIN_PATTERN, 'Expected origins like scheme://host[:port]'))),
   /** Directory with the built SPA. When set, the API also serves the frontend. */
   WEB_DIST_DIR: z.string().optional(),
+  OIDC_ISSUER_URL: optionalText,
+  OIDC_CLIENT_ID: optionalText,
+  OIDC_CLIENT_SECRET: optionalText,
+  OIDC_PROVIDER_NAME: optionalText,
 });
 
 /** Keys of the environment the API reads (documented in `docs/self-hosting.md`). */
 export const ENV_VARIABLES = Object.keys(envObjectSchema.shape);
 
+type OidcEnv = Pick<z.infer<typeof envObjectSchema>, (typeof OIDC_REQUIRED)[number] | 'OIDC_PROVIDER_NAME'>;
+
+/** OIDC configuration, `null` when it is off; adds an issue for each variable that is missing or invalid. */
+function parseOidc(env: OidcEnv, ctx: z.RefinementCtx): OidcConfig | null {
+  const { OIDC_ISSUER_URL: issuerUrl, OIDC_CLIENT_ID: clientId, OIDC_CLIENT_SECRET: clientSecret } = env;
+  if (!issuerUrl && !clientId && !clientSecret && !env.OIDC_PROVIDER_NAME) return null;
+  for (const key of OIDC_REQUIRED) {
+    if (env[key]) continue;
+    ctx.addIssue({ code: 'custom', path: [key], message: `${key} is required to enable OIDC` });
+  }
+  if (issuerUrl && !isIssuerUrl(issuerUrl)) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['OIDC_ISSUER_URL'],
+      message: 'OIDC_ISSUER_URL must be an http(s) URL without credentials, query or fragment',
+    });
+  }
+  if (!issuerUrl || !clientId || !clientSecret) return null;
+  return {
+    issuerUrl,
+    clientId,
+    clientSecret,
+    providerName: env.OIDC_PROVIDER_NAME ?? DEFAULT_OIDC_PROVIDER_NAME,
+  };
+}
+
 const envSchema = envObjectSchema.transform((env, ctx) => {
+  const { OIDC_ISSUER_URL, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_PROVIDER_NAME, ...rest } = env;
   if (!env.AUTH_SECRET && env.NODE_ENV === 'production') {
     ctx.addIssue({
       code: 'custom',
       path: ['AUTH_SECRET'],
       message: 'AUTH_SECRET is required in production',
     });
-    return z.NEVER;
   }
-  return { ...env, AUTH_SECRET: env.AUTH_SECRET ?? INSECURE_DEV_SECRET };
+  // Every issue at once; any of them makes the parse fail, whatever is returned.
+  const OIDC = parseOidc({ OIDC_ISSUER_URL, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_PROVIDER_NAME }, ctx);
+  return { ...rest, AUTH_SECRET: env.AUTH_SECRET ?? INSECURE_DEV_SECRET, OIDC };
 });
 
 export type Config = z.infer<typeof envSchema>;

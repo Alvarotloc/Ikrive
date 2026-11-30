@@ -1532,7 +1532,7 @@
       "name": "oidc-login-api",
       "phase": "9",
       "title": "Login OIDC/SSO en la API",
-      "description": "Proveedor OIDC opcional configurado por entorno con Better Auth, compatible con DISABLE_SIGNUP y con la sesión por token de la app móvil.",
+      "description": "Proveedor OIDC opcional configurado por entorno con Better Auth: configuración, discovery, endpoint público, flujo web, verificación de identidad y errores, compatible con DISABLE_SIGNUP. La vinculación explícita y la sesión por token de la app van en oidc-link-app-api (#100).",
       "acceptance": [
         "Sin variables OIDC el comportamiento de login no cambia, y una configuración incompleta hace fallar el arranque con un mensaje claro",
         "Con OIDC configurado, un test contra un proveedor simulado completa el flujo y crea una sesión",
@@ -1542,20 +1542,42 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
-      "status": "pending"
+      "status": "done"
+    },
+    {
+      "id": 100,
+      "name": "oidc-link-app-api",
+      "phase": "9",
+      "title": "Vinculación explícita y sesión por token con OIDC",
+      "description": "Segunda parte de oidc-login-api (#91): vincular una cuenta existente con el proveedor desde una sesión iniciada, y canje de un código de un solo uso con PKCE por una sesión por token para la app móvil. Va después de #91 y antes de oidc-login-web (#92). El índice único de account se añadió en el Gate 2 de #91, después de redactar el spec: revisarlo antes de su Gate 1.",
+      "acceptance": [
+        "Un usuario con sesión vincula una identidad de su mismo email verificado por el proveedor, conserva su contraseña y después entra por OIDC",
+        "La vinculación se rechaza con un código estable si el email difiere, no está verificado o la identidad es de otro usuario",
+        "La app canjea un código de un solo uso, ligado a su code_challenge, por una sesión propia válida como Bearer, sin que el token viaje en una URL",
+        "Un código desconocido, caducado, ya usado o con otro verifier no crea sesión",
+        "Un usuario desactivado ni vincula ni canjea",
+        "La tabla account tiene un índice único (provider_id, account_id), con migración para la API y el modo local del móvil que no falla si ya hay filas duplicadas, y dos vinculaciones simultáneas de una identidad dejan una sola fila",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "spec_ready"
     },
     {
       "id": 92,
       "name": "oidc-login-web",
       "phase": "9",
       "title": "Login OIDC/SSO en la web y la app",
-      "description": "Botón de entrar con el proveedor en el login, en la web y en el modo «Mi servidor» de la APK, y documentación de configuración.",
+      "description": "Botón de entrar con el proveedor en el login, en la web y en el modo «Mi servidor» de la APK, y documentación de configuración. Va después de oidc-link-app-api (#100).",
       "acceptance": [
         "El botón aparece solo si el servidor tiene OIDC activo y muestra el nombre del proveedor",
         "El flujo funciona en la web y vuelve a la app Android en «Mi servidor» con sesión por token",
         "Un error del proveedor vuelve al login con un mensaje comprensible",
         "La guía de autoalojamiento documenta las variables y un ejemplo de proveedor",
         "Todos los textos existen en es y en",
+        "Ajustes permite vincular la cuenta con el proveedor desde una sesión web e indica si ya está vinculada",
+        "La página /app-login pide un toque antes de abrir la app y avisa de cerrarla si no se ha iniciado el login",
+        "Cada código de OIDC_ERROR_CODES tiene su mensaje, y account_not_linked explica cómo vincular la cuenta",
+        "La guía avisa de que, si el IdP recicla direcciones de email, quien herede una podría vincularse a la cuenta que la usaba, y de que un proxy con access log registra la query del callback",
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
@@ -1595,11 +1617,27 @@
       "status": "pending"
     },
     {
+      "id": 101,
+      "name": "api-request-hardening",
+      "phase": "9",
+      "title": "Límite global y registro de las rutas de auth",
+      "description": "Dos fallos anteriores a #91, detectados en su revisión. isApiRequest mira la URL sin decodificar, así que rutas como /%61pi/auth/../../api/auth/get-session esquivan el límite global de 300/min. Y las rutas de auth que no son OIDC escriben en consola valores de la query sin escapar (Invalid callbackURL: …), lo que puede permitir insertar líneas falsas. Va antes de release-v0-4-0.",
+      "acceptance": [
+        "El límite global cuenta toda petición que llega a un endpoint de /api/*, sea cual sea la grafía (codificada, con segmentos .., en forma absoluta), y un test por socket real lo comprueba",
+        "Los estáticos de la SPA siguen exentos del límite",
+        "Ningún valor de la query ni de las cabeceras llega sin escapar a la consola en las rutas de auth, y un salto de línea no inserta líneas en el log",
+        "El límite y los logs de las rutas OIDC de #91 no cambian",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
       "id": 93,
       "name": "release-v0-4-0",
       "phase": "9",
       "title": "Release v0.4.0 y cierre de la fase 9",
-      "description": "CHANGELOG, versión de los package.json, estado de la fase en docs/PLAN.md y README. El tag v0.4.0 solo se sube con confirmación explícita del humano tras el merge. Va después de data-import-strict-schemas (#98), que entra en esta versión.",
+      "description": "CHANGELOG, versión de los package.json, estado de la fase en docs/PLAN.md y README. El tag v0.4.0 solo se sube con confirmación explícita del humano tras el merge. Va después de data-import-strict-schemas (#98), que entra en esta versión. También va después de api-request-hardening (#101).",
       "acceptance": [
         "CHANGELOG.md tiene la sección [0.4.0] con fecha y [Unreleased] queda vacío",
         "La versión de todos los package.json del monorepo es 0.4.0",
@@ -1607,7 +1645,8 @@
         "Las notas de la release avisan de que un zip exportado con v0.4.0 e importado en una versión anterior pierde los gastos y los documentos (con sus adjuntos) sin aviso (no se soporta volver a una versión anterior)",
         "pnpm harness --full pasa en verde",
         "Prueba manual en el APK del asistente de importación CSV (#86): el selector de ficheros acepta un .csv desde el gestor de archivos, la vista previa y la importación funcionan en modo local y un CSV cercano a 5 MiB no bloquea la pantalla",
-        "Prueba manual en el APK de los documentos (#90): «Hacer foto» en el alta, en la renovación y en «Archivos», recuperación de la foto si Android cierra la app con la cámara abierta, y «Añadir al calendario» en el calendario del teléfono"
+        "Prueba manual en el APK de los documentos (#90): «Hacer foto» en el alta, en la renovación y en «Archivos», recuperación de la foto si Android cierra la app con la cámara abierta, y «Añadir al calendario» en el calendario del teléfono",
+        "Prueba manual del login OIDC (#91, #92, #100) con al menos un IdP real (Authentik, Keycloak, Authelia o Pocket ID), por HTTPS, en navegador y en el APK"
       ],
       "sdd": false,
       "status": "pending"

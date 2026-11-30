@@ -2,7 +2,9 @@ import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
 import type { Auth, SessionUser } from '../auth';
-import { ForbiddenError, UnauthorizedError } from '../lib/errors';
+import { BadRequestError, ForbiddenError, UnauthorizedError } from '../lib/errors';
+import { withAuthLogging } from '../lib/logging';
+import { OIDC_CALLBACK_PATH, OIDC_COMPLETE_PATH } from '../oidc/plugin';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -22,7 +24,30 @@ export function currentUser(request: FastifyRequest): SessionUser {
   return request.user;
 }
 
-export default fp(async (app: FastifyInstance, { auth }: { auth: Auth }) => {
+/**
+ * Requests per minute, per IP and OIDC endpoint. Without the global `allowList`, which looks at the URL
+ * as written: the bridge has already resolved the endpoint, so `/%61pi/auth/..` must count too.
+ */
+const OIDC_RATE_LIMIT = { max: 20, timeWindow: '1 minute', allowList: [] };
+
+/**
+ * URL for Better Auth. The host and the protocol come from the client or the proxy: if they do not form
+ * a URL, or one that `Request` accepts (without credentials), the request is wrong, not the server.
+ */
+function requestUrl(request: FastifyRequest): URL {
+  const base = `${request.protocol}://${request.host}`;
+  const url = URL.canParse(request.url, base) ? new URL(request.url, base) : null;
+  if (!url || url.username || url.password) throw new BadRequestError('Invalid host or protocol');
+  return url;
+}
+
+export interface AuthPluginOptions {
+  auth: Auth;
+  /** OIDC endpoints, limited by IP here; `undefined` without OIDC. */
+  oidcPaths?: readonly string[];
+}
+
+export default fp(async (app: FastifyInstance, { auth, oidcPaths }: AuthPluginOptions) => {
   app.decorateRequest('user', null);
 
   app.decorate('authenticate', async (request: FastifyRequest) => {
@@ -36,19 +61,30 @@ export default fp(async (app: FastifyInstance, { auth }: { auth: Auth }) => {
     if (currentUser(request).role !== 'admin') throw new ForbiddenError();
   });
 
+  const oidcLimits = new Map(oidcPaths?.map((path) => [path, app.createRateLimit(OIDC_RATE_LIMIT)]));
+
   // Bridge Fastify <-> Better Auth's Fetch-based handler.
   app.route({
     method: ['GET', 'POST'],
     url: '/api/auth/*',
     async handler(request, reply) {
-      const url = new URL(request.url, `${request.protocol}://${request.host}`);
-      const response = await auth.handler(
-        new Request(url, {
-          method: request.method,
-          headers: fromNodeHeaders(request.headers),
-          body: request.body === undefined ? undefined : JSON.stringify(request.body),
-        }),
-      );
+      const url = requestUrl(request);
+      // By the path Better Auth will route, so `/api/auth/x/../oidc/login` counts too.
+      const limit = await oidcLimits.get(url.pathname)?.(request);
+      if (limit && !limit.isAllowed && limit.isExceeded) {
+        reply.header('retry-after', limit.ttlInSeconds);
+        throw Object.assign(new Error('Rate limit exceeded'), { statusCode: 429 });
+      }
+      const authRequest = new Request(url, {
+        method: request.method,
+        headers: fromNodeHeaders(request.headers),
+        body: request.body === undefined ? undefined : JSON.stringify(request.body),
+      });
+      const response = await withAuthLogging(url.pathname, () => auth.handler(authRequest));
+      // The browser is here coming from the provider: it gets a page, never Better Auth's JSON.
+      if (oidcLimits.has(url.pathname) && url.pathname === OIDC_CALLBACK_PATH && response.status >= 400) {
+        return reply.redirect(`${OIDC_COMPLETE_PATH}?error=provider_error`);
+      }
       reply.status(response.status);
       // CORS headers come only from the CORS plugin: Better Auth's (the bearer plugin sets
       // `access-control-expose-headers`) would override them.
