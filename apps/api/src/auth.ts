@@ -6,7 +6,7 @@ import { count, eq } from 'drizzle-orm';
 import type { Config } from './config';
 import type { Db } from './db/client';
 import * as schema from './db/schema';
-import { isOidcRequest, UNEXPECTED_AUTH_ERROR, writeAuthLog } from './lib/logging';
+import { UNEXPECTED_AUTH_ERROR, writeAuthLog } from './lib/logging';
 import { OIDC_CALLBACK_ROUTE, OIDC_COMPLETE_PATH, OIDC_ROUTES, oidcPlugin } from './oidc/plugin';
 import type { OidcProviderDeps } from './oidc/provider';
 
@@ -39,11 +39,11 @@ const logAuth: NonNullable<NonNullable<BetterAuthOptions['logger']>['log']> = (l
   writeAuthLog(betterAuthLogger[level], message, args);
 
 /**
- * Errors that reach Better Auth's router on the OIDC endpoints. Its own handler writes the message of
- * some of them, and then the router writes the rest whole to `console`, not to the logger. An `APIError`
- * is a response: throwing one answers the same 500 without that.
+ * Errors that reach Better Auth's router. Its own handler writes the message of some of them, and then
+ * the router writes the rest whole to `console`, not to the logger. An `APIError` is a response: throwing
+ * one answers the same 500 without that.
  */
-function onOidcError(error: unknown) {
+function onAuthError(error: unknown) {
   if (isAPIError(error) && error.status !== 'INTERNAL_SERVER_ERROR') return;
   logAuth('error', UNEXPECTED_AUTH_ERROR, error);
   if (!isAPIError(error)) throw new APIError('INTERNAL_SERVER_ERROR');
@@ -98,10 +98,7 @@ export function createAuth(db: Db, config: Config, oidc: OidcProviderDeps | null
     logger: { log: logAuth },
     onAPIError: {
       ...(oidc ? { errorURL: `${trimSlashes(config.BASE_URL)}${OIDC_COMPLETE_PATH}` } : {}),
-      // Better Auth reads it on each error. A fixed handler would replace its own on every route.
-      get onError() {
-        return isOidcRequest() ? onOidcError : undefined;
-      },
+      onError: onAuthError,
     },
     rateLimit: {
       enabled: config.NODE_ENV === 'production',

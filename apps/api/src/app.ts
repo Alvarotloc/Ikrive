@@ -8,7 +8,7 @@ import { createAuth } from './auth';
 import type { Config } from './config';
 import type { Db } from './db/client';
 import { isLocalBaseUrl } from './lib/base-url';
-import { isApiRequest } from './lib/http';
+import { isApiRequest, isApiRoute } from './lib/http';
 import { type LogStream, loggerOptions } from './lib/logging';
 import { createFileStorage } from './lib/storage';
 import { adminRoutes } from './modules/admin/routes';
@@ -104,11 +104,12 @@ export async function buildApp({ config, db, fetch = globalThis.fetch, logStream
   // Before the rate limit, so a 429 for an allowed origin also carries CORS and the app can read it.
   await app.register(corsPlugin, { origins: config.TRUSTED_ORIGINS });
   // Only the API is rate limited: SPA static files and the client-route fallback are free,
-  // otherwise a few full page loads would exhaust the budget and the app would get 429s.
+  // otherwise a few full page loads would exhaust the budget and the app would get 429s. By the matched
+  // route: the URL can be written in many ways (`/%61pi/`) that reach the same endpoint.
   await app.register(rateLimit, {
     max: 300,
     timeWindow: '1 minute',
-    allowList: (request) => !isApiRequest(request.url),
+    allowList: (request) => !isApiRoute(request),
   });
   await app.register(multipart, { limits: { fileSize: config.MAX_UPLOAD_MB * 1024 * 1024, files: 1 } });
 
