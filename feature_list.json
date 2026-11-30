@@ -1532,7 +1532,7 @@
       "name": "oidc-login-api",
       "phase": "9",
       "title": "Login OIDC/SSO en la API",
-      "description": "Proveedor OIDC opcional configurado por entorno con Better Auth, compatible con DISABLE_SIGNUP y con la sesión por token de la app móvil.",
+      "description": "Proveedor OIDC opcional configurado por entorno con Better Auth: configuración, discovery, endpoint público, flujo web, verificación de identidad y errores, compatible con DISABLE_SIGNUP. La vinculación explícita y la sesión por token de la app van en oidc-link-app-api (#100).",
       "acceptance": [
         "Sin variables OIDC el comportamiento de login no cambia, y una configuración incompleta hace fallar el arranque con un mensaje claro",
         "Con OIDC configurado, un test contra un proveedor simulado completa el flujo y crea una sesión",
@@ -1542,20 +1542,40 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
-      "status": "pending"
+      "status": "in_progress"
+    },
+    {
+      "id": 100,
+      "name": "oidc-link-app-api",
+      "phase": "9",
+      "title": "Vinculación explícita y sesión por token con OIDC",
+      "description": "Segunda parte de oidc-login-api (#91): vincular una cuenta existente con el proveedor desde una sesión iniciada, y canje de un código de un solo uso con PKCE por una sesión por token para la app móvil. Va después de #91 y antes de oidc-login-web (#92).",
+      "acceptance": [
+        "Un usuario con sesión vincula una identidad de su mismo email verificado por el proveedor, conserva su contraseña y después entra por OIDC",
+        "La vinculación se rechaza con un código estable si el email difiere, no está verificado o la identidad es de otro usuario",
+        "La app canjea un código de un solo uso, ligado a su code_challenge, por una sesión propia válida como Bearer, sin que el token viaje en una URL",
+        "Un código desconocido, caducado, ya usado o con otro verifier no crea sesión",
+        "Un usuario desactivado ni vincula ni canjea",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "spec_ready"
     },
     {
       "id": 92,
       "name": "oidc-login-web",
       "phase": "9",
       "title": "Login OIDC/SSO en la web y la app",
-      "description": "Botón de entrar con el proveedor en el login, en la web y en el modo «Mi servidor» de la APK, y documentación de configuración.",
+      "description": "Botón de entrar con el proveedor en el login, en la web y en el modo «Mi servidor» de la APK, y documentación de configuración. Va después de oidc-link-app-api (#100).",
       "acceptance": [
         "El botón aparece solo si el servidor tiene OIDC activo y muestra el nombre del proveedor",
         "El flujo funciona en la web y vuelve a la app Android en «Mi servidor» con sesión por token",
         "Un error del proveedor vuelve al login con un mensaje comprensible",
         "La guía de autoalojamiento documenta las variables y un ejemplo de proveedor",
         "Todos los textos existen en es y en",
+        "Ajustes permite vincular la cuenta con el proveedor desde una sesión web e indica si ya está vinculada",
+        "La página /app-login pide un toque antes de abrir la app y avisa de cerrarla si no se ha iniciado el login",
+        "Cada código de OIDC_ERROR_CODES tiene su mensaje, y account_not_linked explica cómo vincular la cuenta",
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
