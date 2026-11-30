@@ -920,3 +920,19 @@
 - **Avisos pendientes:** sin probar en Android (criterio añadido a #93); «1.5» leído como 15 por `parseInteger` (se abre #99 `integer-input-decimals`, antes de #93); «Archivos» se puede cerrar durante una subida; una foto recuperada abre el alta aunque el vehículo se haya vendido o archivado; `daysFromToday` duplicado en dos E2E; capturas del README sin la sección.
 - **Tests:** shared 328, web 879, api 426; e2e 10/10 en la vuelta 1. `pnpm harness --full` en verde.
 - **Gate 2:** «merge» del humano, con las tres propuestas del leader → PR.
+
+## 2026-11-30 — #91 oidc-login-api
+
+- **Rama:** `feat/oidc-login-api` (`sdd: true`). Spec en `specs/oidc-login-api/` (37 requirements activos, 38 tasks), con 2 exploraciones previas (`progress/explore_oidc-login-api_*.md`).
+- **Cambios:**
+  - **Configuración y discovery:** grupo opcional `OIDC_*`; el discovery no bloquea el arranque y se reintenta. `GET /api/public/auth-config` anuncia el proveedor solo si está disponible.
+  - **Login web:** proveedor propio sobre Better Auth (en vez de `genericOAuth`) en `apps/api/src/oidc/`, con PKCE, `state`, `nonce` e `id_token` verificado con `jose`. No guarda tokens del proveedor. Errores como redirección con código estable.
+  - **Cuentas:** respeta `DISABLE_SIGNUP` y las desactivadas; vincula por email solo si está verificado en ambos lados.
+  - **Protección:** 20/min por `request.ip` en los endpoints OIDC; su query no llega al log ni a la consola de Better Auth.
+  - **Dependencias:** `jose` directa y `better-auth` 1.7.7 exacta en api y web. Sin migración.
+- **Cambia también sin OIDC:** host o protocolo inválido en `/api/auth/*` da 400 en vez de 500; menos detalle de los errores en las rutas del callback y de OIDC; `err.rawPacket` no se registra.
+- **Gate 1:** primera vuelta con cambios (partir en #91 y #100 `oidc-link-app-api`, límite con la IP de Fastify, versión exacta también en web, criterios de #92); segunda, aprobado.
+- **Revisión:** dos CHANGES_REQUESTED (límite evitable por la `allowList` global; `code`/`state` en el log; valores de la query en la consola de Better Auth) y APPROVED en la tercera (`progress/review_oidc-login-api.md`). El leader eligió el arreglo A para la consola.
+- **Tests:** api 663, web 879, shared 328, db 3, e2e unitarios 6. `pnpm harness --full` en verde.
+- **Sin probar:** IdP real, navegador, HTTPS, arm64 y `pnpm test:e2e`; Docker, solo por el implementer y antes de las correcciones. Prueba manual con un IdP real añadida a #93.
+- **Gate 2:** «merge con los avisos» del humano. Se corrigen design › Logs y R35; la concurrencia se acepta en #91 y #100 gana el índice único de `account` (su spec, aún sin aprobar, hay que revisarlo); #92 avisa de emails reciclados; se abre #101 `api-request-hardening` (límite global evitable y query sin escapar en consola, anteriores a #91), antes de #93 → PR.
