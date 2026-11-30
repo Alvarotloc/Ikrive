@@ -108,4 +108,18 @@ describe('job CLI', () => {
       expect(existsSync(join(dataDir, 'ikrive.db'))).toBe(false);
     }
   });
+
+  it('fails with an incomplete OIDC configuration', async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'ikrive-cli-'));
+    const stdout = output();
+    const run = runJobCli(['reminders'], {
+      env: { ...envFor(dataDir), OIDC_ISSUER_URL: 'https://id.example.com' },
+      stdout: stdout.stream,
+      stderr: output().stream,
+    });
+
+    await expect(run).rejects.toThrow(/Invalid configuration[\s\S]*OIDC_CLIENT_ID[\s\S]*OIDC_CLIENT_SECRET/);
+    expect(stdout.text()).toBe('');
+    expect(existsSync(join(dataDir, 'ikrive.db'))).toBe(false);
+  });
 });

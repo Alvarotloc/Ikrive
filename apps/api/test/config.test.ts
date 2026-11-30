@@ -34,3 +34,87 @@ describe('TRUSTED_ORIGINS', () => {
     }
   });
 });
+
+describe('OIDC', () => {
+  const ISSUER = 'https://id.example.com/app';
+  const SECRET = 'a-very-private-client-secret';
+  const complete: Record<string, string> = {
+    OIDC_ISSUER_URL: ISSUER,
+    OIDC_CLIENT_ID: 'ikrive-client',
+    OIDC_CLIENT_SECRET: SECRET,
+  };
+  const required = Object.keys(complete);
+
+  /** Message of the configuration error, `''` when the configuration is valid. */
+  function failure(env: Record<string, string>): string {
+    try {
+      load(env);
+      return '';
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  it('leaves OIDC off without variables', () => {
+    expect(load().OIDC).toBeNull();
+  });
+
+  it('reads a complete OIDC configuration', () => {
+    const base = { issuerUrl: ISSUER, clientId: 'ikrive-client', clientSecret: SECRET };
+    expect(load(complete).OIDC).toEqual({ ...base, providerName: 'SSO' });
+    expect(load({ ...complete, OIDC_PROVIDER_NAME: ' Authentik ' }).OIDC).toEqual({
+      ...base,
+      providerName: 'Authentik',
+    });
+  });
+
+  it('rejects an incomplete OIDC configuration naming the missing variables', () => {
+    // Every proper subset of the required variables (as a bitmask), with and without the name.
+    for (let mask = 0; mask < 7; mask++) {
+      const present = required.filter((_, index) => mask & (1 << index));
+      const missing = required.filter((key) => !present.includes(key));
+      for (const name of [undefined, 'Provider Name']) {
+        if (mask === 0 && !name) continue;
+        const env = Object.fromEntries(present.map((key) => [key, complete[key] ?? '']));
+        const message = failure(name ? { ...env, OIDC_PROVIDER_NAME: name } : env);
+        expect(message).toMatch(/^Invalid configuration/);
+        for (const key of missing) expect(message).toContain(key);
+        for (const key of present) expect(message).not.toContain(key);
+        for (const value of [...Object.values(complete), 'Provider Name']) {
+          expect(message).not.toContain(value);
+        }
+      }
+    }
+  });
+
+  it('treats blank OIDC variables as undefined', () => {
+    const keys = [...required, 'OIDC_PROVIDER_NAME'];
+    for (const blank of ['', '   ', '\t']) {
+      expect(load(Object.fromEntries(keys.map((key) => [key, blank]))).OIDC).toBeNull();
+      expect(failure({ ...complete, OIDC_CLIENT_SECRET: blank })).toContain('OIDC_CLIENT_SECRET');
+      expect(load({ ...complete, OIDC_PROVIDER_NAME: blank }).OIDC?.providerName).toBe('SSO');
+    }
+  });
+
+  it('rejects an invalid OIDC issuer URL', () => {
+    for (const url of [
+      'id.example.com',
+      'ftp://id.example.com',
+      'https://user:hunter2@id.example.com',
+      'https://user@id.example.com',
+      'https://id.example.com/?tenant=1',
+      'https://id.example.com/?',
+      'https://id.example.com/#top',
+    ]) {
+      const message = failure({ ...complete, OIDC_ISSUER_URL: url });
+      expect(message, url).toMatch(/^Invalid configuration[\s\S]*OIDC_ISSUER_URL/);
+      expect(message).not.toContain(url);
+    }
+    expect(load({ ...complete, OIDC_ISSUER_URL: 'http://192.168.1.10:9000/app/' }).OIDC?.issuerUrl).toBe(
+      'http://192.168.1.10:9000/app/',
+    );
+    const both = failure({ OIDC_ISSUER_URL: 'nope', OIDC_CLIENT_ID: 'x' });
+    expect(both).toContain('OIDC_ISSUER_URL');
+    expect(both).toContain('OIDC_CLIENT_SECRET');
+  });
+});
