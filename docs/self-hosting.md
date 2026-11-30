@@ -59,6 +59,10 @@ Se leen del `.env` (`env_file` en `docker-compose.yml`). Los booleanos admiten `
 | `AUTH_SECRET` | — | Secreto para firmar las sesiones, de al menos 32 caracteres. **Obligatoria en producción**. Si la cambias, se cierran todas las sesiones |
 | `TRUSTED_ORIGINS` | `capacitor://localhost,https://localhost` | Orígenes, separados por comas, de los clientes que no se sirven desde `BASE_URL` (la app móvil de Capacitor en iOS y Android). Pueden iniciar sesión y llamar a la API con CORS; la app usa un token de sesión (`Authorization: Bearer`), nunca la cookie. Cada elemento es `esquema://host[:puerto]`, sin ruta ni `*`. Vacía (`TRUSTED_ORIGINS=`) no permite ningún origen. `capacitor://localhost` es la app en iOS y `https://localhost` la de Android: si no usas la app de Android, deja solo `TRUSTED_ORIGINS=capacitor://localhost`, y si no usas ninguna app, déjala vacía. Más en [App móvil](mobile.md#cors-trusted_origins) |
 | `DISABLE_SIGNUP` | `false` | Bloquea los registros nuevos. La primera cuenta siempre se puede crear |
+| `OIDC_ISSUER_URL` | — | URL del emisor (*issuer*) de tu proveedor de identidad, para iniciar sesión con OIDC/SSO: `http(s)`, sin credenciales, query ni fragmento. Debe coincidir con el `issuer` que publica en `/.well-known/openid-configuration`. Con `http` el tráfico con el proveedor va en claro: úsalo solo en una red de confianza. Las tres `OIDC_` obligatorias van juntas: si falta alguna, ni el servidor ni los jobs arrancan. Vacías, OIDC queda desactivado |
+| `OIDC_CLIENT_ID` | — | Identificador de cliente registrado en el proveedor. El `redirect_uri` que hay que registrar allí es `BASE_URL` seguida de `/api/auth/callback/oidc` |
+| `OIDC_CLIENT_SECRET` | — | Secreto de ese cliente |
+| `OIDC_PROVIDER_NAME` | `SSO` | Nombre del proveedor que se muestra al iniciar sesión. Opcional: por sí sola no activa OIDC y cuenta como configuración incompleta |
 | `REMINDERS_ENABLED` | `true` | Programa los jobs horarios de recordatorios de mantenimiento (`reminders`) y de aviso de kilometraje (`odometer-nudge`). No afecta a su [lanzamiento manual](#lanzar-los-jobs-a-mano) |
 | `MAX_UPLOAD_MB` | `20` | Tamaño máximo, en MB, de cada adjunto (facturas y fotos) |
 | `REPORT_MAX_ANNEX_MB` | `100` | Tope total, en MB, de las facturas anexadas a un informe de venta. Las que no caben se omiten con un aviso en el informe |
@@ -120,6 +124,9 @@ Ikrive funciona entero en tu red local. Solo necesitas exponerlo a internet si q
 
 - `/api/public/reports/:token`: el informe de venta compartido (con el token del enlace).
 - `/api/calendar/:file`: el feed iCal de los próximos mantenimientos (con el token privado del usuario).
+- `/api/auth/*`: el registro y el inicio de sesión. Con OIDC configurado incluye `/api/auth/oidc/login`, `/api/auth/callback/oidc` y `/api/auth/oidc/complete`. Ikrive no guarda su query en el log, pero el log de accesos de un proxy inverso sí la registra si no lo configuras.
+- `/api/public/auth-config`: si hay login con OIDC disponible y el nombre del proveedor, sin ningún secreto.
+- `/api/health`: el estado y la versión de la instancia.
 
 El resto de la API exige sesión (cookie o token de la app).
 
