@@ -1525,7 +1525,7 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
-      "status": "in_progress"
+      "status": "ready_to_merge"
     },
     {
       "id": 91,
@@ -1579,6 +1579,22 @@
       "status": "pending"
     },
     {
+      "id": 99,
+      "name": "integer-input-decimals",
+      "phase": "9",
+      "title": "Los campos de enteros leen «1.5» como 15",
+      "description": "Detectado en #90. parseInteger (apps/web/src/features/vehicles/numbers.ts) quita todos los puntos y comas, así que un decimal se guarda en silencio como otro entero («1.5» → 15). Afecta a los campos que lo usan: días e intervalos de las reglas, odómetro, repostajes, mantenimientos y vehículos. Documentos ya usa un parser propio más estricto. Va antes de release-v0-4-0.",
+      "acceptance": [
+        "«1.5», «1,5» y «12.34» se rechazan con el error del campo, sin llamar a la API, en todos los formularios que usan parseInteger",
+        "Los separadores de miles siguen aceptándose en esos formularios («1.234», «1,234», «12 345», «1'234'567»)",
+        "Tests de parseInteger y de al menos el formulario de reglas y el de odómetro cubren ambos casos",
+        "El parser de días de aviso de documentos no cambia de comportamiento",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": false,
+      "status": "pending"
+    },
+    {
       "id": 93,
       "name": "release-v0-4-0",
       "phase": "9",
@@ -1590,7 +1606,8 @@
         "docs/PLAN.md marca la fase 9 como hecha y el README refleja las funciones nuevas",
         "Las notas de la release avisan de que un zip exportado con v0.4.0 e importado en una versión anterior pierde los gastos y los documentos (con sus adjuntos) sin aviso (no se soporta volver a una versión anterior)",
         "pnpm harness --full pasa en verde",
-        "Prueba manual en el APK del asistente de importación CSV (#86): el selector de ficheros acepta un .csv desde el gestor de archivos, la vista previa y la importación funcionan en modo local y un CSV cercano a 5 MiB no bloquea la pantalla"
+        "Prueba manual en el APK del asistente de importación CSV (#86): el selector de ficheros acepta un .csv desde el gestor de archivos, la vista previa y la importación funcionan en modo local y un CSV cercano a 5 MiB no bloquea la pantalla",
+        "Prueba manual en el APK de los documentos (#90): «Hacer foto» en el alta, en la renovación y en «Archivos», recuperación de la foto si Android cierra la app con la cámara abierta, y «Añadir al calendario» en el calendario del teléfono"
       ],
       "sdd": false,
       "status": "pending"
