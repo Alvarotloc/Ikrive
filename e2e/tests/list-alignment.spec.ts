@@ -18,6 +18,10 @@ function titleXs(list: Locator): Promise<number[]> {
     );
 }
 
+/** The day `days` days from today as `YYYY-MM-DD` (UTC, like the browser of the tests). */
+const daysFromToday = (days: number) =>
+  new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
 test('lines up the titles of each list of the vehicle page', async ({ page }, testInfo) => {
   const vehicle = await createVehicle(page.request, {
     make: 'Seat',
@@ -75,12 +79,23 @@ test('lines up the titles of each list of the vehicle page', async ({ page }, te
   });
   await post('/expenses', { date: '2026-04-15', category: 'tolls', title: 'Peaje', cost: 15.6 });
 
+  // Every status and type: the widest badges and the narrowest ones, with and without date.
+  await post('/documents', { type: 'insurance', title: 'Póliza', expiryDate: '2020-01-31' });
+  await post('/documents', {
+    type: 'inspection',
+    title: 'Inspección técnica',
+    expiryDate: daysFromToday(10),
+    warnDays: 30,
+  });
+  await post('/documents', { type: 'registration', title: 'Permiso' });
+
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`/vehicles/${vehicle.id}`);
   const lists = {
     'odometer.title': 7,
     'fuel.title': 2,
     'expenses.title': 2,
+    'documents.title': 3,
     'maintenance.title': 3,
   };
   for (const [titleKey, count] of Object.entries(lists)) {
@@ -92,7 +107,7 @@ test('lines up the titles of each list of the vehicle page', async ({ page }, te
 
   // Phones: the badge sits on its own line, above the title.
   await page.setViewportSize({ width: 412, height: 915 });
-  for (const titleKey of ['fuel.title', 'expenses.title', 'maintenance.title']) {
+  for (const titleKey of ['fuel.title', 'expenses.title', 'documents.title', 'maintenance.title']) {
     const rows = await card(page, titleKey)
       .getByRole('listitem')
       .evaluateAll((items) =>

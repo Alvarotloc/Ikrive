@@ -4,11 +4,13 @@ import {
   type Me,
   type NotificationList,
   type Vehicle,
+  type VehicleDocument,
   type VehicleStats,
 } from '@ikrive/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import type { DocumentFormInput } from '@/features/documents/form';
 import type { MaintenanceFormInput } from '@/features/maintenance/form';
 import { type MockRoutes, mockApi, mockMediaQuery, mockObjectUrls, setServerMode } from '@/test/render';
 import { renderApp } from '@/test/render-app';
@@ -81,6 +83,28 @@ const record: MaintenanceRecord = {
 };
 const created: MaintenanceRecord = { ...record, id: 'r9', title: 'ITV', category: 'inspection' };
 
+const policy: VehicleDocument = {
+  id: 'd1',
+  vehicleId: 'v1',
+  type: 'insurance',
+  title: 'Póliza',
+  expiryDate: '2026-12-31',
+  warnDays: 30,
+  notes: null,
+  status: 'expiring',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+};
+
+/** The document create form as it was when the camera opened. */
+const documentDraft: DocumentFormInput = {
+  type: 'inspection',
+  title: 'ITV',
+  expiryDate: '2027-11-18',
+  warnDays: '45',
+  notes: 'Estación de Getafe',
+};
+
 const stats: VehicleStats = {
   distance: { driven: null, perYear: null, perMonth: null },
   consumption: { average: null },
@@ -143,6 +167,7 @@ function setup(routes: MockRoutes = {}) {
     'GET /vehicles/v1/maintenance/spending': { body: { total: 0 } },
     'GET /vehicles/v1/schedules': { body: [] },
     'GET /vehicles/v1/fuel-logs': { body: [] },
+    'GET /vehicles/v1/documents': { body: [] },
     'GET /vehicles/v1/expenses': { body: [] },
     'GET /vehicles/v1/stats': { body: stats },
     'GET /vehicles/v1/maintenance/r1/attachments': { body: [] },
@@ -170,6 +195,9 @@ function uploadedNames(fetchMock: Mock<typeof fetch>, method: string, path: stri
 const RESTORE_FAILED = 'No se ha podido recuperar la foto de la cámara. Vuelve a hacerla.';
 const LOST_INVOICES =
   'Hemos recuperado la foto, pero las otras facturas que habías añadido se han perdido. Vuelve a añadirlas.';
+
+const LOST_FILES =
+  'Hemos recuperado la foto, pero los otros archivos que habías añadido se han perdido. Vuelve a añadirlos.';
 
 beforeEach(() => {
   vi.stubEnv('MODE', 'native');
@@ -283,6 +311,113 @@ describe('CameraRestoreHandler', () => {
     expect(await screen.findByText(LOST_INVOICES)).toBeInTheDocument();
   });
 
+  it('restores a photo into the files of its document', async () => {
+    native.readPendingCapture.mockResolvedValue(
+      pending({ kind: 'document', vehicleId: 'v1', documentId: 'd1' }),
+    );
+    native.readCameraPhotoSince.mockResolvedValue(cameraPhoto());
+    const fetchMock = setup({
+      'GET /vehicles/v1/documents': { body: [policy] },
+      'GET /vehicles/v1/documents/d1/attachments': { body: [] },
+      'POST /vehicles/v1/documents/d1/attachments': { status: 201, body: attachmentBody('d1', PHOTO_NAME) },
+    });
+
+    const { router } = await renderApp('/');
+
+    const dialog = await screen.findByRole('dialog', { name: 'Archivos' });
+    expect(within(dialog).getByText('Póliza')).toBeInTheDocument();
+    expect(await screen.findByText('1 archivo subido')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/vehicles/v1');
+    expect(uploadedNames(fetchMock, 'POST', '/vehicles/v1/documents/d1/attachments')).toEqual([PHOTO_NAME]);
+  });
+
+  it('restores a document draft into the create form without saving it', async () => {
+    native.readPendingCapture.mockResolvedValue(
+      pending({ kind: 'document-draft', vehicleId: 'v1', draft: documentDraft, pendingCount: 0 }),
+    );
+    native.readCameraPhotoSince.mockResolvedValue(cameraPhoto());
+    const fetchMock = setup({
+      'POST /vehicles/v1/documents': { status: 201, body: { ...policy, id: 'd9' } },
+      'POST /vehicles/v1/documents/d9/attachments': { status: 201, body: attachmentBody('d9', PHOTO_NAME) },
+    });
+
+    const { user, router } = await renderApp('/');
+
+    const form = await screen.findByRole('dialog', { name: 'Añadir documento' });
+    expect(router.state.location.pathname).toBe('/vehicles/v1');
+    expect(within(form).getByLabelText('Tipo')).toHaveValue('inspection');
+    expect(within(form).getByLabelText('Título')).toHaveValue('ITV');
+    expect(within(form).getByLabelText('Fecha de vencimiento')).toHaveValue('2027-11-18');
+    expect(within(form).getByLabelText('Avisar con (días de antelación)')).toHaveValue('45');
+    expect(within(form).getByLabelText('Notas')).toHaveValue('Estación de Getafe');
+    expect(within(form).getByText(PHOTO_NAME)).toBeInTheDocument();
+    expect(screen.queryByText(LOST_FILES)).not.toBeInTheDocument();
+    // Nothing is saved until «Save».
+    expect(callsTo(fetchMock, 'POST', '/vehicles/v1/documents')).toHaveLength(0);
+
+    await user.click(within(form).getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('1 archivo subido')).toBeInTheDocument();
+    const [[, init] = []] = callsTo(fetchMock, 'POST', '/vehicles/v1/documents');
+    expect(JSON.parse(String(init?.body))).toEqual({ ...documentDraft, warnDays: 45 });
+    expect(uploadedNames(fetchMock, 'POST', '/vehicles/v1/documents/d9/attachments')).toEqual([PHOTO_NAME]);
+  });
+
+  it('restores a renewal with its date without saving it', async () => {
+    native.readPendingCapture.mockResolvedValue(
+      pending({
+        kind: 'document-renewal',
+        vehicleId: 'v1',
+        documentId: 'd1',
+        expiryDate: '2027-12-31',
+        pendingCount: 0,
+      }),
+    );
+    native.readCameraPhotoSince.mockResolvedValue(cameraPhoto());
+    const fetchMock = setup({
+      'GET /vehicles/v1/documents': { body: [policy] },
+      'PATCH /vehicles/v1/documents/d1': { body: { ...policy, expiryDate: '2027-12-31' } },
+      'POST /vehicles/v1/documents/d1/attachments': { status: 201, body: attachmentBody('d1', PHOTO_NAME) },
+    });
+
+    const { user, router } = await renderApp('/');
+
+    const form = await screen.findByRole('dialog', { name: 'Renovar documento' });
+    expect(router.state.location.pathname).toBe('/vehicles/v1');
+    expect(within(form).getByText('Póliza')).toBeInTheDocument();
+    expect(within(form).getByLabelText('Nueva fecha de vencimiento')).toHaveValue('2027-12-31');
+    expect(within(form).getByText(PHOTO_NAME)).toBeInTheDocument();
+    expect(screen.queryByText(LOST_FILES)).not.toBeInTheDocument();
+    // Nothing is saved until «Save».
+    expect(callsTo(fetchMock, 'PATCH', '/vehicles/v1/documents/d1')).toHaveLength(0);
+    expect(callsTo(fetchMock, 'POST', '/vehicles/v1/documents/d1/attachments')).toHaveLength(0);
+
+    await user.click(within(form).getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('1 archivo subido')).toBeInTheDocument();
+    const [[, init] = []] = callsTo(fetchMock, 'PATCH', '/vehicles/v1/documents/d1');
+    expect(JSON.parse(String(init?.body))).toEqual({ expiryDate: '2027-12-31' });
+    expect(uploadedNames(fetchMock, 'POST', '/vehicles/v1/documents/d1/attachments')).toEqual([PHOTO_NAME]);
+  });
+
+  it.each<[string, CaptureTarget]>([
+    ['Añadir documento', { kind: 'document-draft', vehicleId: 'v1', draft: documentDraft, pendingCount: 2 }],
+    [
+      'Renovar documento',
+      { kind: 'document-renewal', vehicleId: 'v1', documentId: 'd1', expiryDate: '', pendingCount: 1 },
+    ],
+  ])('warns that the other pending files of a document were lost (%s)', async (name, target) => {
+    native.readPendingCapture.mockResolvedValue(pending(target));
+    native.readCameraPhotoSince.mockResolvedValue(cameraPhoto());
+    setup({ 'GET /vehicles/v1/documents': { body: [policy] } });
+
+    await renderApp('/');
+
+    const form = await screen.findByRole('dialog', { name });
+    expect(within(form).getByText(PHOTO_NAME)).toBeInTheDocument();
+    expect(await screen.findByText(LOST_FILES)).toBeInTheDocument();
+  });
+
   it('restores only once per app run', async () => {
     native.readPendingCapture.mockResolvedValue(pending({ kind: 'vehicle-photo', vehicleId: 'v1' }));
     native.readCameraPhotoSince.mockResolvedValue(cameraPhoto());
@@ -389,6 +524,44 @@ describe('CameraRestoreHandler', () => {
       );
       native.readCameraPhotoSince.mockResolvedValue(cameraPhoto());
       setup();
+
+      await expectWarning();
+      expect(native.readCameraPhotoSince).not.toHaveBeenCalled();
+    });
+
+    it.each<[string, CaptureTarget]>([
+      ['files of a deleted document', { kind: 'document', vehicleId: 'v1', documentId: 'gone' }],
+      [
+        'renewal of a deleted document',
+        {
+          kind: 'document-renewal',
+          vehicleId: 'v1',
+          documentId: 'gone',
+          expiryDate: '2027-12-31',
+          pendingCount: 0,
+        },
+      ],
+      [
+        'renewal of an undated document',
+        {
+          kind: 'document-renewal',
+          vehicleId: 'v1',
+          documentId: 'd2',
+          expiryDate: '2027-12-31',
+          pendingCount: 0,
+        },
+      ],
+      [
+        'draft in a deleted vehicle',
+        { kind: 'document-draft', vehicleId: 'v2', draft: documentDraft, pendingCount: 0 },
+      ],
+    ])('warns when the document no longer exists or lost its expiry date (%s)', async (_, target) => {
+      native.readPendingCapture.mockResolvedValue(pending(target));
+      native.readCameraPhotoSince.mockResolvedValue(cameraPhoto());
+      setup({
+        'GET /vehicles/v2': notFound,
+        'GET /vehicles/v1/documents': { body: [policy, { ...policy, id: 'd2', expiryDate: null }] },
+      });
 
       await expectWarning();
       expect(native.readCameraPhotoSince).not.toHaveBeenCalled();

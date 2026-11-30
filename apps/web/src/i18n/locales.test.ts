@@ -7,6 +7,8 @@ import {
   CSV_ROW_ERROR_CODES,
   CSV_ROW_KINDS,
   CSV_SKIP_REASONS,
+  DOCUMENT_STATUSES,
+  DOCUMENT_TYPES,
   EXPENSE_CATEGORIES,
   FUEL_QUANTITY_UNITS,
   MAINTENANCE_CATEGORIES,
@@ -46,6 +48,24 @@ describe('locales', () => {
     }
     expect(es.expenses.categories.other).toBe('Varios');
     expect(en.expenses.categories.other).toBe('Miscellaneous');
+  });
+
+  it('defines a label for every document type', () => {
+    for (const locale of [es, en]) {
+      for (const type of DOCUMENT_TYPES) {
+        expect(locale.documents.types[type]).toEqual(expect.any(String));
+        expect(locale.documents.types[type]).not.toBe('');
+      }
+    }
+  });
+
+  it('defines a label for every document status', () => {
+    for (const locale of [es, en]) {
+      for (const status of DOCUMENT_STATUSES) {
+        expect(locale.documents.status[status]).toEqual(expect.any(String));
+        expect(locale.documents.status[status]).not.toBe('');
+      }
+    }
   });
 
   it('defines a label for every notification channel type', () => {

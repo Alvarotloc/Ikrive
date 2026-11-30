@@ -605,6 +605,94 @@ describe('local mode', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('vehicle page adds, edits, renews and deletes a document with its file on the device', async () => {
+    mockObjectUrls();
+    const local = await localData();
+    const vehicle = await local.vehicles.create({ make: 'Seat', model: 'Ibiza' });
+    const { user } = await renderApp(`/vehicles/${vehicle.id}`);
+    const pdf = (name: string) => new File([`%PDF-1.7 ${name}`], name, { type: 'application/pdf' });
+    const fileNames = async (documentId: string) =>
+      (await local.documentAttachments.list(vehicle.id, documentId)).map((file) => file.originalName);
+    const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    // Adds it with its file.
+    expect(await screen.findByText('Todavía no hay documentos.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Añadir documento' }));
+    const form = await screen.findByRole('dialog', { name: 'Añadir documento' });
+    await user.type(within(form).getByLabelText('Título'), 'Póliza');
+    await user.type(within(form).getByLabelText('Fecha de vencimiento'), '2020-01-31');
+    await user.upload(within(form).getByLabelText('Elegir archivos'), pdf('poliza-2020.pdf'));
+    await user.click(within(form).getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('1 archivo subido')).toBeInTheDocument();
+    expect(await screen.findByText('Caducado')).toBeInTheDocument();
+    await closed();
+    const [created] = await local.documents.list(vehicle.id);
+    const id = created?.id ?? '';
+    expect(created).toMatchObject({ type: 'insurance', title: 'Póliza', expiryDate: '2020-01-31' });
+    expect(await fileNames(id)).toEqual(['poliza-2020.pdf']);
+    const previousKeys = storage.store?.keys() ?? [];
+    expect(previousKeys).toEqual([expect.stringMatching(/^attachments\/.+\.pdf$/)]);
+
+    // Edits it.
+    await user.click(screen.getByRole('button', { name: 'Editar «Póliza»' }));
+    const edit = await screen.findByRole('dialog', { name: 'Editar documento' });
+    await user.type(within(edit).getByLabelText('Título'), ' a todo riesgo');
+    await user.clear(within(edit).getByLabelText('Avisar con (días de antelación)'));
+    await user.type(within(edit).getByLabelText('Avisar con (días de antelación)'), '60');
+    await user.type(within(edit).getByLabelText('Notas'), 'Mutua');
+    await user.click(within(edit).getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('Documento actualizado')).toBeInTheDocument();
+    expect(await screen.findByText('Póliza a todo riesgo', { selector: 'strong' })).toBeInTheDocument();
+    await closed();
+    expect(await local.documents.list(vehicle.id)).toEqual([
+      expect.objectContaining({
+        id,
+        title: 'Póliza a todo riesgo',
+        expiryDate: '2020-01-31',
+        warnDays: 60,
+        notes: 'Mutua',
+      }),
+    ]);
+
+    // Renews it with a new file: the previous one stays.
+    await user.click(screen.getByRole('button', { name: 'Renovar «Póliza a todo riesgo»' }));
+    const renewal = await screen.findByRole('dialog', { name: 'Renovar documento' });
+    await user.type(within(renewal).getByLabelText('Nueva fecha de vencimiento'), '2099-01-31');
+    await user.upload(within(renewal).getByLabelText('Elegir archivos'), pdf('poliza-2099.pdf'));
+    await user.click(within(renewal).getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('Documento renovado')).toBeInTheDocument();
+    expect(await screen.findByText('Vigente')).toBeInTheDocument();
+    await closed();
+    expect(await local.documents.list(vehicle.id)).toEqual([
+      expect.objectContaining({ id, title: 'Póliza a todo riesgo', expiryDate: '2099-01-31', warnDays: 60 }),
+    ]);
+    expect((await fileNames(id)).sort()).toEqual(['poliza-2020.pdf', 'poliza-2099.pdf']);
+    expect(storage.store?.keys()).toHaveLength(2);
+    expect(storage.store?.keys()).toEqual(expect.arrayContaining(previousKeys));
+
+    // Deletes one of its files, then the document with the rest.
+    await user.click(screen.getByRole('button', { name: 'Archivos de «Póliza a todo riesgo»' }));
+    const files = await screen.findByRole('dialog', { name: 'Archivos' });
+    await user.click(await within(files).findByRole('button', { name: 'Eliminar «poliza-2020.pdf»' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Eliminar' }));
+    expect(await screen.findByText('Archivo eliminado')).toBeInTheDocument();
+    expect(await fileNames(id)).toEqual(['poliza-2099.pdf']);
+    expect(storage.store?.keys()).toHaveLength(1);
+    await user.keyboard('{Escape}');
+    await closed();
+
+    await user.click(screen.getByRole('button', { name: 'Eliminar «Póliza a todo riesgo»' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Eliminar' }));
+    expect(await screen.findByText('Documento eliminado')).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay documentos.')).toBeInTheDocument();
+    expect(await local.documents.list(vehicle.id)).toEqual([]);
+    expect(storage.store?.keys()).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('maintenance shows attachments', async () => {
     mockObjectUrls();
     const local = await localData();
