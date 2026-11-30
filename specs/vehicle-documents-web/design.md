@@ -116,7 +116,7 @@ export function defaultsFrom(document?): DocumentFormInput;
 - **Refactor de adjuntos y calendario:** `maintenance-attachments.test.tsx`, `maintenance-form.test.tsx`, `add-to-calendar.test.tsx`, `calendar.test.ts` y los tests de recuperación de facturas pasan sin cambiar aserciones (R21, R35).
 - **Ficha con una petición más:** `camera-restore-handler.test.tsx` debe declarar `GET /vehicles/v1/documents`.
 - **Reimportar el `.ics` tras renovar:** según el cliente actualiza el evento o lo ignora (no hay `SEQUENCE`); Google, Outlook y el calendario nativo crean otro.
-- **Vigencia a medianoche:** el estado es el del último `GET`; se refresca al volver a la ficha o a la ventana.
+- **Vigencia a medianoche:** el estado es el del último `GET`; se refresca al volver a entrar en la ficha o al modificar un documento, no al volver a la ventana (`refetchOnWindowFocus: false` en `main.tsx`).
 
 ## Fuera de alcance
 
