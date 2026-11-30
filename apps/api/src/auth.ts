@@ -1,16 +1,77 @@
-import { APIError, betterAuth } from 'better-auth';
+import { APIError, type BetterAuthOptions, betterAuth, createLogger } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { isAPIError } from 'better-auth/api';
 import { bearer } from 'better-auth/plugins';
 import { count, eq } from 'drizzle-orm';
 import type { Config } from './config';
 import type { Db } from './db/client';
 import * as schema from './db/schema';
+import { isOidcRequest, UNEXPECTED_AUTH_ERROR, writeAuthLog } from './lib/logging';
+import { OIDC_CALLBACK_ROUTE, OIDC_COMPLETE_PATH, OIDC_ROUTES, oidcPlugin } from './oidc/plugin';
+import type { OidcProviderDeps } from './oidc/provider';
 
 export type Auth = ReturnType<typeof createAuth>;
+type ValidateUserInfo = NonNullable<NonNullable<BetterAuthOptions['user']>['validateUserInfo']>;
 export type SessionUser = Auth['$Infer']['Session']['user'];
 
-export function createAuth(db: Db, config: Config) {
+/**
+ * Better Auth endpoints closed with OIDC: they accept tokens, scopes or redirects chosen by the client,
+ * or expose the provider's tokens. The only way in is `/oidc/login`.
+ */
+const DISABLED_SOCIAL_PATHS = [
+  '/sign-in/social',
+  '/link-social',
+  '/unlink-account',
+  '/get-access-token',
+  '/refresh-token',
+  '/account-info',
+];
+
+/** Options added only when OIDC is configured, so that without it nothing changes. */
+const OIDC_OPTIONS = { disabledPaths: DISABLED_SOCIAL_PATHS };
+
+const trimSlashes = (url: string) => url.replace(/\/+$/, '');
+
+/** Better Auth's own logger: what it uses without the `logger` option. */
+const betterAuthLogger = createLogger();
+
+const logAuth: NonNullable<NonNullable<BetterAuthOptions['logger']>['log']> = (level, message, ...args) =>
+  writeAuthLog(betterAuthLogger[level], message, args);
+
+/**
+ * Errors that reach Better Auth's router on the OIDC endpoints. Its own handler writes the message of
+ * some of them, and then the router writes the rest whole to `console`, not to the logger. An `APIError`
+ * is a response: throwing one answers the same 500 without that.
+ */
+function onOidcError(error: unknown) {
+  if (isAPIError(error) && error.status !== 'INTERNAL_SERVER_ERROR') return;
+  logAuth('error', UNEXPECTED_AUTH_ERROR, error);
+  if (!isAPIError(error)) throw new APIError('INTERNAL_SERVER_ERROR');
+}
+
+export function createAuth(db: Db, config: Config, oidc: OidcProviderDeps | null = null) {
   const countUsers = () => db.select({ value: count() }).from(schema.user).get()?.value ?? 0;
+
+  const isDisabled = (userId: string) =>
+    Boolean(
+      db
+        .select({ disabledAt: schema.user.disabledAt })
+        .from(schema.user)
+        .where(eq(schema.user.id, userId))
+        .get()?.disabledAt,
+    );
+
+  /**
+   * Runs before an OIDC login writes anything. The hooks below enforce the same rules, but after the
+   * account is linked and with an error that Better Auth does not turn into a redirect.
+   */
+  const validateUserInfo: ValidateUserInfo = ({ user, source }) => {
+    if (source.method !== 'oauth') return;
+    if (source.action !== 'create-user') {
+      return user.id && isDisabled(user.id) ? { error: 'account_disabled' } : undefined;
+    }
+    if (config.DISABLE_SIGNUP && countUsers() > 0) return { error: 'signup_disabled' };
+  };
 
   return betterAuth({
     appName: 'Ikrive',
@@ -24,15 +85,32 @@ export function createAuth(db: Db, config: Config) {
       ...config.TRUSTED_ORIGINS,
     ],
     // Native clients authenticate with `Authorization: Bearer <set-auth-token>` instead of the cookie.
-    plugins: [bearer()],
+    plugins: [bearer(), ...(oidc ? [oidcPlugin({ ...oidc, baseUrl: trimSlashes(config.BASE_URL) })] : [])],
     database: drizzleAdapter(db, { provider: 'sqlite', schema }),
     emailAndPassword: { enabled: true, minPasswordLength: 8 },
     user: {
       additionalFields: {
         role: { type: 'string', required: false, defaultValue: 'user', input: false },
       },
+      ...(oidc ? { validateUserInfo } : {}),
     },
-    rateLimit: { enabled: config.NODE_ENV === 'production' },
+    ...(oidc ? OIDC_OPTIONS : {}),
+    logger: { log: logAuth },
+    onAPIError: {
+      ...(oidc ? { errorURL: `${trimSlashes(config.BASE_URL)}${OIDC_COMPLETE_PATH}` } : {}),
+      // Better Auth reads it on each error. A fixed handler would replace its own on every route.
+      get onError() {
+        return isOidcRequest() ? onOidcError : undefined;
+      },
+    },
+    rateLimit: {
+      enabled: config.NODE_ENV === 'production',
+      // Better Auth does not see the client IP without a proxy and would count everybody together:
+      // the bridge (`plugins/auth.ts`) limits these endpoints by the IP of the request instead.
+      ...(oidc
+        ? { customRules: { [OIDC_ROUTES]: false as const, [OIDC_CALLBACK_ROUTE]: false as const } }
+        : {}),
+    },
     // Better Auth skips the origin (CSRF) check under NODE_ENV=test unless this is set: keep the
     // production behaviour everywhere so the tests check it too.
     advanced: { disableOriginCheck: false },
@@ -56,12 +134,8 @@ export function createAuth(db: Db, config: Config) {
         create: {
           // A disabled account cannot sign in. Its sessions were deleted when it was disabled.
           before: async (session) => {
-            const owner = db
-              .select({ disabledAt: schema.user.disabledAt })
-              .from(schema.user)
-              .where(eq(schema.user.id, session.userId))
-              .get();
-            if (owner?.disabledAt) throw new APIError('FORBIDDEN', { message: 'This account is disabled' });
+            if (isDisabled(session.userId))
+              throw new APIError('FORBIDDEN', { message: 'This account is disabled' });
           },
         },
       },

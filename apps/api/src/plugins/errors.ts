@@ -3,6 +3,7 @@ import type { FastifyError, FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
 import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
 import { AppError } from '../lib/errors';
+import { loggableError } from '../lib/logging';
 
 export function problem(status: number, title: string, extra: Partial<Problem> = {}): Problem {
   return { type: 'about:blank', title, status, ...extra };
@@ -37,7 +38,7 @@ export default fp(async (app: FastifyInstance) => {
         );
     }
     const status = typeof error.statusCode === 'number' && error.statusCode < 500 ? error.statusCode : 500;
-    if (status >= 500) request.log.error(error);
+    if (status >= 500) request.log.error(loggableError(error, request.url));
     return reply
       .status(status)
       .type('application/problem+json')
