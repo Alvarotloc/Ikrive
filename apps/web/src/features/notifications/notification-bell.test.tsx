@@ -178,6 +178,24 @@ describe('NotificationBell', () => {
     expect(screen.queryByRole('button', { name: 'Marcar todas como leídas' })).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['document_expiring', 'Documento a punto de caducar'],
+    ['document_expired', 'Documento caducado'],
+  ] as const)('opens the vehicle page from a document notification (%s)', async (type, label) => {
+    const expiry = notification({ id: 'n5', type, title: 'Póliza', link: '/vehicles/v1' });
+    const { user, router } = setup({
+      'GET /notifications': { body: page([expiry]) },
+      'PATCH /notifications/n5/read': { body: { ...expiry, readAt: '2026-10-22T09:00:00.000Z' } },
+    });
+
+    await user.click(await bell(1));
+    expect(await screen.findByText(label)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Póliza/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Vehículo v1' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/vehicles/v1');
+  });
+
   it('shows the odometer nudge label', async () => {
     const nudge = notification({
       id: 'n4',

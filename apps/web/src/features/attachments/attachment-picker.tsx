@@ -1,3 +1,4 @@
+import type { AttachmentEntityType } from '@ikrive/shared';
 import { Paperclip, Upload } from 'lucide-react';
 import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -5,10 +6,12 @@ import { CameraCaptureButton } from '@/components/camera-capture-button';
 import { Button } from '@/components/ui/button';
 import type { CaptureTarget } from '@/features/mobile/camera-restore';
 import { useCanCapture } from '@/lib/use-can-capture';
-import { ATTACHMENT_ACCEPT } from './attachments';
+import { ATTACHMENT_ACCEPT, ATTACHMENT_TEXTS } from './attachments';
 
 interface AttachmentPickerProps {
-  /** `dialog`: "Upload invoices" in the attachments dialog; `create`: "Add invoices" in the create form. */
+  /** Who owns the files: it names the buttons. */
+  entityType: AttachmentEntityType;
+  /** `dialog`: "Upload …" in the attachments dialog; `create`: "Add …" in a form, uploaded on save. */
   context: 'dialog' | 'create';
   /** Shown in the help line; omit it while the limit is unknown. */
   maxUploadMb?: number;
@@ -26,6 +29,7 @@ interface AttachmentPickerProps {
  * upload and errors apply.
  */
 export function AttachmentPicker({
+  entityType,
   context,
   maxUploadMb,
   disabled,
@@ -37,7 +41,8 @@ export function AttachmentPicker({
   const input = useRef<HTMLInputElement>(null);
   const helpId = useId();
   const inDialog = context === 'dialog';
-  const label = inDialog ? t('maintenance.attachments.upload') : t('maintenance.attachments.add');
+  const texts = ATTACHMENT_TEXTS[entityType];
+  const label = inDialog ? t(`${texts}.upload`) : t(`${texts}.add`);
   const canCapture = useCanCapture();
 
   return (
@@ -49,7 +54,7 @@ export function AttachmentPicker({
         accept={ATTACHMENT_ACCEPT}
         className="sr-only"
         tabIndex={-1}
-        aria-label={t('maintenance.attachments.fileInput')}
+        aria-label={t(`${texts}.fileInput`)}
         disabled={disabled}
         onChange={(event) => {
           const files = Array.from(event.target.files ?? []);
@@ -68,7 +73,7 @@ export function AttachmentPicker({
           onClick={() => input.current?.click()}
         >
           {inDialog ? <Upload aria-hidden /> : <Paperclip aria-hidden />}
-          {busy ? t('maintenance.attachments.uploading') : label}
+          {busy ? t('attachments.uploading') : label}
         </Button>
         {canCapture && (
           <CameraCaptureButton
@@ -83,7 +88,7 @@ export function AttachmentPicker({
       </div>
       {maxUploadMb !== undefined && (
         <p id={helpId} className="text-xs text-muted-foreground">
-          {t('maintenance.attachments.help', { max: maxUploadMb })}
+          {t('attachments.help', { max: maxUploadMb })}
         </p>
       )}
     </div>

@@ -1,6 +1,7 @@
-import { MAINTENANCE_CATEGORIES } from '@ikrive/shared';
+import { DOCUMENT_TYPES, MAINTENANCE_CATEGORIES } from '@ikrive/shared';
 import { useEffect, useRef } from 'react';
 import { z } from 'zod';
+import type { DocumentFormInput } from '@/features/documents/form';
 import type { MaintenanceFormInput } from '@/features/maintenance/form';
 import { isLocalMode } from '@/lib/app-mode';
 import { isNativeApp } from '@/lib/platform';
@@ -13,7 +14,10 @@ import { isNativeApp } from '@/lib/platform';
  * On the web (and the PWA) nothing here writes, reads or loads native code.
  */
 
-/** Where the photo goes: the vehicle photo, the invoices of a record, or the create form of a record. */
+/**
+ * Where the photo goes: the vehicle photo; the invoices of a record or the create form of a record; the
+ * files of a document, or the create or renewal form of a document.
+ */
 export type CaptureTarget =
   | { kind: 'vehicle-photo'; vehicleId: string }
   | { kind: 'invoice'; vehicleId: string; recordId: string }
@@ -23,6 +27,23 @@ export type CaptureTarget =
       /** The values of the create form when the camera opened. */
       draft: MaintenanceFormInput;
       /** How many invoices were already chosen in the form (they live only in memory and are lost). */
+      pendingCount: number;
+    }
+  | { kind: 'document'; vehicleId: string; documentId: string }
+  | {
+      kind: 'document-draft';
+      vehicleId: string;
+      /** The values of the create form when the camera opened. */
+      draft: DocumentFormInput;
+      /** How many files were already chosen in the form (they live only in memory and are lost). */
+      pendingCount: number;
+    }
+  | {
+      kind: 'document-renewal';
+      vehicleId: string;
+      documentId: string;
+      /** The new expiry date as it was when the camera opened (may be blank). */
+      expiryDate: string;
       pendingCount: number;
     };
 
@@ -47,6 +68,16 @@ const draftSchema = z.object({
   scheduleId: z.string(),
 }) satisfies z.ZodType<MaintenanceFormInput>;
 
+/** The text values of the document create form, as `form.getValues()` returns them. */
+const documentDraftSchema = z.object({
+  type: z.enum(DOCUMENT_TYPES),
+  title: z.string(),
+  expiryDate: z.string(),
+  warnDays: z.string(),
+  notes: z.string().nullable().optional(),
+}) satisfies z.ZodType<DocumentFormInput>;
+
+const pendingCount = z.number().int().nonnegative();
 const id = z.string().min(1);
 
 export const pendingCaptureSchema: z.ZodType<PendingCapture> = z.object({
@@ -57,7 +88,16 @@ export const pendingCaptureSchema: z.ZodType<PendingCapture> = z.object({
       kind: z.literal('invoice-draft'),
       vehicleId: id,
       draft: draftSchema,
-      pendingCount: z.number().int().nonnegative(),
+      pendingCount,
+    }),
+    z.object({ kind: z.literal('document'), vehicleId: id, documentId: id }),
+    z.object({ kind: z.literal('document-draft'), vehicleId: id, draft: documentDraftSchema, pendingCount }),
+    z.object({
+      kind: z.literal('document-renewal'),
+      vehicleId: id,
+      documentId: id,
+      expiryDate: z.string(),
+      pendingCount,
     }),
   ]),
   mode: z.enum(['server', 'local']),

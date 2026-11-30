@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   type CalendarEvent,
+  type DocumentEventInput,
+  documentCalendarEvent,
   googleCalendarUrl,
   outlookCalendarUrl,
   type ScheduleEventInput,
@@ -110,6 +112,67 @@ describe('scheduleCalendarEvent', () => {
     expect(eventOf(input()).uid).toBe('schedule-s1@ikrive');
     expect(eventOf(input({ title: 'Otro', nextDueDate: '2030-01-01' })).uid).toBe('schedule-s1@ikrive');
     expect(eventOf(input({ id: 's2' })).uid).toBe('schedule-s2@ikrive');
+  });
+});
+
+describe('documentCalendarEvent', () => {
+  const documentEvent = (
+    document: Partial<DocumentEventInput['document']> = {},
+    overrides: Partial<Omit<DocumentEventInput, 'document'>> = {},
+  ) =>
+    documentCalendarEvent({
+      document: { id: 'd1', title: 'Póliza', expiryDate: '2026-12-31', ...document },
+      vehicle: { id: 'v1', name: 'Clio' },
+      baseUrl: 'https://ikrive.example.com',
+      locale: 'es',
+      ...overrides,
+    });
+
+  it('builds an all-day event on the expiry date', () => {
+    const event = documentEvent();
+    expect(event).toEqual({
+      uid: 'document-d1@ikrive',
+      date: '2026-12-31',
+      title: 'Póliza · Clio',
+      description:
+        'Último día de vigencia del documento\nFicha del vehículo: https://ikrive.example.com/vehicles/v1',
+      url: 'https://ikrive.example.com/vehicles/v1',
+    });
+    expect(documentEvent({}, { locale: 'en' })?.description).toBe(
+      'Last day the document is valid\nVehicle page: https://ikrive.example.com/vehicles/v1',
+    );
+
+    if (!event) throw new Error('expected an event');
+    // The last valid day is the whole event: the exclusive end is the next day, in the next year.
+    const lines = toICalendar([event], { now: new Date('2026-10-26T09:05:03.123Z') }).split('\r\n');
+    expect(lines).toContain('UID:document-d1@ikrive');
+    expect(lines).toContain('DTSTART;VALUE=DATE:20261231');
+    expect(lines).toContain('DTEND;VALUE=DATE:20270101');
+    expect(parseLink(googleCalendarUrl(event)).params.dates).toBe('20261231/20270101');
+    expect(parseLink(outlookCalendarUrl(event)).params).toMatchObject({
+      startdt: '2026-12-31',
+      enddt: '2027-01-01',
+    });
+  });
+
+  it('keeps the uid after renewing', () => {
+    expect(documentEvent({ expiryDate: '2027-12-31', title: 'Póliza nueva' })?.uid).toBe(
+      documentEvent()?.uid,
+    );
+    expect(documentEvent({ id: 'd2' })?.uid).toBe('document-d2@ikrive');
+  });
+
+  it('omits the vehicle page without a base URL', () => {
+    const event = documentEvent({}, { baseUrl: null });
+    expect(event).not.toHaveProperty('url');
+    expect(event?.description).toBe('Último día de vigencia del documento');
+    expect(documentEvent({}, { baseUrl: null, locale: 'en' })?.description).toBe(
+      'Last day the document is valid',
+    );
+  });
+
+  it('returns null without an expiry date', () => {
+    expect(documentEvent({ expiryDate: null })).toBeNull();
   });
 });
 

@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { documentsQuery } from '@/features/documents/queries';
 import { maintenanceQuery } from '@/features/maintenance/queries';
 import { vehicleQuery } from '@/features/vehicles/queries';
 import {
@@ -15,19 +16,29 @@ import {
 
 type Navigate = ReturnType<typeof useNavigate>;
 
-/** Whether the vehicle (and, for an invoice, its maintenance record) of `target` still exists. */
+/**
+ * Whether the vehicle (and, for an invoice, its maintenance record; for a document, that document, which
+ * must still expire to be renewed) of `target` still exists.
+ */
 async function targetExists(queryClient: QueryClient, target: CaptureTarget): Promise<boolean> {
   try {
     await queryClient.fetchQuery(vehicleQuery(target.vehicleId));
-    if (target.kind !== 'invoice') return true;
-    const records = await queryClient.fetchQuery(maintenanceQuery(target.vehicleId));
-    return records.some((record) => record.id === target.recordId);
+    if (target.kind === 'invoice') {
+      const records = await queryClient.fetchQuery(maintenanceQuery(target.vehicleId));
+      return records.some((record) => record.id === target.recordId);
+    }
+    if (target.kind === 'document' || target.kind === 'document-renewal') {
+      const documents = await queryClient.fetchQuery(documentsQuery(target.vehicleId));
+      const document = documents.find((candidate) => candidate.id === target.documentId);
+      return document !== undefined && (target.kind === 'document' || document.expiryDate !== null);
+    }
+    return true;
   } catch {
     return false;
   }
 }
 
-/** Opens the screen of `target`: the vehicle edit page for its photo, the vehicle page for an invoice. */
+/** Opens the screen of `target`: the vehicle edit page for its photo, the vehicle page for the rest. */
 function openTarget(navigate: Navigate, target: CaptureTarget) {
   const params = { vehicleId: target.vehicleId };
   return target.kind === 'vehicle-photo'

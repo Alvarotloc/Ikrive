@@ -905,3 +905,18 @@
   - `evaluated` del job cuenta también los documentos.
 - **Tests:** shared 324, web 811, api 426, e2e 6. `pnpm harness --full` en verde.
 - **Gate 2:** «merge» del humano → PR.
+
+## 2026-11-30 — #90 vehicle-documents-web
+
+- **Rama:** `feat/vehicle-documents-web` (`sdd: true`). Spec en `specs/vehicle-documents-web/` (41 requirements, 27 tasks).
+- **Cambios:**
+  - **Ficha:** sección «Documentos» con alta, edición, renovación y borrado, estado de vigencia del DTO y archivos (también con la cámara y su recuperación), en servidor y en local.
+  - **Renovar:** `PATCH` solo de `expiryDate`, posterior a la actual; los archivos anteriores se conservan.
+  - **Calendario:** `documentCalendarEvent` en `packages/shared`, evento de todo el día en el vencimiento.
+  - **Compartido:** adjuntos en `features/attachments/` y menú de calendario genérico, sin cambios de comportamiento en facturas, reglas ni feed.
+- **Gate 1:** aprobado con un cambio: R37 y T24 incluyen editar en modo local.
+- **Revisión:** vuelta 1 CHANGES_REQUESTED (los tests de R30 no comprobaban la clave de caché; sin errores de producción); vuelta 2 APPROVED (`progress/review_vehicle-documents-web.md`).
+- **Corrección:** en Gate 1 se dijo que la vigencia se refresca al volver a la ventana; es falso (`refetchOnWindowFocus: false`). Se corrige `design.md`, sin tocar código.
+- **Avisos pendientes:** sin probar en Android (criterio añadido a #93); «1.5» leído como 15 por `parseInteger` (se abre #99 `integer-input-decimals`, antes de #93); «Archivos» se puede cerrar durante una subida; una foto recuperada abre el alta aunque el vehículo se haya vendido o archivado; `daysFromToday` duplicado en dos E2E; capturas del README sin la sección.
+- **Tests:** shared 328, web 879, api 426; e2e 10/10 en la vuelta 1. `pnpm harness --full` en verde.
+- **Gate 2:** «merge» del humano, con las tres propuestas del leader → PR.

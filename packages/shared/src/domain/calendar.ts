@@ -1,8 +1,9 @@
 import type { DistanceUnit, Locale } from '../enums';
+import type { VehicleDocument } from '../schemas/documents';
 import type { MaintenanceSchedule } from '../schemas/schedules';
 import { addDays } from './schedules';
 
-/** All-day calendar event of a maintenance schedule, independent of where it ends up. */
+/** All-day calendar event of a maintenance schedule or a document, independent of where it ends up. */
 export interface CalendarEvent {
   uid: string;
   /** `YYYY-MM-DD` of the (all-day) event. */
@@ -29,22 +30,33 @@ export interface ScheduleEventInput {
   distanceUnit: DistanceUnit;
 }
 
+export interface DocumentEventInput {
+  document: Pick<VehicleDocument, 'id' | 'title' | 'expiryDate'>;
+  /** `name` already resolved (alias, or make + model). */
+  vehicle: { id: string; name: string };
+  /** As in `ScheduleEventInput`: null when there is no web to link to. */
+  baseUrl: string | null;
+  locale: Locale;
+}
+
 /**
  * Event texts. They live here instead of the web locale files because the API (calendar feed) and
  * the web (per-schedule action) must build exactly the same event, and the API has no i18n.
  */
 export const CALENDAR_EVENT_TEXTS: Record<
   Locale,
-  { dueAt: (distance: string) => string; estimated: string; vehiclePage: string }
+  { dueAt: (distance: string) => string; estimated: string; lastValidDay: string; vehiclePage: string }
 > = {
   es: {
     dueAt: (distance) => `Vence a los ${distance}`,
     estimated: 'Fecha estimada a partir de los kilómetros recorridos',
+    lastValidDay: 'Último día de vigencia del documento',
     vehiclePage: 'Ficha del vehículo',
   },
   en: {
     dueAt: (distance) => `Due at ${distance}`,
     estimated: 'Date estimated from the distance driven',
+    lastValidDay: 'Last day the document is valid',
     vehiclePage: 'Vehicle page',
   },
 };
@@ -54,8 +66,7 @@ export function scheduleCalendarEvent(input: ScheduleEventInput): CalendarEvent 
   const { schedule, vehicle, baseUrl, locale, distanceUnit } = input;
   if (!schedule.nextDueDate) return null;
   const texts = CALENDAR_EVENT_TEXTS[locale];
-  const url =
-    baseUrl === null ? undefined : `${originOf(baseUrl)}/vehicles/${encodeURIComponent(vehicle.id)}`;
+  const url = vehiclePageUrl(baseUrl, vehicle.id);
   const lines: string[] = [];
   if (schedule.nextDueOdometer != null) {
     const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
@@ -71,6 +82,30 @@ export function scheduleCalendarEvent(input: ScheduleEventInput): CalendarEvent 
     ...(url !== undefined && { url }),
   };
 }
+
+/**
+ * Builds the event of a document on its expiry date (the last valid day, a civil date), or null when it
+ * does not expire. Its uid does not depend on the date, so a renewed document keeps it.
+ */
+export function documentCalendarEvent(input: DocumentEventInput): CalendarEvent | null {
+  const { document, vehicle, baseUrl, locale } = input;
+  if (!document.expiryDate) return null;
+  const texts = CALENDAR_EVENT_TEXTS[locale];
+  const url = vehiclePageUrl(baseUrl, vehicle.id);
+  const lines = [texts.lastValidDay];
+  if (url !== undefined) lines.push(`${texts.vehiclePage}: ${url}`);
+  return {
+    uid: `document-${document.id}@ikrive`,
+    date: document.expiryDate,
+    title: `${document.title} · ${vehicle.name}`,
+    description: lines.join('\n'),
+    ...(url !== undefined && { url }),
+  };
+}
+
+/** Vehicle page on `baseUrl`, or undefined when there is no web to link to. */
+const vehiclePageUrl = (baseUrl: string | null, vehicleId: string) =>
+  baseUrl === null ? undefined : `${originOf(baseUrl)}/vehicles/${encodeURIComponent(vehicleId)}`;
 
 /**
  * `scheme://host[:port]` of an absolute URL, as `new URL(path, base)` would keep it for an absolute

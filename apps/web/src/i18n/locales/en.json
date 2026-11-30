@@ -148,6 +148,32 @@
     "option": "Choose a valid option.",
     "invalid": "The value isn't valid."
   },
+  "attachments": {
+    "uploading": "Uploading…",
+    "help": "PDF, JPG, PNG or WebP · max. {{max}} MB",
+    "remove": "Remove “{{name}}”",
+    "view": "View “{{name}}”",
+    "openPdf": "Open “{{name}}” in a new tab",
+    "openPdfNative": "Open “{{name}}” with the system viewer",
+    "download": "Download",
+    "downloadLabel": "Download “{{name}}”",
+    "deleteLabel": "Delete “{{name}}”",
+    "deleteTitle": "Delete “{{name}}”?",
+    "viewerError": "The image couldn't be loaded.",
+    "close": "Close",
+    "errors": {
+      "type": "“{{name}}” isn't a supported type: only PDF, JPG, PNG or WebP.",
+      "size": "“{{name}}” is larger than the {{max}} MB limit.",
+      "sizeUnknownLimit": "“{{name}}” is larger than the allowed size."
+    }
+  },
+  "calendar": {
+    "google": "Google Calendar",
+    "outlook": "Outlook",
+    "ics": "Download .ics",
+    "device": "Phone calendar",
+    "deviceError": "Could not open the phone calendar"
+  },
   "vehicles": {
     "eyebrow": "Your garage",
     "title": "Vehicles",
@@ -329,30 +355,13 @@
       "empty": "This maintenance has no invoices yet.",
       "upload": "Upload invoices",
       "add": "Add invoices",
-      "uploading": "Uploading…",
       "uploadingInvoices": "Uploading invoices…",
       "fileInput": "Choose invoices",
-      "help": "PDF, JPG, PNG or WebP · max. {{max}} MB",
-      "remove": "Remove “{{name}}”",
       "uploaded_one": "{{count}} invoice uploaded",
       "uploaded_other": "{{count}} invoices uploaded",
       "retryHint": "Some invoices weren't uploaded. You can upload them again from the maintenance invoices.",
       "deleted": "Invoice deleted",
-      "deleteLabel": "Delete “{{name}}”",
-      "deleteTitle": "Delete “{{name}}”?",
-      "deleteDescription": "The invoice file will be erased. This can't be undone.",
-      "view": "View “{{name}}”",
-      "openPdf": "Open “{{name}}” in a new tab",
-      "openPdfNative": "Open “{{name}}” with the system viewer",
-      "download": "Download",
-      "downloadLabel": "Download “{{name}}”",
-      "viewerError": "The image couldn't be loaded.",
-      "close": "Close",
-      "errors": {
-        "type": "“{{name}}” isn't a supported type: only PDF, JPG, PNG or WebP.",
-        "size": "“{{name}}” is larger than the {{max}} MB limit.",
-        "sizeUnknownLimit": "“{{name}}” is larger than the allowed size."
-      }
+      "deleteDescription": "The invoice file will be erased. This can't be undone."
     }
   },
   "fuel": {
@@ -470,12 +479,66 @@
     },
     "calendar": {
       "label": "Add “{{title}}” to calendar",
-      "google": "Google Calendar",
-      "outlook": "Outlook",
-      "ics": "Download .ics",
-      "device": "Phone calendar",
-      "deviceError": "Could not open the phone calendar",
       "noDate": "This schedule cannot be added to a calendar because it has no date: it is only due by distance and there are not enough readings yet to estimate when."
+    }
+  },
+  "documents": {
+    "title": "Documents",
+    "add": "Add document",
+    "edit": "Edit document",
+    "renew": "Renew document",
+    "empty": "No documents yet.",
+    "created": "Document added",
+    "updated": "Document updated",
+    "renewed": "Document renewed",
+    "deleted": "Document deleted",
+    "editLabel": "Edit “{{title}}”",
+    "renewLabel": "Renew “{{title}}”",
+    "deleteLabel": "Delete “{{title}}”",
+    "calendarLabel": "Add “{{title}}” to calendar",
+    "deleteTitle": "Delete “{{title}}”?",
+    "deleteDescription": "The document and all its files will be deleted. This can't be undone.",
+    "expiresOn": "Expires on {{date}}",
+    "expiredOn": "Expired on {{date}}",
+    "noExpiry": "No expiry date",
+    "currentExpiry": "Current expiry date: {{date}}",
+    "fields": {
+      "type": "Type",
+      "title": "Title",
+      "expiryDate": "Expiry date",
+      "warnDays": "Remind me (days before)",
+      "notes": "Notes",
+      "newExpiryDate": "New expiry date"
+    },
+    "types": {
+      "insurance": "Insurance",
+      "registration": "Registration certificate",
+      "inspection": "Inspection",
+      "other": "Other"
+    },
+    "status": {
+      "valid": "Valid",
+      "expiring": "Expiring soon",
+      "expired": "Expired"
+    },
+    "errors": {
+      "renewalDate": "The new date must be after the current expiry date."
+    },
+    "attachments": {
+      "open": "Files of “{{title}}”",
+      "title": "Files",
+      "sectionTitle": "Files",
+      "empty": "This document has no files yet.",
+      "upload": "Upload files",
+      "add": "Add files",
+      "uploadingFiles": "Uploading files…",
+      "fileInput": "Choose files",
+      "uploaded_one": "{{count}} file uploaded",
+      "uploaded_other": "{{count}} files uploaded",
+      "retryHint": "Some files weren't uploaded. You can upload them again from the document's files.",
+      "deleted": "File deleted",
+      "deleteDescription": "The document's file will be erased. This can't be undone.",
+      "lostFiles": "We recovered the photo, but the other files you had added were lost. Please add them again."
     }
   },
   "notifications": {

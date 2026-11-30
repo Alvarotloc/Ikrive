@@ -25,6 +25,6 @@ test('adds a maintenance record with an attachment', async ({ page }, testInfo) 
   await page.getByRole('button', { name: t('maintenance.attachments.open', { title }) }).click();
   const invoices = page.getByRole('dialog', { name: t('maintenance.attachments.title') });
   await expect(
-    invoices.getByRole('button', { name: t('maintenance.attachments.view', { name: 'factura.png' }) }),
+    invoices.getByRole('button', { name: t('attachments.view', { name: 'factura.png' }) }),
   ).toBeVisible();
 });

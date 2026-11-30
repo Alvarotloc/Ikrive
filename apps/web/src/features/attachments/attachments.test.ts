@@ -23,13 +23,13 @@ describe('attachments', () => {
   });
 
   it('maps a 415 problem to the unsupported type message', () => {
-    expect(uploadErrorKey(apiError(415), 20)).toBe('maintenance.attachments.errors.type');
-    expect(uploadErrorKey(apiError(415))).toBe('maintenance.attachments.errors.type');
+    expect(uploadErrorKey(apiError(415), 20)).toBe('attachments.errors.type');
+    expect(uploadErrorKey(apiError(415))).toBe('attachments.errors.type');
   });
 
   it('maps a 413 problem to the size message with or without a known limit', () => {
-    expect(uploadErrorKey(apiError(413), 20)).toBe('maintenance.attachments.errors.size');
-    expect(uploadErrorKey(apiError(413))).toBe('maintenance.attachments.errors.sizeUnknownLimit');
+    expect(uploadErrorKey(apiError(413), 20)).toBe('attachments.errors.size');
+    expect(uploadErrorKey(apiError(413))).toBe('attachments.errors.sizeUnknownLimit');
   });
 
   it('maps any other error to the generic message', () => {

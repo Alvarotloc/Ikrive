@@ -1,8 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { DEFAULT_USER_SETTINGS, MAINTENANCE_CATEGORIES, type MaintenanceRecord } from '@ikrive/shared';
 import { useQuery } from '@tanstack/react-query';
-import { FileText, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -12,11 +11,12 @@ import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle } from '@
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { PendingFiles, usePendingFiles } from '@/features/attachments/pending-files';
+import { useAttachmentUpload } from '@/features/attachments/use-attachment-upload';
 import { schedulesQuery } from '@/features/schedules/queries';
 import { sortSchedules } from '@/features/schedules/schedules';
 import { settingsQuery } from '@/features/settings/queries';
 import { todayIso, useFormat } from '@/lib/format';
-import { AttachmentPicker } from './attachment-picker';
 import {
   defaultsFrom,
   formErrorFor,
@@ -25,7 +25,6 @@ import {
   maintenanceFormSchema,
 } from './form';
 import { useCreateMaintenance, useUpdateMaintenance } from './queries';
-import { useAttachmentUpload } from './use-attachment-upload';
 
 interface MaintenanceFormDialogProps {
   vehicleId: string;
@@ -95,27 +94,22 @@ function MaintenanceForm({
   const { data: schedules = [] } = useQuery(schedulesQuery(vehicleId));
   const create = useCreateMaintenance(vehicleId);
   const update = useUpdateMaintenance(vehicleId);
-  const { maxUploadMb, acceptFiles, uploadFiles } = useAttachmentUpload(vehicleId);
-  /** Invoices chosen while creating, uploaded once the record exists. The same file may be chosen twice. */
-  const [pending, setPending] = useState<{ key: number; file: File }[]>([]);
-  const nextKey = useRef(0);
+  const { maxUploadMb, acceptFiles, uploadFiles } = useAttachmentUpload('maintenance', vehicleId);
+  /** Invoices chosen while creating, uploaded once the record exists. */
+  const files = usePendingFiles(
+    acceptFiles,
+    restored && {
+      file: restored.file,
+      lost: restored.lostInvoices,
+      lostMessage: t('camera.restoredLostInvoices'),
+    },
+  );
   const [uploadingInvoices, setUploadingInvoices] = useState(false);
   const form = useForm<MaintenanceFormInput, unknown, MaintenanceFormValues>({
     resolver: zodResolver(maintenanceFormSchema),
     defaultValues: restored?.draft ?? defaultsFrom(record),
   });
   const { errors, isSubmitting } = form.formState;
-
-  // The recovered photo becomes a pending invoice, once (StrictMode runs effects twice). Nothing is saved
-  // until «Save».
-  const restoredFile = useRef<File>(undefined);
-  useEffect(() => {
-    if (!restored || restoredFile.current === restored.file) return;
-    restoredFile.current = restored.file;
-    const chosen = acceptFiles([restored.file]).map((file) => ({ key: nextKey.current++, file }));
-    setPending((current) => [...current, ...chosen]);
-    if (restored.lostInvoices) toast(t('camera.restoredLostInvoices'));
-  });
 
   useEffect(() => onBusyChange(isSubmitting), [isSubmitting, onBusyChange]);
   useEffect(() => () => onBusyChange(false), [onBusyChange]);
@@ -154,11 +148,11 @@ function MaintenanceForm({
       return showError(cause);
     }
     toast.success(t('maintenance.created'));
-    if (pending.length > 0) {
+    if (files.pending.length > 0) {
       setUploadingInvoices(true);
       const { failed } = await uploadFiles(
         created.id,
-        pending.map(({ file }) => file),
+        files.pending.map(({ file }) => file),
       );
       if (failed > 0) toast(t('maintenance.attachments.retryHint'));
     }
@@ -212,49 +206,18 @@ function MaintenanceForm({
         <Textarea {...input('description')} />
       </FormField>
       {!record && (
-        <fieldset className="grid gap-2">
-          <legend className="mb-2 text-sm leading-none font-semibold">
-            {t('maintenance.attachments.sectionTitle')}
-          </legend>
-          <AttachmentPicker
-            context="create"
-            maxUploadMb={maxUploadMb}
-            disabled={isSubmitting}
-            onFiles={(files) => {
-              const chosen = acceptFiles(files).map((file) => ({ key: nextKey.current++, file }));
-              setPending((current) => [...current, ...chosen]);
-            }}
-            restoreTarget={() => ({
-              kind: 'invoice-draft',
-              vehicleId,
-              draft: form.getValues(),
-              pendingCount: pending.length,
-            })}
-          />
-          {pending.length > 0 && (
-            <ul className="grid gap-1">
-              {pending.map(({ key, file }) => (
-                <li key={key} className="flex min-w-0 items-center gap-2 rounded-md border px-3 py-1">
-                  <FileText aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate text-sm" title={file.name}>
-                    {file.name}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-9 shrink-0"
-                    disabled={isSubmitting}
-                    aria-label={t('maintenance.attachments.remove', { name: file.name })}
-                    onClick={() => setPending((current) => current.filter((chosen) => chosen.key !== key))}
-                  >
-                    <X aria-hidden />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </fieldset>
+        <PendingFiles
+          entityType="maintenance"
+          {...files}
+          maxUploadMb={maxUploadMb}
+          disabled={isSubmitting}
+          restoreTarget={() => ({
+            kind: 'invoice-draft',
+            vehicleId,
+            draft: form.getValues(),
+            pendingCount: files.pending.length,
+          })}
+        />
       )}
       <label className="flex items-center gap-3 text-sm font-semibold">
         <input
