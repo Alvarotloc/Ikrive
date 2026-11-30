@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { session } from '../src/db/schema';
-import { createTestApp, signUp } from './helpers';
+import { createTestApp, listenRaw, signUp } from './helpers';
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>['app'];
 type Response = Awaited<ReturnType<TestApp['inject']>>;
@@ -426,6 +426,28 @@ describe('CORS', () => {
       expect(response.statusCode, url).toBe(200);
       expect(corsHeaders(response), url).toEqual([]);
     }
+  });
+
+  it('gives CORS only to the URL as written', async () => {
+    const { app } = await createTestApp();
+    const { send } = await listenRaw(app);
+    const headers = { origin: APP_ORIGIN };
+    const preflightHeaders = { ...headers, 'access-control-request-method': 'POST' };
+    const allowed = async (path: string, method: string) =>
+      (await send(path, { method, headers: method === 'OPTIONS' ? preflightHeaders : headers })).headers;
+
+    for (const method of ['GET', 'OPTIONS']) {
+      const normal = await allowed('/api/health', method);
+      expect(normal['access-control-allow-origin'], method).toBe(APP_ORIGIN);
+      for (const path of ['/%61pi/health', 'http://localhost/api/health', 'http://localhost/%61pi/health']) {
+        const names = Object.keys(await allowed(path, method));
+        expect(
+          names.filter((name) => name.startsWith('access-control-')),
+          `${method} ${path}`,
+        ).toEqual([]);
+      }
+    }
+    await app.close();
   });
 });
 

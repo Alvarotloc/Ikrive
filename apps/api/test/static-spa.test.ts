@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createTestApp } from './helpers';
+import { createTestApp, listenRaw } from './helpers';
 
 /** Creates a minimal built PWA (app shell, service worker, manifest and one asset) to serve from WEB_DIST_DIR. */
 function createWebDist() {
@@ -49,5 +49,23 @@ describe('static SPA', () => {
     expect(response.statusCode).toBe(200);
     expect(response.headers['content-type']).toMatch(/^application\/manifest\+json/);
     expect(response.json()).toEqual({ name: 'Ikrive' });
+  });
+
+  it('keeps the answer of the requests without a route', async () => {
+    const { app } = await createTestApp({ WEB_DIST_DIR: createWebDist() });
+    const { send } = await listenRaw(app);
+
+    const missing = await send('/api/nope');
+    expect(missing.status).toBe(404);
+    expect(missing.headers['content-type']).toContain('application/problem+json');
+    expect(JSON.parse(missing.body)).toMatchObject({ status: 404, detail: 'Route GET /api/nope not found' });
+
+    for (const path of ['/%61pi/nope', '//api/health', 'http://h/api/nope']) {
+      const page = await send(path);
+      expect(page.status, path).toBe(200);
+      expect(page.headers['content-type'], path).toContain('text/html');
+      expect(page.body, path).toContain('<title>Ikrive</title>');
+    }
+    await app.close();
   });
 });

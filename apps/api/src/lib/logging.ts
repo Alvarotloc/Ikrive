@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { inspect } from 'node:util';
 import type { FastifyRequest } from 'fastify';
 
 /** Where the logger writes (one JSON line per call). */
@@ -175,14 +176,30 @@ const FIXED_AUTH_MESSAGES = new Set([
   'Rate limiting could not determine a client IP and is falling back to a single shared per-path bucket. Ensure your runtime forwards a trusted client IP header, then set `advanced.ipAddress.ipAddressHeaders` or `advanced.ipAddress.trustedProxies` so the address can be resolved.',
 ]);
 
+/** Control and format characters, and line and paragraph separators: what can forge a line or drive a terminal. */
+const UNSAFE_CHARACTERS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+const SHORT_ESCAPES: Record<string, string> = { '\n': '\\n', '\r': '\\r', '\t': '\\t' };
+
+/** Text with those characters written as visible ones (`\n`, `\u{85}`), so it is a single line. */
+export function escapeControl(text: string): string {
+  return text.replace(
+    UNSAFE_CHARACTERS,
+    (char) => SHORT_ESCAPES[char] ?? `\\u{${char.codePointAt(0)?.toString(16)}}`,
+  );
+}
+
 type AuthLogMethod = (message: string, ...args: unknown[]) => void;
 
 /**
  * Logs what Better Auth asks for through `write`. On the OIDC endpoints, only the fixed messages and the
- * description of the errors; of any other message, where it was logged.
+ * description of the errors; of any other message, where it was logged. On the others everything, but
+ * escaped, in one line and as a single argument: `console` would interpret the `%` of the message.
  */
 export function writeAuthLog(write: AuthLogMethod, message: string, args: unknown[]) {
-  if (!isOidcRequest()) return write(message, ...args);
+  if (!isOidcRequest()) {
+    const values = [message, ...args].map((value) => (typeof value === 'string' ? value : inspect(value)));
+    return write(escapeControl(values.join(' ')));
+  }
   const errors = args.filter((arg) => arg instanceof Error).map(describeError);
   if (FIXED_AUTH_MESSAGES.has(message)) return write(message, ...errors);
   return write('(message not shown)', ...errors, { loggedAt: describeError(new Error('here')).err.stack });

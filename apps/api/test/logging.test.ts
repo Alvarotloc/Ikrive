@@ -1,7 +1,14 @@
 import { connect } from 'node:net';
 import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
-import { loggableError, loggerOptions, REDACTED_CALENDAR_FEED_URL, redactUrl } from '../src/lib/logging';
+import {
+  escapeControl,
+  loggableError,
+  loggerOptions,
+  REDACTED_CALENDAR_FEED_URL,
+  redactUrl,
+  writeAuthLog,
+} from '../src/lib/logging';
 import errorsPlugin from '../src/plugins/errors';
 import { createTestApp, listenRaw, signUp } from './helpers';
 import { createFakeIdp, OIDC_ENV } from './oidc-provider';
@@ -259,4 +266,63 @@ it('describes an error of the OIDC endpoints that is not as expected', () => {
   expect(loggableError(noStack as unknown as Error, url)).toEqual({ err: { type: 'Error', stack: '' } });
   const noPrototype = Object.assign(Object.create(null), { message: 's3cret', stack: 's3cret' });
   expect(loggableError(noPrototype, url)).toEqual({ err: { type: 'Error', stack: '' } });
+});
+
+describe('Better Auth log', () => {
+  const UNSAFE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+
+  it('escapes what cannot be seen', () => {
+    for (const [char, escaped] of [
+      ['\r', '\\r'],
+      ['\n', '\\n'],
+      ['\t', '\\t'],
+      ['\u001b', '\\u{1b}'],
+      ['\u007f', '\\u{7f}'],
+      ['\u0085', '\\u{85}'],
+      ['\u009b', '\\u{9b}'],
+      ['\u2028', '\\u{2028}'],
+      ['\u2029', '\\u{2029}'],
+      ['\u202e', '\\u{202e}'],
+      // Outside the basic plane.
+      ['\u{e0001}', '\\u{e0001}'],
+    ] as const) {
+      expect(escapeControl(`a${char}b${char}`)).toBe(`a${escaped}b${escaped}`);
+    }
+    for (const text of [
+      'Invalid origin: https://x.example/?a=1&b=%0a',
+      'áéíóú ñ ç €',
+      '🚗 日本',
+      '\\n',
+      '',
+    ]) {
+      expect(escapeControl(text)).toBe(text);
+    }
+    // Joined with U+200D, a format character.
+    expect(escapeControl('👨\u200d🔧')).toBe('👨\\u{200d}🔧');
+  });
+
+  it('writes one line per entry', () => {
+    const logged = (message: string, ...args: unknown[]) => {
+      const calls: unknown[][] = [];
+      writeAuthLog((...written) => calls.push(written), message, args);
+      expect(calls).toEqual([[expect.any(String)]]);
+      const text = String(calls[0]?.[0]);
+      expect(text).not.toMatch(UNSAFE);
+      return text;
+    };
+
+    expect(logged('a\nFORGED\u0085')).toBe('a\\nFORGED\\u{85}');
+    expect(logged('a', 'b\r\nFORGED\u001b[31m')).toBe('a b\\r\\nFORGED\\u{1b}[31m');
+    expect(logged('a', { value: `${'x'.repeat(80)}\nFORGED\u2028` })).toContain('FORGED\\u{2028}');
+
+    const error = Object.assign(new TypeError('failed\nFORGED message'), { input: 'x\nFORGED property' });
+    error.cause = new Error('why\nFORGED cause');
+    const text = logged('Unexpected error', error);
+    expect(text).toMatch(/^Unexpected error TypeError: failed\\nFORGED message\\n {4}at .*logging\.test\.ts/);
+    expect(text).toContain('FORGED property');
+    expect(text).toContain('Error: why\\n');
+    expect(text).toContain('FORGED cause');
+
+    expect(logged('%s and %o', 'one', { two: 2 })).toBe('%s and %o one { two: 2 }');
+  });
 });

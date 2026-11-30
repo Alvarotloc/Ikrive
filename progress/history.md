@@ -936,3 +936,17 @@
 - **Tests:** api 663, web 879, shared 328, db 3, e2e unitarios 6. `pnpm harness --full` en verde.
 - **Sin probar:** IdP real, navegador, HTTPS, arm64 y `pnpm test:e2e`; Docker, solo por el implementer y antes de las correcciones. Prueba manual con un IdP real añadida a #93.
 - **Gate 2:** «merge con los avisos» del humano. Se corrigen design › Logs y R35; la concurrencia se acepta en #91 y #100 gana el índice único de `account` (su spec, aún sin aprobar, hay que revisarlo); #92 avisa de emails reciclados; se abre #101 `api-request-hardening` (límite global evitable y query sin escapar en consola, anteriores a #91), antes de #93 → PR.
+
+## 2026-11-30 — #101 api-request-hardening
+
+- **Rama:** `feat/api-request-hardening` (`sdd: true`). Spec en `specs/api-request-hardening/` (12 requirements, 19 tasks). Se adelanta a #100, que sigue en `spec_ready`.
+- **Cambios:**
+  - **Límite:** la exención mira la ruta que encontró Fastify (`isApiRoute`), no la URL. Cubre el global y los de 10/min de los informes, que `/%61pi/…` y la forma absoluta también esquivaban. CORS y el fallback de la SPA siguen con `isApiRequest`.
+  - **Consola de auth fuera de OIDC:** cada registro, escapado y en una línea, también con valores del cuerpo; `onError` fijo, así que los errores inesperados salen una vez y por el logger.
+  - **OIDC:** mismos logs y 20/min; sus grafías raras cuentan además en el global. Se adapta un test de #91, de una ruta no OIDC.
+- **Gate 1:** aprobado con dos cambios: T9 (emoji compuestos) y T19 (`pnpm test:e2e`).
+- **Revisión:** vuelta 1 CHANGES_REQUESTED (un test nuevo generaba 10 PDF y fallaba por timeout en 3 de 7 ejecuciones); vuelta 2 APPROVED (`progress/review_api-request-hardening.md`). El leader autorizó corregir el comentario de `OIDC_RATE_LIMIT`, fuera del spec aprobado.
+- **Tests:** api 680, web 879, shared 328, db 3, e2e unitarios 6. `pnpm harness --full` sobre el código final: reviewer 10 de 10, implementer 9 de 10, leader 2 de 2. `pnpm test:e2e` 10 de 10.
+- **Sin probar:** navegador con proxy real, HTTPS y Docker.
+- **Avisos pendientes:** dos `console` directos del adaptador de Better Auth sin escapar, a repasar al actualizarlo.
+- **Gate 2:** «merge» del humano con las dos propuestas: R1 exceptúa las rutas con límite propio, y se abren #102 `tests-near-timeout` (timeouts con carga, también en `main`) y #103 `rate-limit-head-get` (contadores separados de HEAD y GET), antes de #93 → PR.

@@ -25,8 +25,8 @@ export function currentUser(request: FastifyRequest): SessionUser {
 }
 
 /**
- * Requests per minute, per IP and OIDC endpoint. Without the global `allowList`, which looks at the URL
- * as written: the bridge has already resolved the endpoint, so `/%61pi/auth/..` must count too.
+ * Requests per minute, per IP and OIDC endpoint. Without the global `allowList`, so that no exemption
+ * added there opens this limit: the bridge has already resolved the endpoint, whatever its spelling.
  */
 const OIDC_RATE_LIMIT = { max: 20, timeWindow: '1 minute', allowList: [] };
 

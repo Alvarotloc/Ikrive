@@ -1630,6 +1630,37 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
+      "status": "done"
+    },
+    {
+      "id": 102,
+      "name": "tests-near-timeout",
+      "phase": "9",
+      "title": "Tests que superan los 5 s con la máquina cargada",
+      "description": "Detectado en la revisión de #101. Con la máquina cargada, pnpm harness --full falla por timeout de 5 s en tests anteriores a #101: settings-page.test.tsx › «saves the reminder hour» (entre 2,2 y 4,6 s en main con carga normal; falla 2 de 5 en main con 14 procesos ocupando CPU), otros tests de web que montan la app entera y reports.test.ts › «rate limits the report», que genera PDF. Puede poner la CI en rojo sin relación con el PR. Va antes de release-v0-4-0.",
+      "acceptance": [
+        "El informe mide los tests de web y API más lentos, identifica en qué se va su tiempo y da la lista de los que superan 1,5 s en local con la suite completa",
+        "«saves the reminder hour» y «rate limits the report» conservan lo que comprueban y tardan menos de 1,5 s en local con la suite completa, sin subir sus timeouts",
+        "Si la causa es común a varios tests, el arreglo se aplica en el helper común en lugar de test a test",
+        "Los tests de API y web pasan en 10 ejecuciones seguidas con carga normal y en 5 con 14 procesos ocupando CPU, y el informe documenta cada una",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": false,
+      "status": "pending"
+    },
+    {
+      "id": 103,
+      "name": "rate-limit-head-get",
+      "phase": "9",
+      "title": "Un solo contador para HEAD y GET en los límites propios",
+      "description": "Detectado en la revisión de #101 y anterior a ella. En las rutas con límite propio de 10/min (informe público y PDF del informe de venta), Fastify registra el HEAD como una ruta aparte con su contador, así que alternando HEAD y GET pasan 20 peticiones. Además, un HEAD al informe público genera el PDF entero. Va antes de release-v0-4-0.",
+      "acceptance": [
+        "En /api/public/reports/:token y en el PDF del informe de venta, HEAD y GET comparten un único contador de 10/min por IP, o HEAD deja de estar disponible en ellas, y un test por socket real lo comprueba",
+        "Un HEAD a esas rutas no genera el PDF",
+        "El GET conserva su respuesta y sus cabeceras, y el límite global de 300/min y el de OIDC no cambian",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
       "status": "pending"
     },
     {
@@ -1637,7 +1668,7 @@
       "name": "release-v0-4-0",
       "phase": "9",
       "title": "Release v0.4.0 y cierre de la fase 9",
-      "description": "CHANGELOG, versión de los package.json, estado de la fase en docs/PLAN.md y README. El tag v0.4.0 solo se sube con confirmación explícita del humano tras el merge. Va después de data-import-strict-schemas (#98), que entra en esta versión. También va después de api-request-hardening (#101).",
+      "description": "CHANGELOG, versión de los package.json, estado de la fase en docs/PLAN.md y README. El tag v0.4.0 solo se sube con confirmación explícita del humano tras el merge. Va después de data-import-strict-schemas (#98), que entra en esta versión. También va después de api-request-hardening (#101), tests-near-timeout (#102) y rate-limit-head-get (#103).",
       "acceptance": [
         "CHANGELOG.md tiene la sección [0.4.0] con fecha y [Unreleased] queda vacío",
         "La versión de todos los package.json del monorepo es 0.4.0",
