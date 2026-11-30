@@ -18,12 +18,12 @@ interface AttachmentViewerProps {
 }
 
 /**
- * Enlarged view of an image invoice, stacked on top of the invoices dialog: closing it (Escape, the
+ * Enlarged view of an image attachment, stacked on top of the attachments dialog: closing it (Escape, the
  * overlay or «Cerrar») only closes the viewer.
  */
 export function AttachmentViewer({ attachment, onClose }: AttachmentViewerProps) {
   // Controlled without a `DialogTrigger`, so Radix has nowhere to return the focus: remember the
-  // element that opened the viewer (the invoice card) and focus it again on close.
+  // element that opened the viewer (the attachment card) and focus it again on close.
   const opener = useRef<HTMLElement | null>(null);
 
   return (
@@ -40,7 +40,7 @@ export function AttachmentViewer({ attachment, onClose }: AttachmentViewerProps)
           opener.current.focus();
         }}
       >
-        {/* Keyed by url so the error state does not leak from one invoice to the next. */}
+        {/* Keyed by url so the error state does not leak from one attachment to the next. */}
         {attachment ? <ViewerBody key={attachment.url} attachment={attachment} /> : null}
       </DialogContent>
     </Dialog>
@@ -59,7 +59,7 @@ function ViewerBody({ attachment }: { attachment: ViewedAttachment }) {
       <div className="grid min-h-40 min-w-0 place-items-center overflow-hidden rounded-md bg-muted">
         {failed ? (
           <p className="p-6 text-center text-sm text-destructive" role="alert">
-            {t('maintenance.attachments.viewerError')}
+            {t('attachments.viewerError')}
           </p>
         ) : (
           <ApiImage
@@ -72,7 +72,7 @@ function ViewerBody({ attachment }: { attachment: ViewedAttachment }) {
       </div>
       <DialogFooter>
         <DialogClose asChild>
-          <Button variant="ghost">{t('maintenance.attachments.close')}</Button>
+          <Button variant="ghost">{t('attachments.close')}</Button>
         </DialogClose>
         {filesViaDataSource() ? (
           // Server mode has no cookie and local mode no server: the original goes through the `DataSource`.
@@ -88,13 +88,13 @@ function ViewerBody({ attachment }: { attachment: ViewedAttachment }) {
             }}
           >
             <Download aria-hidden />
-            {t('maintenance.attachments.download')}
+            {t('attachments.download')}
           </Button>
         ) : (
           <Button asChild variant="outline">
             <a href={attachment.url} download>
               <Download aria-hidden />
-              {t('maintenance.attachments.download')}
+              {t('attachments.download')}
             </a>
           </Button>
         )}

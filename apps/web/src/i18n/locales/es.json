@@ -148,6 +148,32 @@
     "option": "Elige una opción válida.",
     "invalid": "El valor no es válido."
   },
+  "attachments": {
+    "uploading": "Subiendo…",
+    "help": "PDF, JPG, PNG o WebP · máx. {{max}} MB",
+    "remove": "Quitar «{{name}}»",
+    "view": "Ver «{{name}}»",
+    "openPdf": "Abrir «{{name}}» en una pestaña nueva",
+    "openPdfNative": "Abrir «{{name}}» con el visor del sistema",
+    "download": "Descargar",
+    "downloadLabel": "Descargar «{{name}}»",
+    "deleteLabel": "Eliminar «{{name}}»",
+    "deleteTitle": "¿Eliminar «{{name}}»?",
+    "viewerError": "No se ha podido cargar la imagen.",
+    "close": "Cerrar",
+    "errors": {
+      "type": "«{{name}}» no es un tipo admitido: solo PDF, JPG, PNG o WebP.",
+      "size": "«{{name}}» supera el tamaño máximo de {{max}} MB.",
+      "sizeUnknownLimit": "«{{name}}» supera el tamaño máximo permitido."
+    }
+  },
+  "calendar": {
+    "google": "Google Calendar",
+    "outlook": "Outlook",
+    "ics": "Descargar .ics",
+    "device": "Calendario del teléfono",
+    "deviceError": "No se ha podido abrir el calendario del teléfono"
+  },
   "vehicles": {
     "eyebrow": "Tu garaje",
     "title": "Vehículos",
@@ -329,30 +355,13 @@
       "empty": "Este mantenimiento todavía no tiene facturas.",
       "upload": "Subir facturas",
       "add": "Añadir facturas",
-      "uploading": "Subiendo…",
       "uploadingInvoices": "Subiendo facturas…",
       "fileInput": "Elegir facturas",
-      "help": "PDF, JPG, PNG o WebP · máx. {{max}} MB",
-      "remove": "Quitar «{{name}}»",
       "uploaded_one": "{{count}} factura subida",
       "uploaded_other": "{{count}} facturas subidas",
       "retryHint": "Algunas facturas no se han subido. Puedes volver a subirlas desde las facturas del mantenimiento.",
       "deleted": "Factura eliminada",
-      "deleteLabel": "Eliminar «{{name}}»",
-      "deleteTitle": "¿Eliminar «{{name}}»?",
-      "deleteDescription": "Se borrará el fichero de la factura. No se puede deshacer.",
-      "view": "Ver «{{name}}»",
-      "openPdf": "Abrir «{{name}}» en una pestaña nueva",
-      "openPdfNative": "Abrir «{{name}}» con el visor del sistema",
-      "download": "Descargar",
-      "downloadLabel": "Descargar «{{name}}»",
-      "viewerError": "No se ha podido cargar la imagen.",
-      "close": "Cerrar",
-      "errors": {
-        "type": "«{{name}}» no es un tipo admitido: solo PDF, JPG, PNG o WebP.",
-        "size": "«{{name}}» supera el tamaño máximo de {{max}} MB.",
-        "sizeUnknownLimit": "«{{name}}» supera el tamaño máximo permitido."
-      }
+      "deleteDescription": "Se borrará el fichero de la factura. No se puede deshacer."
     }
   },
   "fuel": {
@@ -470,12 +479,66 @@
     },
     "calendar": {
       "label": "Añadir «{{title}}» al calendario",
-      "google": "Google Calendar",
-      "outlook": "Outlook",
-      "ics": "Descargar .ics",
-      "device": "Calendario del teléfono",
-      "deviceError": "No se ha podido abrir el calendario del teléfono",
       "noDate": "No se puede añadir al calendario porque esta regla no tiene fecha: solo vence por kilómetros y todavía no hay lecturas suficientes para estimar cuándo."
+    }
+  },
+  "documents": {
+    "title": "Documentos",
+    "add": "Añadir documento",
+    "edit": "Editar documento",
+    "renew": "Renovar documento",
+    "empty": "Todavía no hay documentos.",
+    "created": "Documento añadido",
+    "updated": "Documento actualizado",
+    "renewed": "Documento renovado",
+    "deleted": "Documento eliminado",
+    "editLabel": "Editar «{{title}}»",
+    "renewLabel": "Renovar «{{title}}»",
+    "deleteLabel": "Eliminar «{{title}}»",
+    "calendarLabel": "Añadir «{{title}}» al calendario",
+    "deleteTitle": "¿Eliminar «{{title}}»?",
+    "deleteDescription": "Se borrarán el documento y todos sus archivos. No se puede deshacer.",
+    "expiresOn": "Vence el {{date}}",
+    "expiredOn": "Venció el {{date}}",
+    "noExpiry": "Sin fecha de vencimiento",
+    "currentExpiry": "Vencimiento actual: {{date}}",
+    "fields": {
+      "type": "Tipo",
+      "title": "Título",
+      "expiryDate": "Fecha de vencimiento",
+      "warnDays": "Avisar con (días de antelación)",
+      "notes": "Notas",
+      "newExpiryDate": "Nueva fecha de vencimiento"
+    },
+    "types": {
+      "insurance": "Seguro",
+      "registration": "Permiso de circulación",
+      "inspection": "ITV",
+      "other": "Otro"
+    },
+    "status": {
+      "valid": "Vigente",
+      "expiring": "Próximo a caducar",
+      "expired": "Caducado"
+    },
+    "errors": {
+      "renewalDate": "La nueva fecha debe ser posterior al vencimiento actual."
+    },
+    "attachments": {
+      "open": "Archivos de «{{title}}»",
+      "title": "Archivos",
+      "sectionTitle": "Archivos",
+      "empty": "Este documento todavía no tiene archivos.",
+      "upload": "Subir archivos",
+      "add": "Añadir archivos",
+      "uploadingFiles": "Subiendo archivos…",
+      "fileInput": "Elegir archivos",
+      "uploaded_one": "{{count}} archivo subido",
+      "uploaded_other": "{{count}} archivos subidos",
+      "retryHint": "Algunos archivos no se han subido. Puedes volver a subirlos desde los archivos del documento.",
+      "deleted": "Archivo eliminado",
+      "deleteDescription": "Se borrará el archivo del documento. No se puede deshacer.",
+      "lostFiles": "Hemos recuperado la foto, pero los otros archivos que habías añadido se han perdido. Vuelve a añadirlos."
     }
   },
   "notifications": {

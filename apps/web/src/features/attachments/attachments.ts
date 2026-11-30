@@ -1,7 +1,13 @@
-import { ATTACHMENT_MIME_TYPES } from '@ikrive/shared';
+import { ATTACHMENT_MIME_TYPES, type AttachmentEntityType } from '@ikrive/shared';
 import { ApiError } from '@/lib/api-client';
 
-/** `accept` of the invoice pickers: exactly the types the API stores (it detects them by content). */
+/** i18n prefix of the texts that name the files of each owner: «facturas» of a maintenance, «archivos» of a document. */
+export const ATTACHMENT_TEXTS = {
+  maintenance: 'maintenance.attachments',
+  document: 'documents.attachments',
+} as const satisfies Record<AttachmentEntityType, string>;
+
+/** `accept` of the attachment pickers: exactly the types the API stores (it detects them by content). */
 export const ATTACHMENT_ACCEPT = ATTACHMENT_MIME_TYPES.join(',');
 
 /** Same bound as the API's multipart `fileSize` limit (`MAX_UPLOAD_MB` · 1024 · 1024 bytes). */
@@ -11,19 +17,17 @@ export const exceedsUploadLimit = (file: File, maxUploadMb: number) => file.size
 export const inlineUrl = (url: string) => `${url}?inline=1`;
 
 export type UploadErrorKey =
-  | 'maintenance.attachments.errors.type'
-  | 'maintenance.attachments.errors.size'
-  | 'maintenance.attachments.errors.sizeUnknownLimit'
+  | 'attachments.errors.type'
+  | 'attachments.errors.size'
+  | 'attachments.errors.sizeUnknownLimit'
   | 'common.error';
 
 /** i18n key of the toast for a failed upload. The size message only shows the limit if the web knows it. */
 export function uploadErrorKey(error: unknown, maxUploadMb?: number): UploadErrorKey {
   if (error instanceof ApiError) {
-    if (error.problem.status === 415) return 'maintenance.attachments.errors.type';
+    if (error.problem.status === 415) return 'attachments.errors.type';
     if (error.problem.status === 413) {
-      return maxUploadMb === undefined
-        ? 'maintenance.attachments.errors.sizeUnknownLimit'
-        : 'maintenance.attachments.errors.size';
+      return maxUploadMb === undefined ? 'attachments.errors.sizeUnknownLimit' : 'attachments.errors.size';
     }
   }
   return 'common.error';

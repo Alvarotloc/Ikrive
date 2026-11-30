@@ -39,29 +39,3 @@ export const useUpdateMaintenance = (vehicleId: string) =>
 
 export const useDeleteMaintenance = (vehicleId: string) =>
   useMaintenanceMutation((recordId: string) => dataSource().maintenance.remove(vehicleId, recordId));
-
-export const attachmentsQuery = (vehicleId: string, recordId: string) =>
-  queryOptions({
-    queryKey: queryKeys.vehicles.attachments(vehicleId, recordId),
-    queryFn: () => dataSource().attachments.list(vehicleId, recordId),
-  });
-
-/** One file per request (the API takes a single `file` part). `recordId` is a variable: on create it comes later. */
-export function useUploadAttachment(vehicleId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ recordId, file }: { recordId: string; file: File }) =>
-      dataSource().attachments.upload(vehicleId, recordId, file),
-    onSuccess: (_, { recordId }) =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.vehicles.attachments(vehicleId, recordId) }),
-  });
-}
-
-export function useDeleteAttachment(vehicleId: string, recordId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (attachmentId: string) => dataSource().attachments.remove(vehicleId, recordId, attachmentId),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.vehicles.attachments(vehicleId, recordId) }),
-  });
-}

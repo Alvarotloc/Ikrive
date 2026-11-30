@@ -34,6 +34,11 @@ export const queryKeys = {
     fuelLogs: (id: string) => ['vehicles', 'detail', id, 'fuel-logs'] as const,
     /** Under `detail(id)`: saving or deleting an expense refreshes it and the statistics. */
     expenses: (id: string) => ['vehicles', 'detail', id, 'expenses'] as const,
+    /** Under `detail(id)`: documents touch neither the odometer nor the statistics, so only they are refreshed. */
+    documents: (id: string) => ['vehicles', 'detail', id, 'documents'] as const,
+    /** Under `documents(id)`: saving or deleting a document already invalidates them. */
+    documentAttachments: (id: string, documentId: string) =>
+      ['vehicles', 'detail', id, 'documents', documentId, 'attachments'] as const,
     /** Under `vehicles.all`: saving a maintenance record refreshes the next due dates too. */
     schedules: (id: string) => ['vehicles', 'detail', id, 'schedules'] as const,
     /**
