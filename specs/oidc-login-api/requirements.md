@@ -120,7 +120,7 @@ SI el flujo falla después de salir hacia el proveedor ENTONCES el sistema DEBE 
 SI el `state` falta, está caducado, ya se usó o no coincide con la cookie del navegador ENTONCES el sistema DEBE terminar con `flow_expired` sin crear sesión.
 
 ## R35
-SI Better Auth responde al callback con un error que no es una redirección ENTONCES el sistema DEBE redirigir como `provider_error` en lugar de mostrar el JSON.
+SI Better Auth responde al callback con un error que no es una redirección ENTONCES el sistema DEBE redirigir como `provider_error` (o como `flow_expired`, R44, si no existe la cookie de flujo) en lugar de mostrar el JSON.
 
 ## R36
 El sistema NO DEBE escribir en el log la query de `/api/auth/callback/*` ni de `/api/auth/oidc/*`, tampoco con la ruta codificada, en mayúsculas o con barras repetidas.

@@ -22,6 +22,7 @@ Primera de dos partes: la vinculación explícita y el canje de la app están en
 - **Alta no atómica** (el adaptador no usa transacción): si falla entre usuario y cuenta, el siguiente intento vincula (verificado) o da `account_not_linked`; lo arregla un admin borrando al usuario.
 - **API de plugins de BA:** proveedor y endpoints usan exports públicos (`better-auth/api`, `/cookies`, `/oauth2`), pero `context.socialProviders` e `internalAdapter` pueden cambiar en una minor. Los tests de flujo completo lo detectan; por eso la versión es exacta.
 - **Clientes tras la misma IP** (NAT, o Docker con userland-proxy y sin proxy inverso, que muestra la del gateway) comparten las 20/min, igual que hoy el límite global.
+- **Logins concurrentes** (aceptado en Gate 2): solo forzándolo, dos vinculaciones por email simultáneas dejan dos filas en `account` y esa identidad da `provider_error` hasta borrar una; en una instancia vacía, dos altas simultáneas pueden crear más de un admin (hook anterior). Bloqueo, no acceso indebido; #100 añade el índice único.
 - Alguien que registre antes el email de otra persona le impide entrar por OIDC (denegación, no toma de cuenta): lo arregla el admin.
 - `http` permitido en el issuer (homelab): el tráfico va en claro. Se avisa en la guía.
 
@@ -35,7 +36,7 @@ Primera de dos partes: la vinculación explícita y el canje de la app están en
 | api | `src/oidc/provider.ts` (nuevo) | `OAuthProvider` propio: URL de autorización, token, id_token, userinfo |
 | api | `src/oidc/plugin.ts` (nuevo) | Plugin de BA: registra el proveedor y los endpoints `/oidc/*` |
 | api | `src/oidc/errors.ts` (nuevo) | Mapa de errores de BA/IdP → `OidcErrorCode` y destinos |
-| api | `src/auth.ts` | Con OIDC: plugin, `disabledPaths`, `onAPIError.errorURL`, `user.validateUserInfo`, `rateLimit.customRules` |
+| api | `src/auth.ts` | Con OIDC: plugin, `disabledPaths`, `onAPIError.errorURL`, `user.validateUserInfo`, `rateLimit.customRules`. Siempre: `logger` y `onAPIError.onError` (R36) |
 | api | `src/plugins/auth.ts` | R35 y rate limit en el puente (solo con OIDC) |
 | api | `src/lib/logging.ts` | Redacción de la query (R36) |
 | api | `src/modules/auth-config/routes.ts` (nuevo), `src/app.ts` | Endpoint público y conexión; el `fetch` de `AppDeps` llega a OIDC |
@@ -150,7 +151,7 @@ Alternativas descartadas:
 
 ## Logs (cuestión 7)
 
-`redactUrl` quita la query si la ruta normalizada (helper existente) empieza por `/api/auth/callback/` o `/api/auth/oidc/`, y la sustituye por `?***`. La página de inicio de sesión no recibe `code` ni `state` del IdP. Un proxy inverso con access log sí los registra: se nota en la guía. BA escribe en consola el `state` de un flujo no recuperado: ya no es utilizable.
+`redactUrl` quita la query si la ruta normalizada (helper existente) empieza por `/api/auth/callback/` o `/api/auth/oidc/`, y la sustituye por `?***`. La página de inicio de sesión no recibe `code` ni `state` del IdP. Un proxy inverso con access log sí los registra: se nota en la guía. BA no escribe por el logger de Fastify, sino en consola. En estas rutas, con y sin OIDC, `logger.log` y `onAPIError.onError` (en un `AsyncLocalStorage` por petición) solo dejan pasar los textos fijos de una lista y, de los errores, tipo, código y pila sin mensaje. En las demás rutas el registro de BA no cambia. La lista corresponde a BA 1.7.7 (versión exacta): al actualizar, un texto nuevo sale como `(message not shown)`, y hay que revisar si hay `console` directos nuevos.
 
 ## Tests (cuestión 8)
 
