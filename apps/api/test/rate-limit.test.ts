@@ -1,8 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createTestApp, listenRaw, TEST_BASE_URL } from './helpers';
+import { createTestApp, listenRaw, signUp, TEST_BASE_URL } from './helpers';
 import { createFakeIdp, createOidcApp, errorUrl, OIDC_ENV, type TestApp } from './oidc-provider';
 
 const MAX = 300;
@@ -49,6 +50,112 @@ describe('rate limit', () => {
     // The SPA keeps loading even when the API budget is exhausted.
     const page = await app.inject({ method: 'GET', url: '/assets/app.js' });
     expect(page.statusCode).toBe(200);
+  });
+
+  /** Every way of writing the target that reaches an endpoint, with the method and the status it answers. */
+  const SPELLINGS: [path: string, status: number, method?: string][] = [
+    ['/api/health', 200],
+    ['/api/%68ealth', 200],
+    ['/api/health?x', 200],
+    ['/api/health#x', 200],
+    ['/%61pi/health', 200],
+    ['/%61%70%69/%68ealth', 200],
+    ['http://h/api/health', 200],
+    ['HTTP://h/api/health', 200],
+    ['https://other.example.com/api/health', 200],
+    ['http://h/%61pi/health', 200],
+    ['/%61pi/health', 200, 'HEAD'],
+    ['/%61pi/auth/../../api/auth/get-session', 200],
+    ['/%61pi/auth/..\\..\\api\\auth\\get-session', 200],
+    ['/api/auth/%2e%2e/%2e%2e/api/auth/ok', 200],
+    // They reach the bridge, where Better Auth finds no endpoint.
+    ['/%61pi/auth/get-session', 404],
+    ['/%61pi/auth/../ok', 404],
+    ['http://h/%61pi/auth/x/../get-session', 404],
+    ['/api/a%75th/get-session', 404],
+    ['/api/calendar/x.ics', 404],
+    ['/%61pi/calendar/x.ics', 404],
+    ['/%61pi/me', 401],
+  ];
+
+  it('counts every spelling that reaches an endpoint', async () => {
+    const { app } = await createTestApp({ WEB_DIST_DIR: createWebDist() });
+    const { send } = await listenRaw(app);
+    let remaining = MAX;
+    for (const [path, status, method] of SPELLINGS) {
+      const response = await send(path, { method });
+      remaining--;
+      expect(response.status, path).toBe(status);
+      expect(response.headers['x-ratelimit-limit'], path).toBe(String(MAX));
+      expect(response.headers['x-ratelimit-remaining'], path).toBe(String(remaining));
+    }
+    await app.close();
+  });
+
+  it('answers 429 past the maximum whatever the spelling', async () => {
+    const { app } = await createTestApp({ WEB_DIST_DIR: createWebDist() });
+    const { send } = await listenRaw(app);
+    for (let i = 0; i < MAX; i++) {
+      const [path, status, method] = SPELLINGS[i % SPELLINGS.length] as (typeof SPELLINGS)[number];
+      expect((await send(path, { method })).status, `${path} #${i}`).toBe(status);
+    }
+    for (const [path, , method] of SPELLINGS) {
+      const limited = await send(path, { method });
+      expect(limited.status, path).toBe(429);
+      expect(limited.headers['content-type'], path).toContain('application/problem+json');
+      if (method !== 'HEAD') expect(JSON.parse(limited.body), path).toMatchObject({ status: 429 });
+    }
+    await app.close();
+  });
+
+  it.each(['the public report', 'the sale report'])(
+    'applies the limit of a route whatever the spelling: %s',
+    async (route) => {
+      const { app } = await createTestApp({ WEB_DIST_DIR: createWebDist() });
+      const { cookie } = await signUp(app);
+      // Without a vehicle: the limit counts the same, and ten PDFs would make the test slow.
+      const path =
+        route === 'the public report' ? '/public/reports/unknown' : `/vehicles/${randomUUID()}/report.pdf`;
+      const spellings = ['/%61pi', '/api', '/%61%70%69', 'http://h/api', 'http://h/%61pi'].map(
+        (prefix) => `${prefix}${path}`,
+      );
+      const { send } = await listenRaw(app);
+      for (let i = 0; i < 10; i++) {
+        const response = await send(spellings[i % spellings.length] ?? '', { headers: { cookie } });
+        expect(response.status, `#${i}`).toBe(404);
+        // The route's own limit: it is the endpoint that answers, whatever the spelling.
+        expect(response.headers['x-ratelimit-limit'], `#${i}`).toBe('10');
+      }
+      for (const spelling of spellings) {
+        expect((await send(spelling, { headers: { cookie } })).status, spelling).toBe(429);
+      }
+      await app.close();
+    },
+  );
+
+  it('keeps the SPA free whatever the spelling', async () => {
+    const { app } = await createTestApp({ WEB_DIST_DIR: createWebDist() });
+    const { send } = await listenRaw(app);
+    for (let i = 0; i <= MAX; i++) await app.inject('/api/health');
+    expect((await send('/api/health')).status).toBe(429);
+    for (const path of [
+      '/',
+      '/assets/app.js',
+      '/assets/%61pp.js',
+      'http://h/',
+      'http://h/assets/app.js',
+      '/vehicles/1',
+      'http://h/vehicles/1',
+      '/%61pi/nope',
+    ]) {
+      const response = await send(path);
+      expect(response.status, path).toBe(200);
+      expect(
+        Object.keys(response.headers).filter((name) => name.startsWith('x-ratelimit')),
+        path,
+      ).toEqual([]);
+    }
+    await app.close();
   });
 });
 

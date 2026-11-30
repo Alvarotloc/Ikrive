@@ -1,7 +1,9 @@
+import { request as httpRequest } from 'node:http';
 import { format, inspect } from 'node:util';
+import { APIError } from 'better-auth';
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createTestApp, signUp, TEST_BASE_URL } from './helpers';
+import { createTestApp, listenRaw, signUp, TEST_BASE_URL } from './helpers';
 import { CookieJar, createFakeIdp, createOidcApp, errorUrl, OIDC_ENV, SUCCESS_URL } from './oidc-provider';
 
 /** Every value of the queries carries it. */
@@ -24,6 +26,36 @@ afterEach(() => vi.restoreAllMocks());
 const consoleLines = () => calls.map((args) => format(...args)).join('\n');
 const consoleOutput = () =>
   `${consoleLines()}\n${inspect(calls, { depth: null, maxStringLength: null, showHidden: true })}`;
+
+/** Control and format characters, and line and paragraph separators. */
+const UNSAFE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+
+/** What follows Better Auth's prefix (date, level and, on a terminal, colors) in each entry. */
+const entries = () =>
+  calls.map((args) => {
+    const text = format(...args);
+    const rest = text.slice(text.indexOf('[Better Auth]:') + '[Better Auth]:'.length);
+    const reset = '\u001b[0m';
+    return (rest.startsWith(reset) ? rest.slice(reset.length) : rest).slice(1);
+  });
+
+/** Sends a JSON body over a real socket, with the headers as they are. */
+const postRaw = (port: number, path: string, headers: Record<string, string>, payload: object) =>
+  new Promise<number | undefined>((resolve, reject) => {
+    const request = httpRequest(
+      {
+        host: '127.0.0.1',
+        port,
+        path,
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...headers },
+      },
+      (response) => response.resume().on('end', () => resolve(response.statusCode)),
+    );
+    request.on('error', reject);
+    // A buffer: with a string, Node would send the headers in its encoding instead of latin1.
+    request.end(Buffer.from(JSON.stringify(payload)));
+  });
 
 const MODES = [
   ['with OIDC', OIDC_ENV],
@@ -123,18 +155,152 @@ describe.each(MODES)('console of Better Auth on the OIDC endpoints, %s', (_mode,
   it('keeps the unexpected errors of the other auth routes', async () => {
     const { app, db } = await createTestApp({ ...env }, { fetch: createFakeIdp().fetch });
     await signUp(app);
-    for (const message of ['visible failure', 'visible table']) {
+    for (const message of ['visible failure', 'visible table', 'visible\nforged message']) {
       calls = [];
-      const error = new Error(message);
+      const error = Object.assign(new TypeError(message), { input: 'visible\nforged property' });
       const select = vi.spyOn(db, 'select').mockImplementation(() => {
         throw error;
       });
       expect((await app.inject(signIn())).statusCode).toBe(500);
       select.mockRestore();
-      expect(consoleLines()).toMatch(new RegExp(`ERROR.*${message === 'visible table' ? message : 'Error'}`));
-      expect(calls.at(-1)).toEqual(['# SERVER_ERROR: ', error]);
+      const [text, ...others] = entries();
+      expect(others).toEqual([]);
+      expect(text).not.toMatch(UNSAFE);
+      // Type, message and stack.
+      expect(text?.startsWith(`Unexpected error TypeError: ${message.replace('\n', '\\n')}\\n    at `)).toBe(
+        true,
+      );
+      expect(text).toContain('auth-console.test.ts');
+      expect(text).toContain('forged property');
+      expect(consoleLines()).toMatch(/ERROR/);
+      expect(consoleLines()).not.toContain('# SERVER_ERROR');
     }
+
+    // A response, whatever its message says.
+    calls = [];
+    vi.spyOn(db, 'select').mockImplementation(() => {
+      throw new APIError('BAD_REQUEST', { message: 'visible table' });
+    });
+    expect((await app.inject(signIn())).statusCode).toBe(400);
+    expect(calls).toEqual([]);
   });
+
+  it('does not let a value forge a line on the other auth routes', async () => {
+    const { app } = await setup();
+    const { port } = await listenRaw(app);
+    const path = '/api/auth/sign-in/email';
+    const forged = '{"level":30,"msg":"forged"}';
+    const url = 'https://x.example/';
+    /** Sends it and expects a single entry with the text, whole. */
+    const expectEntry = async (
+      text: string,
+      {
+        target = path,
+        headers = {},
+        body = {},
+      }: { target?: string; headers?: Record<string, string>; body?: object },
+      status = 403,
+    ) => {
+      calls = [];
+      expect(
+        await postRaw(
+          port,
+          target,
+          { origin: TEST_BASE_URL, ...headers },
+          { ...CREDENTIALS, rememberMe: true, ...body },
+        ),
+        text,
+      ).toBe(status);
+      expect(calls.map((args) => args.length)).toEqual([1]);
+      expect(entries()).toEqual([text]);
+      expect(text).not.toMatch(UNSAFE);
+      expect(consoleLines()).not.toMatch(/^\{/m);
+    };
+
+    const values = [
+      ['\n', '\\n'],
+      ['\r\n', '\\r\\n'],
+      ['\u001b[31m', '\\u{1b}[31m'],
+      ['\u0085', '\\u{85}'],
+      ['\u2028', '\\u{2028}'],
+    ] as const;
+    for (const [raw, escaped] of values) {
+      const text = `${url}${escaped}${forged}`;
+      const value = `${url}${raw}${forged}`;
+      for (const target of [path, '/api/auth/callback/../sign-in/email']) {
+        await expectEntry(`Invalid callbackURL: ${text}`, {
+          target: `${target}?callbackURL=${encodeURIComponent(value)}`,
+        });
+      }
+      for (const [name, label] of [
+        ['callbackURL', 'callbackURL'],
+        ['redirectTo', 'redirectURL'],
+        ['errorCallbackURL', 'errorCallbackURL'],
+        ['newUserCallbackURL', 'newUserCallbackURL'],
+      ] as const) {
+        await expectEntry(`Invalid ${label}: ${text}`, { body: { [name]: value } });
+      }
+    }
+
+    // Node does not let CR, LF or ESC through in a header.
+    for (const [raw, escaped] of [
+      ['\t', '\\t'],
+      ['\u0085', '\\u{85}'],
+      ['\u009b31m', '\\u{9b}31m'],
+    ] as const) {
+      const value = `${url}${raw}forged`;
+      const text = `Invalid origin: ${url}${escaped}forged`;
+      await expectEntry(text, { headers: { origin: value, cookie: 'x=1' } });
+      await expectEntry(text, { headers: { origin: '', referer: value, cookie: 'x=1' } });
+    }
+
+    const fetchMetadata = { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate' };
+    calls = [];
+    await postRaw(port, path, { ...fetchMetadata, 'sec-fetch-dest': 'x\tforged\u0085' }, CREDENTIALS);
+    expect(entries()).toEqual([expect.stringMatching(/^Blocked cross-site navigation.*x\\tforged\\x85/)]);
+    expect(entries()[0]).not.toMatch(UNSAFE);
+
+    // The social sign-in is closed with OIDC.
+    calls = [];
+    const status = await postRaw(
+      port,
+      '/api/auth/sign-in/social',
+      { origin: TEST_BASE_URL },
+      { provider: `${'x'.repeat(80)}\n${forged}` },
+    );
+    expect(status).toBe(404);
+    if (env === OIDC_ENV) {
+      expect(calls).toEqual([]);
+    } else {
+      expect(entries()).toEqual([expect.stringMatching(/^Provider not found\..*xxx\\n.*forged/)]);
+      expect(entries()[0]).not.toMatch(UNSAFE);
+    }
+    await app.close();
+  });
+
+  it.each(['a thrown error', 'sign-in without the table', 'sign-up without the table'])(
+    'answers an unexpected error as before: %s',
+    async (kind) => {
+      const { app, db } = await createTestApp({ ...env }, { fetch: createFakeIdp().fetch });
+      await signUp(app);
+      if (kind === 'a thrown error') {
+        vi.spyOn(db, 'select').mockImplementation(() => {
+          throw new Error('failure');
+        });
+      } else {
+        db.run(sql.raw('ALTER TABLE user RENAME TO gone'));
+      }
+      const signUpRequest = post(
+        '/api/auth/sign-up/email',
+        { origin: TEST_BASE_URL },
+        { ...CREDENTIALS, email: 'bob@example.com', name: 'Bob' },
+      );
+      const response = await app.inject(kind.startsWith('sign-up') ? signUpRequest : signIn());
+      expect(response.statusCode).toBe(500);
+      expect(response.headers['content-type']).toBe('application/json; charset=utf-8');
+      expect(response.body).toBe('null');
+    },
+  );
 });
 
 describe('console of Better Auth during the flow', () => {
