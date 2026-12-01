@@ -22,9 +22,13 @@ describe('rate limit', () => {
     const { app } = await createTestApp({ WEB_DIST_DIR: createWebDist() });
     const urls = ['/', '/index.html', '/assets/app.js', '/vehicles/123'];
 
-    for (let i = 0; i < MAX + 20; i++) {
-      for (const url of urls) {
-        const response = await app.inject({ method: 'GET', url });
+    // Each URL on its own goes past the maximum. In parallel: one by one, the test spends its time waiting
+    // for the thread pool, which does four file operations per request.
+    for (const url of urls) {
+      const responses = await Promise.all(
+        Array.from({ length: MAX + 20 }, () => app.inject({ method: 'GET', url })),
+      );
+      for (const [i, response] of responses.entries()) {
         expect(response.statusCode, `${url} #${i}`).toBe(200);
         expect(response.headers['x-ratelimit-limit']).toBeUndefined();
       }
