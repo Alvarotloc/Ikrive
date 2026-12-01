@@ -1,7 +1,7 @@
 // Tables required by Better Auth (https://www.better-auth.com/docs/concepts/database#core-schema).
 
 import { USER_ROLES } from '@ikrive/shared';
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 const timestamps = {
   createdAt: integer({ mode: 'timestamp_ms' })
@@ -59,7 +59,10 @@ export const account = sqliteTable(
     password: text(),
     ...timestamps,
   },
-  (t) => [index('account_user_id_idx').on(t.userId)],
+  (t) => [
+    index('account_user_id_idx').on(t.userId),
+    uniqueIndex('account_provider_account_unique').on(t.providerId, t.accountId),
+  ],
 );
 
 export const verification = sqliteTable(
