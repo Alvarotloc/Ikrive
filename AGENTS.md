@@ -32,6 +32,7 @@
 - **Nada es `done` con checks en rojo.** `pnpm harness --full` en verde antes del reviewer y antes de Gate 2.
 - **Documenta mientras trabajas** en `progress/current.md`, no al final.
 - **Para procesos solo por PID**, y solo los que hayas lanzado tú: guarda el PID al arrancarlos y comprueba antes de pararlos su línea de órdenes y su directorio. Nunca `pkill`, `killall`, `fuser -k` ni otra forma que elija el proceso por nombre, patrón o puerto: puede cerrar programas del humano.
+- Para copias, prototipos y pruebas, **trabaja en un directorio nuevo** del scratchpad creado con `mktemp -d` (p. ej. `mktemp -d -p <scratchpad> <name>-XXXXXX`). No escribas ni borres en directorios que ya existan y no hayas creado tú en esta tarea: pueden ser el trabajo de otro agente.
 - **Si no sabes algo, búscalo en `docs/`, `CONTRIBUTING.md` o el código** antes de inventarlo. Si sigue sin estar claro, pregunta.
 
 ## 4. Flujo

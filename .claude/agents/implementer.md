@@ -37,6 +37,7 @@ Ejecutas **una sola** feature siguiendo su spec aprobado. El spec manda: el `acc
 - ❌ No toques nada fuera del alcance de `design.md`. Si una task no se puede hacer sin desviarte del spec (falta un requirement, el diseño choca con el código), para: describe el problema en `progress/impl_<name>.md` y responde `blocked`. No inventes requisitos ni decisiones de diseño.
 - ❌ No desactives tests, ni reglas de Biome, ni uses `any`/`@ts-ignore` para pasar en verde.
 - ❌ Para procesos **solo por PID**, y solo los que hayas lanzado tú: guarda el PID al arrancarlos y comprueba antes de pararlos su línea de órdenes y su directorio. Nunca `pkill`, `killall`, `fuser -k` ni otra forma que elija el proceso por nombre, patrón o puerto: puede cerrar programas del humano.
+- ✅ Para copias, prototipos y pruebas, **trabaja en un directorio nuevo** del scratchpad creado con `mktemp -d` (p. ej. `mktemp -d -p <scratchpad> <name>-XXXXXX`). No escribas ni borres en directorios que ya existan y no hayas creado tú en esta tarea: pueden ser el trabajo de otro agente.
 - ✅ Cada pieza de código va con su test antes de pasar a la siguiente task.
 - ✅ Si una herramienta falla de forma inesperada, no improvises: anótalo y responde `blocked`.
 

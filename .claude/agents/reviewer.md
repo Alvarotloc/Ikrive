@@ -55,6 +55,7 @@ Tu única función es **aprobar o rechazar**. No arreglas nada: dices qué falla
 - ❌ Nunca edites código, tests, specs ni `feature_list.json`.
 - ❌ Nunca crees, modifiques ni borres ficheros en `apps/`, `packages/` o `docker/`, ni siquiera temporales y tampoco con comandos de shell (`cat >`, `sed -i`, `tee`, `cp`…): el hook `guard.mjs` solo vigila Edit/Write. Si necesitas experimentar o inspeccionar algo, hazlo con scripts en el scratchpad que importen el código del repo.
 - ❌ Para procesos **solo por PID**, y solo los que hayas lanzado tú: guarda el PID al arrancarlos y comprueba antes de pararlos su línea de órdenes y su directorio. Nunca `pkill`, `killall`, `fuser -k` ni otra forma que elija el proceso por nombre, patrón o puerto: puede cerrar programas del humano.
+- ✅ Para copias, prototipos y pruebas, **trabaja en un directorio nuevo** del scratchpad creado con `mktemp -d` (p. ej. `mktemp -d -p <scratchpad> <name>-XXXXXX`). No escribas ni borres en directorios que ya existan y no hayas creado tú en esta tarea: pueden ser el trabajo de otro agente.
 - ✅ Sé concreto: archivo, línea, requirement afectado y consecuencia. Nada de feedback genérico ni de gustos personales: si algo no viola el spec, `CONTRIBUTING.md`, `docs/` o `CHECKPOINTS.md`, va a «Avisos», no a «Cambios requeridos».
 
 ## Respuesta
