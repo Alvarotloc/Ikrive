@@ -978,3 +978,15 @@
 - **Hallazgo:** `/verify-password` admite, con sesión, unos 300 intentos de contraseña por minuto (límite global de Fastify), frente a 18 de `/change-password`. El informe del implementer no menciona el límite de Fastify.
 - **Incidencia:** el reviewer lanzó `pkill -f client.mjs` sin listar antes los procesos; no se puede descartar que cerrara otro proceso del humano. El `pkill -f "src/server.ts"` siguiente no llegó a ejecutarse.
 - **Gate 2:** «merge» del humano, con dos añadidos: feature #107 `verify-password-disabled` (antes de #93) y regla de parar procesos solo por PID en `AGENTS.md` y los agentes → PR.
+
+## 2026-12-01 — #107 verify-password-disabled
+
+- **Rama:** `feat/verify-password-disabled` (spec en `specs/verify-password-disabled/`, 7 R / 9 T).
+- **Cambios:** `apps/api/src/auth.ts` define siempre `disabledPaths` con `/verify-password`; las rutas sociales siguen cerradas solo con OIDC. Tests: `disabled-paths.test.ts` (6, nuevo), los 4 de `/verify-password` de `wrong-password.test.ts` pasan a ser 6, y `listenRaw` acepta `body`.
+- **Mediciones (reviewer, servidor real con `NODE_ENV=production`):** intentos evaluados con el patrón de #104, 300 en `main` → 0 en la rama, con y sin OIDC. 10.262 peticiones con otras grafías, métodos y cabeceras y 30 valores de `BASE_URL`: 0 verificaciones.
+- **Revisión:** APPROVED a la primera y otra vez tras los cambios de Gate 2 (`progress/review_verify-password-disabled.md`). Las mutaciones de T8 caen; solo sobrevive una inocua del reviewer.
+- **Tests:** api 703, web 880, shared 328, db 3, e2e unitarios 6. `pnpm harness --full` en verde.
+- **Sin probar:** la CI y los E2E de Playwright, antes del PR.
+- **Avisos pendientes:** el test de rutas cerradas no recorre los endpoints del plugin OIDC propio (los ejercita `oidc-flow.test.ts`); si una petición del test de grafías se cuelga, cada test tarda 15 s; ningún test detectaría otra ruta que verifique contraseñas en una versión futura de Better Auth.
+- **Gate 1:** «aprobado con propuestas» (`test/helpers.ts` en el design y mutación de la URL exacta en T8).
+- **Gate 2:** «merge con propuestas» (filas en el test de grafías, cierre de la app si falla y texto de `design.md`) → PR.
