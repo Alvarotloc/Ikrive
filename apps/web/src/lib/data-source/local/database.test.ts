@@ -1,5 +1,5 @@
 import { MIGRATIONS_FOLDER } from '@ikrive/db';
-import { user, userSettings } from '@ikrive/db/schema';
+import { account, user, userSettings, vehicles } from '@ikrive/db/schema';
 import { DEFAULT_USER_SETTINGS } from '@ikrive/shared';
 import Database from 'better-sqlite3';
 import { sql } from 'drizzle-orm';
@@ -69,6 +69,45 @@ describe('openLocalDatabase', () => {
       BUNDLED_MIGRATIONS.length,
     );
     expect(await localSchema(again)).toEqual(apiSchema());
+  });
+
+  it('migrates a local database with repeated accounts', async () => {
+    const callback = createMemorySqlite();
+    const until = BUNDLED_MIGRATIONS.findIndex(({ tag }) => tag.startsWith('0014_')) + 1;
+    const previous = await openLocalDatabase(callback, BUNDLED_MIGRATIONS.slice(0, until));
+    await previous.insert(user).values({ id: 'other', name: 'Other', email: 'other@example.com' });
+    const add = (id: string, providerId: string, accountId: string, userId: string) =>
+      previous.insert(account).values({ id, providerId, accountId, userId, password: `hash-${id}` });
+    await add('same-2', 'oidc', 'same', 'local');
+    await add('same-1', 'oidc', 'same', 'local');
+    await add('shared-1', 'oidc', 'shared', 'local');
+    await add('shared-2', 'oidc', 'shared', 'other');
+    await add('foreign', 'credential', 'other', 'local');
+    await add('own', 'credential', 'other', 'other');
+    await add('single', 'oidc', 'single', 'local');
+    await previous.insert(vehicles).values({ ownerId: 'local', make: 'Seat', model: 'Ibiza' });
+    const localData = async (db: LocalDb) => ({
+      users: await db.select().from(user),
+      settings: await db.select().from(userSettings),
+      vehicles: await db.select().from(vehicles),
+    });
+    const before = await localData(previous);
+
+    const db = await openLocalDatabase(callback);
+
+    expect(
+      await db.values(sql`SELECT id, account_id, user_id, password FROM account ORDER BY rowid`),
+    ).toEqual([
+      ['same-2', 'same', 'local', 'hash-same-2'],
+      ['foreign', 'foreign', 'local', 'hash-foreign'],
+      ['own', 'other', 'other', 'hash-own'],
+      ['single', 'single', 'local', 'hash-single'],
+    ]);
+    expect(await localSchema(db)).toEqual(apiSchema());
+    expect(
+      await db.values(sql`SELECT name FROM sqlite_master WHERE name = 'account_provider_account_unique'`),
+    ).toHaveLength(1);
+    expect(await localData(db)).toEqual(before);
   });
 
   it('records the same migration hashes as the API migrator', async () => {
