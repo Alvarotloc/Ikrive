@@ -48,7 +48,7 @@ Medido por socket con sesión y la contraseña correcta, igual con OIDC y sin é
 | `X-Forwarded-Host` con ruta (`a.b/x`), `X-Forwarded-Proto: javascript` | Sí | 404 `Not Found` |
 | `X-Original-URL`, `X-Rewrite-URL`, `X-HTTP-Method-Override` en otra ruta | No | Sin efecto |
 
-`basePath`: BA lo toma de `BASE_URL` si esta trae ruta. Medido con `BASE_URL` sin barra, con `/`, `//`, `/api/auth`, `/api/auth/` y `/api/auth/?x=1` (login funciona, la ruta se verificaba y queda cerrada) y con `/sub` y `/api` (toda la auth da 404, antes y después). Caso extremo: con `BASE_URL` en `/%61pi/auth`, solo `/%61pi/auth/verify-password` llegaba al endpoint (401, sin sesión), y queda cerrada.
+`basePath`: BA lo toma de `BASE_URL` si esta trae ruta. Medido con `BASE_URL` sin barra, con `/`, `//`, `/api/auth`, `/api/auth/` y `/api/auth/?x=1` (login funciona, la ruta se verificaba y queda cerrada) y con `/sub` y `/api` (toda la auth da 404, antes y después). Casos extremos (medidos por el reviewer): con `BASE_URL` en `/%61pi/auth`, `/api/%61uth/`, `/api/auth/sub`, `/api/auth/verify-password` o `/api/auth/%20`, la ruta bajo ese prefijo llegaba al endpoint y, con una sesión iniciada bajo él, verificaba la contraseña. Todas quedan cerradas.
 
 Tipo de contenido y cuerpo: `text/plain` o sin cuerpo → 404. JSON mal formado o vacío (400) y tipos que Fastify no conoce (415) los rechaza Fastify antes que BA, sin verificar nada (ver «Decisiones a validar»).
 
