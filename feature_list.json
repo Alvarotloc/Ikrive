@@ -1545,18 +1545,36 @@
       "status": "done"
     },
     {
+      "id": 108,
+      "name": "oidc-account-unique",
+      "phase": "9",
+      "title": "Índice único de cuentas y callbacks OIDC simultáneos",
+      "description": "Separada de oidc-link-app-api (#100) en su Gate 1. Con dos primeros logins OIDC simultáneos, uno acaba en error, y en una instancia vacía puede haber dos administradores. Añadir solo el índice a account dejaría usuarios sin cuenta, así que va con una cola para las escrituras de los callbacks. Va antes de #100.",
+      "acceptance": [
+        "La tabla account tiene un índice único (provider_id, account_id), con la misma migración para la API y el modo local del móvil",
+        "La migración no falla si ya hay filas duplicadas, no deja a nadie sin la contraseña con la que entraba ni activa otra, y una identidad OIDC repetida en usuarios distintos no entra en ninguna cuenta por el hecho de migrar",
+        "Dos logins simultáneos de una identidad sin vincular dejan un solo usuario y una sola fila y dan sesión a los dos, también con emails distintos; en una instancia vacía dejan un solo administrador, también si son de identidades distintas",
+        "Un choque con el índice termina en provider_error, sin 500 ni usuario nuevo sin cuenta",
+        "Un login que espera al proveedor no bloquea a los demás, y pedir el turno dos veces en la misma petición no la bloquea",
+        "El informe documenta, sobre el código de la versión instalada de Better Auth, que con el turno tomado no se espera a nada externo, y un test lo comprueba",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "in_progress"
+    },
+    {
       "id": 100,
       "name": "oidc-link-app-api",
       "phase": "9",
       "title": "Vinculación explícita y sesión por token con OIDC",
-      "description": "Segunda parte de oidc-login-api (#91): vincular una cuenta existente con el proveedor desde una sesión iniciada, y canje de un código de un solo uso con PKCE por una sesión por token para la app móvil. Va después de #91 y antes de oidc-login-web (#92). El índice único de account se añadió en el Gate 2 de #91, después de redactar el spec: revisarlo antes de su Gate 1.",
+      "description": "Segunda parte de oidc-login-api (#91): vincular una cuenta existente con el proveedor desde una sesión iniciada, y canje de un código de un solo uso con PKCE por una sesión por token para la app móvil. Va después de oidc-account-unique (#108) y antes de oidc-login-web (#92).",
       "acceptance": [
         "Un usuario con sesión vincula una identidad de su mismo email verificado por el proveedor, conserva su contraseña y después entra por OIDC",
         "La vinculación se rechaza con un código estable si el email difiere, no está verificado o la identidad es de otro usuario",
         "La app canjea un código de un solo uso, ligado a su code_challenge, por una sesión propia válida como Bearer, sin que el token viaje en una URL",
         "Un código desconocido, caducado, ya usado o con otro verifier no crea sesión",
         "Un usuario desactivado ni vincula ni canjea",
-        "La tabla account tiene un índice único (provider_id, account_id), con migración para la API y el modo local del móvil que no falla si ya hay filas duplicadas, y dos vinculaciones simultáneas de una identidad dejan una sola fila",
+        "Dos vinculaciones simultáneas de una identidad dejan una sola fila en account, y un choque con el índice en vincular o en la app termina en provider_error en su destino",
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
@@ -1578,6 +1596,7 @@
         "La página /app-login pide un toque antes de abrir la app y avisa de cerrarla si no se ha iniciado el login",
         "Cada código de OIDC_ERROR_CODES tiene su mensaje, y account_not_linked explica cómo vincular la cuenta",
         "La guía avisa de que, si el IdP recicla direcciones de email, quien herede una podría vincularse a la cuenta que la usaba, y de que un proxy con access log registra la query del callback",
+        "La app solo canjea un código si tiene un verifier pendiente de un login que ha iniciado ella, y lo borra tras usarlo, también si el canje falla",
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
@@ -1700,16 +1719,18 @@
       "name": "release-v0-4-0",
       "phase": "9",
       "title": "Release v0.4.0 y cierre de la fase 9",
-      "description": "CHANGELOG, versión de los package.json, estado de la fase en docs/PLAN.md y README. El tag v0.4.0 solo se sube con confirmación explícita del humano tras el merge. Va después de data-import-strict-schemas (#98), que entra en esta versión. También va después de api-request-hardening (#101), tests-near-timeout (#102), rate-limit-head-get (#103) y wrong-password-test (#104).",
+      "description": "CHANGELOG, versión de los package.json, estado de la fase en docs/PLAN.md y README. El tag v0.4.0 solo se sube con confirmación explícita del humano tras el merge. Va después de data-import-strict-schemas (#98), que entra en esta versión. También va después de api-request-hardening (#101), tests-near-timeout (#102), rate-limit-head-get (#103) y wrong-password-test (#104). Y después de oidc-account-unique (#108).",
       "acceptance": [
         "CHANGELOG.md tiene la sección [0.4.0] con fecha y [Unreleased] queda vacío",
         "La versión de todos los package.json del monorepo es 0.4.0",
         "docs/PLAN.md marca la fase 9 como hecha y el README refleja las funciones nuevas",
         "Las notas de la release avisan de que un zip exportado con v0.4.0 e importado en una versión anterior pierde los gastos y los documentos (con sus adjuntos) sin aviso (no se soporta volver a una versión anterior)",
+        "Las notas de la release avisan a quien haya desplegado main con OIDC de que la migración borra las identidades OIDC repetidas en usuarios distintos, y de que hay que hacer copia antes de actualizar",
         "pnpm harness --full pasa en verde",
         "Prueba manual en el APK del asistente de importación CSV (#86): el selector de ficheros acepta un .csv desde el gestor de archivos, la vista previa y la importación funcionan en modo local y un CSV cercano a 5 MiB no bloquea la pantalla",
         "Prueba manual en el APK de los documentos (#90): «Hacer foto» en el alta, en la renovación y en «Archivos», recuperación de la foto si Android cierra la app con la cámara abierta, y «Añadir al calendario» en el calendario del teléfono",
-        "Prueba manual del login OIDC (#91, #92, #100) con al menos un IdP real (Authentik, Keycloak, Authelia o Pocket ID), por HTTPS, en navegador y en el APK"
+        "Prueba manual del login OIDC (#91, #92, #100) con al menos un IdP real (Authentik, Keycloak, Authelia o Pocket ID), por HTTPS, en navegador y en el APK",
+        "Prueba manual en el APK de las migraciones de account (#108): al actualizar sobre una instalación de v0.3.0 con datos en modo local, la base se abre y los datos siguen intactos"
       ],
       "sdd": false,
       "status": "pending"
