@@ -1560,14 +1560,14 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": 100,
       "name": "oidc-link-app-api",
       "phase": "9",
       "title": "Vinculación explícita y sesión por token con OIDC",
-      "description": "Segunda parte de oidc-login-api (#91): vincular una cuenta existente con el proveedor desde una sesión iniciada, y canje de un código de un solo uso con PKCE por una sesión por token para la app móvil. Va después de oidc-account-unique (#108) y antes de oidc-login-web (#92).",
+      "description": "Segunda parte de oidc-login-api (#91): vincular una cuenta existente con el proveedor desde una sesión iniciada, y canje de un código de un solo uso con PKCE por una sesión por token para la app móvil. Va después de oidc-account-unique (#108) y antes de oidc-login-web (#92). Notas para su Gate 1 en progress/notes_oidc-link-app-api.md.",
       "acceptance": [
         "Un usuario con sesión vincula una identidad de su mismo email verificado por el proveedor, conserva su contraseña y después entra por OIDC",
         "La vinculación se rechaza con un código estable si el email difiere, no está verificado o la identidad es de otro usuario",
