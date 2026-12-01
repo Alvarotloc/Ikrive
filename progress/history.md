@@ -950,3 +950,19 @@
 - **Sin probar:** navegador con proxy real, HTTPS y Docker.
 - **Avisos pendientes:** dos `console` directos del adaptador de Better Auth sin escapar, a repasar al actualizarlo.
 - **Gate 2:** «merge» del humano con las dos propuestas: R1 exceptúa las rutas con límite propio, y se abren #102 `tests-near-timeout` (timeouts con carga, también en `main`) y #103 `rate-limit-head-get` (contadores separados de HEAD y GET), antes de #93 → PR.
+
+## 2026-12-01 — #102 tests-near-timeout
+
+- **Rama:** `feat/tests-near-timeout` (`sdd: false`). Solo tests, helpers, configuración de tests y `CONTRIBUTING.md`; sin código de producción.
+- **Causas:** hoja de estilos de Sonner en jsdom, arranque en frío de la app en el primer test de cada fichero, scrypt al registrar usuarios, `tiny-inflate` en el PDF y trabajo repetido en dos tests.
+- **Cambios:**
+  - **Web:** `setup.ts` quita la hoja de Sonner; `render-app.tsx` carga los chunks y arranca la app al importarse; estadísticas dibuja los gráficos en `beforeAll`.
+  - **API:** `test/setup.ts` baja el coste de scrypt y usa zlib en vez de `tiny-inflate`, con su test; el límite del informe repite un PDF y el de estáticos va en paralelo.
+- **Mediciones (reviewer, `main` → rama):** 10/10 → 10/10 con carga normal; 4/5 → 5/5 con 14 procesos; 0/3 → 3/3 con 56. «saves the reminder hour», máximo 4.201 → 1.167 ms; «rate limits the report», 3.794 → 433 ms. Total de API y web ~26 → ~20 s.
+- **Matiz:** en «saves the reminder hour» casi toda la bajada viene de mover el arranque en frío fuera del tiempo medido (solo con la reducción quedaba en 3,0–3,6 s). Aceptado por el humano en el Gate 2. Con 14 procesos llegó a 1.578 ms.
+- **Revisión:** APPROVED a la primera (`progress/review_tests-near-timeout.md`).
+- **Tests:** api 682, web 880, shared 328, db 3, e2e unitarios 6. `pnpm harness --full` en verde.
+- **Sin probar:** la CI, antes del PR.
+- **Avisos pendientes:** las esperas del arranque usan 1 s y, si expiran, cae el fichero entero; el comentario de `apps/api/test/setup.ts` sobre `inflateInto` solo vale con el tamaño exacto, que las fuentes siempre cumplen.
+- **Incidencia:** el implementer abrió con un glob demasiado amplio transcripciones de otros agentes o sesiones en `/tmp`; según su informe, no las usó.
+- **Gate 2:** «merge con propuestas» del humano: dos frases de `CONTRIBUTING.md` y tres features nuevas, #104 `wrong-password-test` (antes de #93), #105 `web-tests-order-independent` y #106 `report-font-inflate` (después de v0.4.0) → PR.

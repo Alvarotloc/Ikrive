@@ -1646,7 +1646,7 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": false,
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 103,
@@ -1664,11 +1664,27 @@
       "status": "pending"
     },
     {
+      "id": 104,
+      "name": "wrong-password-test",
+      "phase": "9",
+      "title": "Test de contraseña incorrecta en la API",
+      "description": "Detectado en #102 y anterior a ella: con verify: async () => true (se acepta cualquier contraseña) pasan todos los tests de la API. Solo tests: si al escribirlos aparece un fallo de producción, se para y se abre aparte. Va antes de release-v0-4-0.",
+      "acceptance": [
+        "Un test de la API comprueba que el login con la contraseña incorrecta de una cuenta existente responde 401, sin cookie de sesión, sin set-auth-token y sin filas nuevas en session",
+        "Un test comprueba que, tras ese fallo, la contraseña correcta inicia sesión",
+        "Con la mutación verify: async () => true el primer test falla, y el informe lo documenta",
+        "Los demás endpoints de Better Auth accesibles que verifican una contraseña (p. ej. cambiarla) tienen el mismo test, o el informe explica por qué no aplica",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": false,
+      "status": "pending"
+    },
+    {
       "id": 93,
       "name": "release-v0-4-0",
       "phase": "9",
       "title": "Release v0.4.0 y cierre de la fase 9",
-      "description": "CHANGELOG, versión de los package.json, estado de la fase en docs/PLAN.md y README. El tag v0.4.0 solo se sube con confirmación explícita del humano tras el merge. Va después de data-import-strict-schemas (#98), que entra en esta versión. También va después de api-request-hardening (#101), tests-near-timeout (#102) y rate-limit-head-get (#103).",
+      "description": "CHANGELOG, versión de los package.json, estado de la fase en docs/PLAN.md y README. El tag v0.4.0 solo se sube con confirmación explícita del humano tras el merge. Va después de data-import-strict-schemas (#98), que entra en esta versión. También va después de api-request-hardening (#101), tests-near-timeout (#102), rate-limit-head-get (#103) y wrong-password-test (#104).",
       "acceptance": [
         "CHANGELOG.md tiene la sección [0.4.0] con fecha y [Unreleased] queda vacío",
         "La versión de todos los package.json del monorepo es 0.4.0",
@@ -1743,6 +1759,37 @@
       ],
       "sdd": false,
       "status": "done"
+    },
+    {
+      "id": 105,
+      "name": "web-tests-order-independent",
+      "phase": "9",
+      "title": "Tests de web independientes del orden",
+      "description": "Detectado en la revisión de #102. Con vitest --sequence.shuffle fallan entre 4 y 9 tests de web, los mismos en main antes de #102: dependen del estado que dejan otros tests de su fichero. Va después de release-v0-4-0.",
+      "acceptance": [
+        "El informe lista los tests que fallan en orden aleatorio y el estado compartido que lo causa",
+        "Los tests de apps/web pasan con --sequence.shuffle con 10 semillas distintas, anotadas en el informe, sin saltar tests ni quitar aserciones",
+        "Si la causa es común, el arreglo se aplica en el helper o el setup común",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": false,
+      "status": "pending"
+    },
+    {
+      "id": 106,
+      "name": "report-font-inflate",
+      "phase": "9",
+      "title": "Generar el informe sin descomprimir las fuentes por cada glifo",
+      "description": "Detectado en #102. fontkit descomprime la tabla de glifos entera de las fuentes WOFF por cada glifo, con tiny-inflate en JavaScript: unos dos tercios del tiempo de generar un informe, en la API y en el modo local del móvil. Los tests de la API lo evitan con zlib (apps/api/test/setup.ts); producción no se ha tocado. Va después de release-v0-4-0.",
+      "acceptance": [
+        "El informe mide el tiempo de generar un informe de venta antes y después con el código de producción (sin el sustituto de los tests), y baja al menos a la mitad en la API",
+        "El PDF conserva el texto extraído, el número de páginas y las fuentes incrustadas, en la API y en el modo local",
+        "La imagen Docker sigue por debajo del límite de 250 MB y el informe da el cambio de tamaño de los chunks del informe en la web",
+        "Si el sustituto de tiny-inflate de apps/api/test/setup.ts deja de hacer falta, se elimina con su test",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
     }
   ]
 }

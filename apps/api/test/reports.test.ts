@@ -1,7 +1,7 @@
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { todayIn } from '@ikrive/shared';
-import { fitImage } from '@ikrive/shared/sale-report-pdf';
+import { fitImage, generateSaleReportPdf } from '@ikrive/shared/sale-report-pdf';
 import {
   CROSS_MAINTENANCE,
   CROSS_NOW,
@@ -15,10 +15,16 @@ import { eq } from 'drizzle-orm';
 import { PageSizes, PDFDocument } from 'pdf-lib';
 import sharp from 'sharp';
 import { extractText } from 'unpdf';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { loadConfig } from '../src/config';
 import { attachments } from '../src/db/schema';
 import { createTestApp, signUp } from './helpers';
+
+// The real one, wrapped so a test can replay a PDF instead of rendering it again.
+vi.mock('@ikrive/shared/sale-report-pdf', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@ikrive/shared/sale-report-pdf')>();
+  return { ...original, generateSaleReportPdf: vi.fn(original.generateSaleReportPdf) };
+});
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>['app'];
 
@@ -258,13 +264,28 @@ describe('sale report', () => {
   it('rate limits the report', async () => {
     const { app, cookie } = await setup();
     const vehicle = await createVehicle(app, cookie);
+    const generate = vi.mocked(generateSaleReportPdf);
+    generate.mockClear();
+    const request = () => app.inject({ method: 'GET', url: reportUrl(vehicle.id), headers: { cookie } });
 
-    for (let i = 0; i < 10; i++) {
-      const response = await app.inject({ method: 'GET', url: reportUrl(vehicle.id), headers: { cookie } });
+    const first = await request();
+    expect(first.statusCode, '#0').toBe(200);
+    // The limit counts requests: rendering ten identical PDFs was most of the test, so the first is replayed.
+    const render = generate.getMockImplementation();
+    generate.mockImplementation(async () => ({ fileName: 'report.pdf', pdf: first.rawPayload }));
+    onTestFinished(() => {
+      if (render) generate.mockImplementation(render);
+    });
+    for (let i = 1; i < 10; i++) {
+      const response = await request();
       expect(response.statusCode, `#${i}`).toBe(200);
+      expect(response.rawPayload.equals(first.rawPayload), `#${i}`).toBe(true);
     }
-    const limited = await app.inject({ method: 'GET', url: reportUrl(vehicle.id), headers: { cookie } });
+    expect(generate).toHaveBeenCalledTimes(10);
+    const limited = await request();
     expect(limited.statusCode).toBe(429);
+    // Over the limit nothing is generated.
+    expect(generate).toHaveBeenCalledTimes(10);
   });
 });
 
