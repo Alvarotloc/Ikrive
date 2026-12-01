@@ -1677,6 +1677,22 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": false,
+      "status": "done"
+    },
+    {
+      "id": 107,
+      "name": "verify-password-disabled",
+      "phase": "9",
+      "title": "Cerrar /verify-password en la API",
+      "description": "Detectado en #104 y anterior a ella. POST /api/auth/verify-password, que la app no usa, es accesible por HTTP y queda fuera del límite estricto de Better Auth: con una sesión válida se midieron unos 300 intentos de contraseña por minuto, frente a 18 en /change-password. Hoy disabledPaths solo se define con OIDC (OIDC_OPTIONS en auth.ts). Va antes de release-v0-4-0.",
+      "acceptance": [
+        "POST /api/auth/verify-password responde 404 con y sin sesión, con la contraseña correcta y con una incorrecta, y tanto con OIDC configurado como sin él, sin verificar la contraseña",
+        "Con OIDC siguen cerradas las rutas que ya lo estaban, y sin OIDC no se cierra ninguna otra ruta",
+        "El inicio de sesión y el cambio de contraseña siguen funcionando con y sin OIDC",
+        "Los 4 tests de /verify-password de apps/api/test/wrong-password.test.ts se sustituyen por los del 404, y los demás de ese fichero pasan sin cambios",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
       "status": "pending"
     },
     {
