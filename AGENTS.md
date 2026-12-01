@@ -31,6 +31,7 @@
 - **Sin tu aprobación no hay merge.** Nada llega a `main` sin pasar por Gate 2.
 - **Nada es `done` con checks en rojo.** `pnpm harness --full` en verde antes del reviewer y antes de Gate 2.
 - **Documenta mientras trabajas** en `progress/current.md`, no al final.
+- **Para procesos solo por PID**, y solo los que hayas lanzado tú: guarda el PID al arrancarlos y comprueba antes de pararlos su línea de órdenes y su directorio. Nunca `pkill`, `killall`, `fuser -k` ni otra forma que elija el proceso por nombre, patrón o puerto: puede cerrar programas del humano.
 - **Si no sabes algo, búscalo en `docs/`, `CONTRIBUTING.md` o el código** antes de inventarlo. Si sigue sin estar claro, pregunta.
 
 ## 4. Flujo

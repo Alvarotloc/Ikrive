@@ -966,3 +966,15 @@
 - **Avisos pendientes:** las esperas del arranque usan 1 s y, si expiran, cae el fichero entero; el comentario de `apps/api/test/setup.ts` sobre `inflateInto` solo vale con el tamaño exacto, que las fuentes siempre cumplen.
 - **Incidencia:** el implementer abrió con un glob demasiado amplio transcripciones de otros agentes o sesiones en `/tmp`; según su informe, no las usó.
 - **Gate 2:** «merge con propuestas» del humano: dos frases de `CONTRIBUTING.md` y tres features nuevas, #104 `wrong-password-test` (antes de #93), #105 `web-tests-order-independent` y #106 `report-font-inflate` (después de v0.4.0) → PR.
+
+## 2026-12-01 — #104 wrong-password-test
+
+- **Rama:** `feat/wrong-password-test` (`sdd: false`). Solo tests, sin código de producción.
+- **Cambios:** `apps/api/test/wrong-password.test.ts` (13 tests): login, `/change-password` y `/verify-password` con cuatro contraseñas incorrectas cada uno, y login correcto después de uno fallido.
+- **Mutación (reproducida por el reviewer en una copia):** con `verify: async () => true` fallan los 13 y pasan los otros 682.
+- **Revisión:** APPROVED a la primera (`progress/review_wrong-password-test.md`).
+- **Tests:** api 695, web 880, shared 328, db 3, e2e unitarios 6. `pnpm harness --full` en verde.
+- **Sin probar:** la CI, antes del PR. No se han ejecutado los E2E de Playwright.
+- **Hallazgo:** `/verify-password` admite, con sesión, unos 300 intentos de contraseña por minuto (límite global de Fastify), frente a 18 de `/change-password`. El informe del implementer no menciona el límite de Fastify.
+- **Incidencia:** el reviewer lanzó `pkill -f client.mjs` sin listar antes los procesos; no se puede descartar que cerrara otro proceso del humano. El `pkill -f "src/server.ts"` siguiente no llegó a ejecutarse.
+- **Gate 2:** «merge» del humano, con dos añadidos: feature #107 `verify-password-disabled` (antes de #93) y regla de parar procesos solo por PID en `AGENTS.md` y los agentes → PR.
