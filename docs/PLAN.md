@@ -258,6 +258,8 @@ Objetivo: que quien viene de otra app traiga su historial, que el coste total re
 - **Import más estricto:** el zip aplica al importar los mismos límites que al crear cada entidad. Feature: `data-import-strict-schemas`.
 - **Campos de enteros:** un decimal («1.5») deja de guardarse como otro entero («15»). Feature: `integer-input-decimals`.
 - **Límites y registro de la API:** el límite cuenta toda petición que llega a la API, se escriba como se escriba, y la consola de auth escapa lo que escribe. Features: `api-request-hardening` y `rate-limit-head-get`.
+- **Cobertura del login:** un test que falle si se acepta cualquier contraseña. Feature: `wrong-password-test`.
+- **Después de v0.4.0:** `web-tests-order-independent` y `report-font-inflate`.
 - **Mantenimiento de la suite:** `tests-near-timeout`, `slow-and-flaky-tests` y `slow-data-dir-test` arreglan el test lento del zip de exportación y el test intermitente de la cámara, que ponen la CI en rojo, y el test lento de `DATA_DIR` en la API.
 - **Cierre:** `release-v0-4-0`.
 
