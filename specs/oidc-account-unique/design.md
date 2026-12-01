@@ -99,8 +99,18 @@ Desde que `take()` resuelve (final de `getUserInfo`) hasta el `finally` de `run`
 | `databaseHooks` `user.create.before/after` y `session.create.before` (nuestros) | BD |
 | `parseAdditionalUserInput…`, `getIP`, `generateId`, `randomUUID` | Nada (`randomBytes` síncrono) |
 | `dispatchVerificationEmail`, `runInBackgroundOrAwait`, `backgroundTasks` | No se ejecutan: sin `emailVerification` ni `backgroundTasks` |
-| `setAccountCookie`, `setCookieCache` | No se ejecutan: `storeAccountCookie` y `cookieCache` desactivados |
-| `setSignedCookie` de la sesión | **Una firma HMAC de WebCrypto, en el threadpool**: única espera fuera de microtareas, interna y finita |
+| `setAccountCookie`, `setCookieCache` | Nada: `storeAccountCookie` y `cookieCache` desactivados. La primera no se ejecuta; la segunda se llama y vuelve en su primera línea |
+| `setSessionCookie`: `getSignedCookie` de `dont_remember` y `setSignedCookie` de la sesión y, si aquella vale, también de `dont_remember` | **De una a tres operaciones HMAC de WebCrypto, en el threadpool**: las únicas esperas fuera de microtareas, internas y finitas. Sin la cookie, o sin forma de firmada (44 caracteres acabados en `=`), una firma; falsificada con esa forma, verificación y firma; válida, verificación y dos firmas |
+| `importKey` de WebCrypto, antes de cada operación HMAC | Microtareas: en Node 24.19 importa la clave en el propio hilo. Solo deja `PROMISE` |
+| `assertValidUserInfo` | Solo a `validateUserInfo` |
+| `queueAfterTransactionHook` | Microtareas y BD: ejecuta `user.create.after` al acabar `runWithTransaction`, aún con el turno |
+| `runWithEndpointContext` y el `import()` del `AsyncLocalStorage` de BA | Microtareas: el `import()` se lanza al cargar el módulo y ya está resuelto |
+| `pendingHooks` de `runWithAdapter` | Nada: vacíos |
+| `linkOAuthAccount` | No se ejecuta: el `state` no lleva `link` |
+| `applyUpdateUserInfoOnLink` | Nada: vuelve en su primera línea (`updateUserInfoOnLink` sin poner) |
+| `redirectOnError` | Nada: lanza la redirección |
+| `toResponse` de better-call | Nada: síncrono |
+| `import('@opentelemetry/api')` de `withSpan` | No se espera. Se lanza una vez por proceso, en el primer `withSpan`, que siempre es anterior al turno |
 | After hooks: los de `bearer` (copia la cabecera); `oidcPlugin` y las opciones no tienen | Nada |
 | `onResponse` de plugins | Ninguno lo define. `onRequest`, los before hooks y el límite de BA son anteriores al turno |
 | `withSpan` (instrumentación) | Nada: sin `@opentelemetry/api` registrado; si lo hubiera, los spans no se esperan. `publishTelemetry` no se llama aquí |
@@ -111,17 +121,17 @@ Fuera ya del turno: conversión de la respuesta y envío en el puente, y la redi
 
 **El test (R11)** no es una lista. Con `vi.mock` envuelve `createTurn` (sin código de test en producción) y, mientras una petición tiene el turno:
 
-1. Sondea con `setImmediate` fuera de su contexto: si el event loop llega ahí y no hay ninguna firma de WebCrypto pendiente (`async_hooks`, entre `init` y `before`), la petición está esperando otra cosa → falla. Al acabar, tampoco puede quedar ninguna pendiente.
-2. Solo admite estos tipos de recurso en su contexto: `PROMISE`, `Microtask`, `TickObject`, `RANDOMBYTESREQUEST` y `SIGNREQUEST`/`VERIFYREQUEST`. Caza lo que acabe dentro de la misma vuelta.
+1. Sondea con `setImmediate` fuera de su contexto: si el event loop llega ahí y no hay ninguna operación HMAC de WebCrypto (firma o verificación) pendiente (`async_hooks`, entre `init` y `before`), la petición está esperando otra cosa → falla. Al acabar, tampoco puede quedar ninguna pendiente.
+2. Solo admite estos tipos de recurso en su contexto: `PROMISE`, `Microtask`, `TickObject`, `RANDOMBYTESREQUEST` y `SIGNREQUEST`/`VERIFYREQUEST` (en Node 24.19 `verify` aparece como `SIGNREQUEST`). Caza lo que acabe dentro de la misma vuelta.
 3. Cero llamadas al `fetch` inyectado.
 
-Prototipo: 0 avisos en 5 pasadas y en 6 con la CPU ocupada por 14 procesos; con mutaciones (temporizador, `setImmediate`, `fetch` en `validateUserInfo`, en los hooks de usuario y sesión y en un after hook con `onResponse`, lectura de fichero, evento ajeno) avisa siempre. Límite: solo recorre las ramas que ejecuta el test; por eso enumera los casos (alta, login, vinculación por email, rechazos, choque). Al actualizar BA hay que revisar esta tabla (la versión es exacta).
+Prototipo: 0 avisos en 5 pasadas y en 6 con la CPU ocupada por 14 procesos; con mutaciones (temporizador, `setImmediate`, `fetch` en `validateUserInfo`, en los hooks de usuario y sesión y en un after hook con `onResponse`, lectura de fichero, evento ajeno) avisó en todas, con una pasada por mutación y entre los tres puntos (la máquina tiene 28 hilos: 14 procesos no la saturan). Límite: solo recorre las ramas que ejecuta el test; por eso enumera los casos (alta, login, vinculación por email, rechazos, choque y la cookie `dont_remember` válida y falsificada). Al actualizar BA hay que revisar esta tabla (la versión es exacta).
 
 ### Qué lo acota
 
 - **Cliente que se va:** Fastify no cancela el handler y el `Request` del puente no lleva `signal`. La petición termina, escribe y suelta el turno; si aún lo esperaba, lo toma en su orden (comprobado por socket).
 - **Antes del turno** nada lo retiene: discovery, JWKS (5 s), token y userinfo (10 s) están acotados y no lo tienen.
-- **Con el turno:** SQLite espera como mucho `busy_timeout` (5 s) por sentencia y lanza (síncrono: además para todo el proceso, como hoy); la firma puede hacer cola tras otros trabajos del threadpool, todos finitos. Un error o una excepción pasan por el `finally`.
+- **Con el turno:** SQLite espera como mucho `busy_timeout` (5 s) por sentencia y lanza (síncrono: además para todo el proceso, como hoy); las operaciones HMAC (de una a tres, según `dont_remember`) pueden hacer cola tras otros trabajos del threadpool, todos finitos. Un error o una excepción pasan por el `finally`.
 - **Un handler que no terminara nunca** con el turno lo retendría **hasta reiniciar**: los callbacks OIDC siguientes quedarían esperando sin respuesta (tampoco los vencería Fastify; sí el proxy). El resto, incluido el login con contraseña, seguiría. No hay nada que hoy pueda causarlo; lo vigila R11.
 - **Proceso muerto:** la cola es de memoria. Si muere entre los dos INSERT queda un usuario sin cuenta (riesgo de #91).
 
