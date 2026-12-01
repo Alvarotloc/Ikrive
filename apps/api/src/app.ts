@@ -2,11 +2,13 @@ import { join } from 'node:path';
 import helmet from '@fastify/helmet';
 import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
+import { and, eq, notExists } from 'drizzle-orm';
 import Fastify from 'fastify';
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod';
 import { createAuth } from './auth';
 import type { Config } from './config';
 import type { Db } from './db/client';
+import { account, user } from './db/schema';
 import { isLocalBaseUrl } from './lib/base-url';
 import { isApiRequest, isApiRoute } from './lib/http';
 import { type LogStream, loggerOptions } from './lib/logging';
@@ -69,8 +71,9 @@ import { createStatsService } from './modules/stats/service';
 import { createVehiclesRepository } from './modules/vehicles/repository';
 import { vehiclesRoutes } from './modules/vehicles/routes';
 import { createVehiclesService } from './modules/vehicles/service';
-import { createOidcDiscovery } from './oidc/discovery';
+import { createOidcDiscovery, describeFailure } from './oidc/discovery';
 import { OIDC_PATHS } from './oidc/plugin';
+import { createTurn } from './oidc/turn';
 import authPlugin from './plugins/auth';
 import corsPlugin from './plugins/cors';
 import errorsPlugin, { problem } from './plugins/errors';
@@ -113,16 +116,30 @@ export async function buildApp({ config, db, fetch = globalThis.fetch, logStream
   });
   await app.register(multipart, { limits: { fileSize: config.MAX_UPLOAD_MB * 1024 * 1024, files: 1 } });
 
+  /** Better Auth inserts the user and then its account: without the second, the user could never sign in. */
+  function deleteUserWithoutAccount(userId: string) {
+    const accounts = db.select({ id: account.id }).from(account).where(eq(account.userId, userId));
+    try {
+      db.delete(user)
+        .where(and(eq(user.id, userId), notExists(accounts)))
+        .run();
+    } catch (error) {
+      app.log.error({ reason: describeFailure(error) }, 'A user without an account could not be deleted');
+    }
+  }
+  const turn = config.OIDC && createTurn(deleteUserWithoutAccount);
   const oidc = config.OIDC && {
     config: config.OIDC,
     discovery: createOidcDiscovery({ issuerUrl: config.OIDC.issuerUrl, fetch, log: app.log }),
     fetch,
     log: app.log,
+    takeTurn: turn?.take,
+    newUserId: turn?.newUserId,
   };
   // Not awaited: a provider that is down or hangs must not delay the start.
   void oidc?.discovery.refresh();
   const auth = createAuth(db, config, oidc);
-  await app.register(authPlugin, { auth, oidcPaths: oidc ? OIDC_PATHS : undefined });
+  await app.register(authPlugin, { auth, oidcPaths: oidc ? OIDC_PATHS : undefined, runTurn: turn?.run });
 
   // Composition root: wire repositories -> services -> routes.
   const storage = createFileStorage(uploadsPath(config));

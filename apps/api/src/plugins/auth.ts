@@ -5,6 +5,7 @@ import type { Auth, SessionUser } from '../auth';
 import { BadRequestError, ForbiddenError, UnauthorizedError } from '../lib/errors';
 import { withAuthLogging } from '../lib/logging';
 import { OIDC_CALLBACK_PATH, OIDC_COMPLETE_PATH } from '../oidc/plugin';
+import type { OidcTurn } from '../oidc/turn';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -45,9 +46,11 @@ export interface AuthPluginOptions {
   auth: Auth;
   /** OIDC endpoints, limited by IP here; `undefined` without OIDC. */
   oidcPaths?: readonly string[];
+  /** Runs the OIDC callback inside its queue of writes; `undefined` without OIDC. */
+  runTurn?: OidcTurn['run'];
 }
 
-export default fp(async (app: FastifyInstance, { auth, oidcPaths }: AuthPluginOptions) => {
+export default fp(async (app: FastifyInstance, { auth, oidcPaths, runTurn }: AuthPluginOptions) => {
   app.decorateRequest('user', null);
 
   app.decorate('authenticate', async (request: FastifyRequest) => {
@@ -80,7 +83,8 @@ export default fp(async (app: FastifyInstance, { auth, oidcPaths }: AuthPluginOp
         headers: fromNodeHeaders(request.headers),
         body: request.body === undefined ? undefined : JSON.stringify(request.body),
       });
-      const response = await withAuthLogging(url.pathname, () => auth.handler(authRequest));
+      const handle = () => withAuthLogging(url.pathname, () => auth.handler(authRequest));
+      const response = await (runTurn && url.pathname === OIDC_CALLBACK_PATH ? runTurn(handle) : handle());
       // The browser is here coming from the provider: it gets a page, never Better Auth's JSON.
       if (oidcLimits.has(url.pathname) && url.pathname === OIDC_CALLBACK_PATH && response.status >= 400) {
         return reply.redirect(`${OIDC_COMPLETE_PATH}?error=provider_error`);

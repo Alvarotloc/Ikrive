@@ -9,6 +9,7 @@ import * as schema from './db/schema';
 import { UNEXPECTED_AUTH_ERROR, writeAuthLog } from './lib/logging';
 import { OIDC_CALLBACK_ROUTE, OIDC_COMPLETE_PATH, OIDC_ROUTES, oidcPlugin } from './oidc/plugin';
 import type { OidcProviderDeps } from './oidc/provider';
+import type { OidcTurn } from './oidc/turn';
 
 export type Auth = ReturnType<typeof createAuth>;
 type ValidateUserInfo = NonNullable<NonNullable<BetterAuthOptions['user']>['validateUserInfo']>;
@@ -49,7 +50,10 @@ function onAuthError(error: unknown) {
   if (!isAPIError(error)) throw new APIError('INTERNAL_SERVER_ERROR');
 }
 
-export function createAuth(db: Db, config: Config, oidc: OidcProviderDeps | null = null) {
+/** `newUserId`: id of the user that an OIDC callback creates, so that the callback can undo it. */
+type OidcDeps = OidcProviderDeps & Partial<Pick<OidcTurn, 'newUserId'>>;
+
+export function createAuth(db: Db, config: Config, oidc: OidcDeps | null = null) {
   const countUsers = () => db.select({ value: count() }).from(schema.user).get()?.value ?? 0;
 
   const isDisabled = (userId: string) =>
@@ -120,7 +124,8 @@ export function createAuth(db: Db, config: Config, oidc: OidcProviderDeps | null
             if (existing > 0 && config.DISABLE_SIGNUP) {
               throw new APIError('FORBIDDEN', { message: 'Sign-up is disabled on this instance' });
             }
-            return { data: { ...data, role: existing === 0 ? 'admin' : 'user' } };
+            const id = oidc?.newUserId?.();
+            return { data: { ...data, ...(id ? { id } : {}), role: existing === 0 ? 'admin' : 'user' } };
           },
           after: async (created) => {
             db.insert(schema.userSettings).values({ userId: created.id }).onConflictDoNothing().run();
