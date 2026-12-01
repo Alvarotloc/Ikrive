@@ -20,6 +20,19 @@ globalThis.fetch = deferredFetch;
 // router's scroll restoration calls it. Assigned directly for the same reason as `fetch`.
 window.scrollTo = () => {};
 
+// Sonner adds a stylesheet to the document when it is imported (97 rules, nearly all of them plain attribute
+// selectors). jsdom checks every rule against the element and its ancestors each time something calls
+// `getComputedStyle`, as `*ByRole` (is it hidden?) and `user-event` (its `pointer-events`) do for every
+// element they look at: with those rules a call costs 3.5 times more, which was half of the time of the
+// slowest tests. The app's own CSS is not loaded in tests either, so nothing here depends on it: it is imported
+// now, before any test, and its stylesheet removed.
+await import('sonner');
+for (const style of document.head.querySelectorAll('style')) {
+  if (style.textContent.includes('[data-sonner-toaster]')) style.remove();
+}
+// The first call also parses jsdom's own stylesheet: not in the first test of each file.
+getComputedStyle(document.documentElement);
+
 // Imported after the shim: app modules must never see the real `fetch`.
 const { default: i18n } = await import('@/i18n');
 // `authClient` now sends its requests through `apiFetch`, which reads the global `fetch` on each call; it

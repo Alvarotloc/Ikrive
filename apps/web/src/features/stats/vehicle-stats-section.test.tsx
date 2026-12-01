@@ -1,7 +1,7 @@
 import { DEFAULT_USER_SETTINGS, type FuelType, type VehicleStats } from '@ikrive/shared';
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import { Suspense } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MockRoutes, mockApi, renderWithProviders } from '@/test/render';
 import { VehicleStatsSection } from './vehicle-stats-section';
 
@@ -97,6 +97,15 @@ function setup(
 const metric = async (label: string) => (await screen.findByText(label)).closest('div') as HTMLElement;
 
 const chartNames = ['Distancia por mes', 'Consumo por tramo', 'Gasto por mes', 'Gasto por categoría'];
+
+// Compiling Recharts and drawing the four charts for the first time is most of the time of this file, whatever
+// the test: it is done here so that the first test does not pay for it out of its timeout.
+beforeAll(async () => {
+  setup(withData);
+  await screen.findByText('Estadísticas');
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 beforeEach(() => {
   // jsdom has no layout: every element measures 0×0, so Recharts' ResponsiveContainer would draw

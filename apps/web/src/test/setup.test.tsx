@@ -1,3 +1,4 @@
+import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { authClient } from '@/lib/auth-client';
 import { mockApi } from './render';
@@ -32,5 +33,13 @@ describe('component test setup', () => {
     // Same-origin mode: `apiFetch` sends the relative `/api/…` path.
     expect(urls).toEqual(['/api/auth/sign-out']);
     expect(takeUnmockedRequests()).toEqual([]);
+  });
+
+  it('has removed the stylesheet Sonner adds when it is imported', async () => {
+    const { Toaster } = await import('sonner');
+
+    render(<Toaster />);
+
+    expect(document.styleSheets).toHaveLength(0);
   });
 });
