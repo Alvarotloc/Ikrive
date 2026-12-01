@@ -27,8 +27,8 @@ const DISABLED_SOCIAL_PATHS = [
   '/account-info',
 ];
 
-/** Options added only when OIDC is configured, so that without it nothing changes. */
-const OIDC_OPTIONS = { disabledPaths: DISABLED_SOCIAL_PATHS };
+/** Closed always: the app does not use it and it would allow far more password attempts than sign-in. */
+const DISABLED_PATHS = ['/verify-password'];
 
 const trimSlashes = (url: string) => url.replace(/\/+$/, '');
 
@@ -94,7 +94,7 @@ export function createAuth(db: Db, config: Config, oidc: OidcProviderDeps | null
       },
       ...(oidc ? { validateUserInfo } : {}),
     },
-    ...(oidc ? OIDC_OPTIONS : {}),
+    disabledPaths: [...DISABLED_PATHS, ...(oidc ? DISABLED_SOCIAL_PATHS : [])],
     logger: { log: logAuth },
     onAPIError: {
       ...(oidc ? { errorURL: `${trimSlashes(config.BASE_URL)}${OIDC_COMPLETE_PATH}` } : {}),

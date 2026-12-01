@@ -88,10 +88,13 @@ export function incompleteMultipart(payload: Buffer) {
 /** Starts listening and returns how to send requests over a real socket: `inject` normalizes the path. */
 export async function listenRaw(app: TestApp) {
   const port = Number(new URL(await app.listen({ port: 0, host: '127.0.0.1' })).port);
-  const send = (path: string, { method = 'GET', headers = {} }: RawRequestOptions = {}) =>
+  const send = (path: string, { method = 'GET', headers = {}, body: payload }: RawRequestOptions = {}) =>
     new Promise<{ status: number | undefined; headers: IncomingHttpHeaders; body: string }>(
       (resolve, reject) => {
-        const request = httpRequest({ host: '127.0.0.1', port, path, method, headers }, (response) => {
+        // Explicit: Node does not send the length of the body of some methods (GET, HEAD, DELETE).
+        const length = payload === undefined ? {} : { 'content-length': String(Buffer.byteLength(payload)) };
+        const options = { host: '127.0.0.1', port, path, method, headers: { ...headers, ...length } };
+        const request = httpRequest(options, (response) => {
           let body = '';
           response.setEncoding('utf8');
           response.on('data', (chunk: string) => {
@@ -100,7 +103,7 @@ export async function listenRaw(app: TestApp) {
           response.on('end', () => resolve({ status: response.statusCode, headers: response.headers, body }));
         });
         request.on('error', reject);
-        request.end();
+        request.end(payload);
       },
     );
   return { port, send };
@@ -109,4 +112,5 @@ export async function listenRaw(app: TestApp) {
 interface RawRequestOptions {
   method?: string;
   headers?: Record<string, string>;
+  body?: string;
 }

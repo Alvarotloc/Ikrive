@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import crypto from 'node:crypto';
+import { syncBuiltinESMExports } from 'node:module';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { createTestApp, signUp, TEST_BASE_URL } from './helpers';
-import { authRows, type TestApp } from './oidc-provider';
+import { authRows, createFakeIdp, OIDC_ENV, type TestApp } from './oidc-provider';
 
 type Response = Awaited<ReturnType<TestApp['inject']>>;
 
@@ -116,21 +118,61 @@ describe('change of password with a wrong current one', () => {
 });
 
 // Better Auth declares it for the server only (`scope: 'server'`), but its router serves it over HTTP.
-describe('verification of a wrong password', () => {
-  const verifyPassword = (app: TestApp, cookie: string, password: string) =>
-    post(app, '/verify-password', { password }, cookie);
+describe('closed password verification', () => {
+  const MODES = [
+    ['with OIDC', OIDC_ENV],
+    ['without OIDC', {}],
+  ] as const;
 
-  it.each(WRONG_PASSWORDS)('is rejected and changes nothing: %s', async (_name, wrong) => {
-    const { app, db, cookie } = await setup();
+  const original = crypto.scrypt;
+  let scrypt: MockInstance<typeof crypto.scrypt>;
+
+  // `syncBuiltinESMExports` updates the named export, which is what Better Auth imports.
+  beforeEach(() => {
+    scrypt = vi.spyOn(crypto, 'scrypt');
+    syncBuiltinESMExports();
+  });
+  afterEach(() => {
+    scrypt.mockRestore();
+    syncBuiltinESMExports();
+    expect(crypto.scrypt).toBe(original);
+  });
+
+  it.each(
+    MODES.flatMap(([mode, env]) => ['cookie', 'Bearer', 'no session'].map((auth) => ({ mode, env, auth }))),
+  )('answers 404 without verifying: $mode, $auth', async ({ env, auth }) => {
+    const { app, db } = await createTestApp(env, { fetch: createFakeIdp().fetch });
+    const { response: signedUp, cookie } = await signUp(app, EMAIL);
+    const session: Record<string, string> =
+      auth === 'cookie'
+        ? { cookie }
+        : auth === 'Bearer'
+          ? { authorization: `Bearer ${signedUp.headers['set-auth-token']}` }
+          : {};
+    const me = await app.inject({ method: 'GET', url: '/api/me', headers: session });
+    expect(me.statusCode).toBe(auth === 'no session' ? 401 : 200);
     const before = authRows(db);
+    expect(before.sessions).toHaveLength(1);
+    scrypt.mockClear();
 
-    const response = await verifyPassword(app, cookie, wrong);
+    for (const [name, password] of [['the right one', PASSWORD], ...WRONG_PASSWORDS] as const) {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/auth/verify-password',
+        headers: { origin: TEST_BASE_URL, ...session },
+        payload: { password },
+      });
 
-    expectInvalidPassword(response);
-    expect(authRows(db)).toEqual(before);
-    // The same request with the right password is accepted: above, only the password failed.
-    const accepted = await verifyPassword(app, cookie, PASSWORD);
-    expect(accepted.statusCode).toBe(200);
-    expect(accepted.json()).toEqual({ status: true });
+      expect(response.statusCode, name).toBe(404);
+      expect(response.headers['content-type'], name).toMatch(/^text\/plain\b/);
+      expect(response.body, name).toBe('Not Found');
+      expectNoSession(response);
+      expect(scrypt, name).not.toHaveBeenCalled();
+      expect(authRows(db), name).toEqual(before);
+    }
+
+    // The spy does see a password being verified: above, none was.
+    expect((await signIn(app, PASSWORD)).statusCode).toBe(200);
+    expect(scrypt).toHaveBeenCalledTimes(1);
   });
 });
