@@ -89,6 +89,7 @@ describe('saving a vehicle fails', () => {
       'GET /notifications': { body: { items: [], total: 0, unreadCount: 0 } },
       'GET /notification-channels': { body: [] },
       'GET /settings/calendar-feed': { body: { enabled: false, createdAt: null } },
+      'GET /public/auth-config': { body: { oidc: null } },
       'PATCH /settings': serverError,
     });
     const { user } = await renderApp('/settings');

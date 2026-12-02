@@ -122,6 +122,7 @@ describe('welcome screen', () => {
     mockApi({
       'GET /health': { body: { status: 'ok', version: '0.1.0' } },
       'GET /me': { status: 401, body: { type: 'about:blank', title: 'Unauthorized', status: 401 } },
+      'GET /public/auth-config': { body: { oidc: null } },
     });
     const { user, router } = await renderApp('/server');
 
@@ -139,7 +140,10 @@ describe('welcome screen', () => {
 
   it('web ignores the local mode flag', async () => {
     setLocalMode(true);
-    const fetchMock = mockApi({ 'GET /me': unauthorized });
+    const fetchMock = mockApi({
+      'GET /me': unauthorized,
+      'GET /public/auth-config': { body: { oidc: null } },
+    });
     const { router } = await renderApp('/');
 
     expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument();
@@ -151,7 +155,7 @@ describe('welcome screen', () => {
 
   it('web: redirects /welcome and /server to the login', async () => {
     for (const path of ['/welcome', '/server']) {
-      mockApi({ 'GET /me': unauthorized });
+      mockApi({ 'GET /me': unauthorized, 'GET /public/auth-config': { body: { oidc: null } } });
       const { router, unmount } = await renderApp(path);
 
       expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument();
