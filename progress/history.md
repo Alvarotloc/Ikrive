@@ -1016,3 +1016,14 @@
 - **Avisos pendientes:** `code_challenge_method` se ignora (un `plain` se trata como S256); el choque con el índice en `link` registra `Unexpected error`, sin valores (decisión 11).
 - **Gate 1:** «aprobado».
 - **Gate 2:** «merge con propuestas»: test de los destinos del cuerpo de `link`, contrato del design con el 415 y el `callbackURL`, y recuentos del informe → PR.
+
+## 2026-12-02 — #92 oidc-login-web
+
+- **Rama:** `feat/oidc-login-web` (spec en `specs/oidc-login-web/`, 32 R y 19 T). Exploración previa en `progress/explore_oidc-login-web_{api,client}.md`.
+- **Cambios:** solo cliente y docs, la API no cambia. Botón «Entrar con <proveedor>» y mensajes de `?oidc_error` en `/login` (quita el parámetro con `replace`, R32); página pública `/app-login` con un toque y aviso; en la APK, verifier PKCE en `localStorage` (`ikrive.oidcPending`, 10 min, ligado al servidor y borrado antes del canje), Custom Tab con `@capacitor/browser` 8.0.5, intent filter `com.ikrive.app://oidc` y canje con `appUrlOpen`/`getLaunchUrl`; tarjeta de vinculación en Ajustes (solo web); textos es/en de los 11 códigos; sección OIDC con ejemplo de Authentik en `docs/self-hosting.md`.
+- **Revisión:** APPROVED a la primera y tras Gate 2 (`progress/review_oidc-login-web.md`).
+- **Tests:** api 853, web 986, shared 328, db 3, mobile 32, e2e unitarios 6. `pnpm harness --full` en verde.
+- **Sin probar:** la CI y los E2E de Playwright, antes del PR; el flujo en un dispositivo y con un IdP real, incluido el enlace de vuelta con el WebView del móvil (#93). Revisión visual con la API simulada; las capturas quedaron en el scratchpad, fuera del repo.
+- **Avisos pendientes:** una URL de lanzamiento reentregada con otro login pendiente gasta ese verifier y acaba en `flow_expired`; si se pierde la cookie `oidc_flow`, el error sale en la Custom Tab y no en `/app-login` (servidor, #100).
+- **Gate 1:** «aprobado con cambios» (R32: quitar `?oidc_error` en `/login`).
+- **Gate 2:** cambios pedidos (`parseAppLink` sin `new URL()` y test del verifier borrado al salir el canje), segunda revisión APPROVED, «merge» → PR.

@@ -13,6 +13,7 @@ import {
   FUEL_QUANTITY_UNITS,
   MAINTENANCE_CATEGORIES,
   NOTIFICATION_CHANNEL_TYPES,
+  OIDC_ERROR_CODES,
 } from '@ikrive/shared';
 import { describe, expect, it } from 'vitest';
 import { DECIMAL_SEPARATOR_KEYS } from '@/features/csv-import/wizard';
@@ -109,6 +110,24 @@ describe('locales', () => {
         }
       }
     }
+  });
+
+  it('defines a message for every OIDC error code', () => {
+    for (const locale of [es, en]) {
+      for (const code of OIDC_ERROR_CODES) {
+        expect(locale.auth.oidcErrors[code]).toEqual(expect.any(String));
+        expect(locale.auth.oidcErrors[code]).not.toBe('');
+      }
+    }
+  });
+
+  it('explains how to link from account_not_linked', () => {
+    expect(es.auth.oidcErrors.account_not_linked).toMatch(/contraseña/);
+    expect(es.auth.oidcErrors.account_not_linked).toMatch(/Ajustes/);
+    expect(es.auth.oidcErrors.account_not_linked).toMatch(/web/);
+    expect(en.auth.oidcErrors.account_not_linked).toMatch(/password/);
+    expect(en.auth.oidcErrors.account_not_linked).toMatch(/Settings/);
+    expect(en.auth.oidcErrors.account_not_linked).toMatch(/web/);
   });
 
   it('en uses English quotation marks, not Spanish angle quotes', () => {

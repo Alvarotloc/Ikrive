@@ -3,6 +3,7 @@ import { createRootRouteWithContext, Outlet } from '@tanstack/react-router';
 import { Toaster } from 'sonner';
 import { BackButtonHandler } from '@/features/mobile/back-button-handler';
 import { NotificationTapHandler } from '@/features/notifications/notification-tap-handler';
+import { AppUrlHandler } from '@/features/oidc/app-url-handler';
 import { OfflineBanner } from '@/features/pwa/offline-banner';
 import { UpdatePrompt } from '@/features/pwa/update-prompt';
 import { isNativeApp } from '@/lib/platform';
@@ -17,6 +18,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       <OfflineBanner />
       {isNativeApp() && <NotificationTapHandler />}
       {isNativeApp() && <BackButtonHandler />}
+      {isNativeApp() && <AppUrlHandler />}
       <Outlet />
       <Toaster
         position="top-right"

@@ -76,6 +76,60 @@ Se leen del `.env` (`env_file` en `docker-compose.yml`). Los booleanos admiten `
 | `WEB_DIST_DIR` | — (`/app/public` en la imagen) | Carpeta con la web compilada que sirve la API. **Lo fija la imagen**: no lo cambies |
 | `IKRIVE_VERSION` | `0.0.0-dev` (`0.0.0` en una imagen construida sin `--build-arg VERSION`) | Versión que muestra la instancia y que se guarda en los exports. **La fija la imagen** al construirse a partir del tag (por ejemplo `v0.3.0`); un `docker build` local sin `--build-arg VERSION=…` la deja en `0.0.0` |
 
+## Inicio de sesión con OIDC (SSO)
+
+Ikrive puede delegar el inicio de sesión en tu proveedor de identidad (Authentik, Keycloak, Authelia, Zitadel…) con OpenID Connect. Con OIDC configurado, el login de la web y el de la app de Android en «Mi servidor» muestran el botón **Entrar con** y el nombre del proveedor. El inicio de sesión con contraseña sigue disponible.
+
+### Variables
+
+| Qué | Dónde |
+|---|---|
+| URL del emisor | `OIDC_ISSUER_URL`: tiene que ser exactamente el `issuer` que publica el proveedor en `/.well-known/openid-configuration`, con la barra final si la lleva |
+| Cliente | `OIDC_CLIENT_ID` y `OIDC_CLIENT_SECRET`: un cliente **confidencial** registrado en el proveedor |
+| Nombre del botón | `OIDC_PROVIDER_NAME` (opcional, `SSO` por defecto) |
+| URL de vuelta (`redirect_uri`) | `BASE_URL` seguida de `/api/auth/callback/oidc`, por ejemplo `https://ikrive.example.com/api/auth/callback/oidc`. Regístrala tal cual en el proveedor |
+
+Las tres primeras son obligatorias juntas (detalle en [Variables de entorno](#variables-de-entorno)). Ikrive pide los *scopes* `openid profile email` y usa PKCE (S256). Si el proveedor no responde al arrancar, el botón no aparece; sale solo cuando vuelve, sin reiniciar.
+
+### Ejemplo con Authentik
+
+Con Authentik en `https://auth.example.com` e Ikrive en `https://ikrive.example.com`:
+
+1. En *Applications › Providers*, crea un proveedor **OAuth2/OpenID Provider**:
+   - *Client type*: **Confidential**.
+   - *Redirect URIs*: `https://ikrive.example.com/api/auth/callback/oidc` (modo *strict*).
+   - *Scopes*: deja `openid`, `profile` y `email`.
+   - Copia el *Client ID* y el *Client Secret*.
+2. En *Applications › Applications*, crea una aplicación con el *slug* `ikrive` y asígnale ese proveedor.
+3. Añade al `.env` de Ikrive y recrea el contenedor (`docker compose up -d`):
+
+```dotenv
+BASE_URL=https://ikrive.example.com
+OIDC_ISSUER_URL=https://auth.example.com/application/o/ikrive/
+OIDC_CLIENT_ID=<Client ID de Authentik>
+OIDC_CLIENT_SECRET=<Client Secret de Authentik>
+OIDC_PROVIDER_NAME=Authentik
+```
+
+La barra final de `OIDC_ISSUER_URL` forma parte del `issuer` de Authentik: compruébalo en `https://auth.example.com/application/o/ikrive/.well-known/openid-configuration`. Si no coincide, Ikrive no carga el proveedor y el botón no aparece.
+
+### Cuentas
+
+- **Primer inicio de sesión con el proveedor:** si no hay ninguna cuenta con ese email, se crea una, salvo con `DISABLE_SIGNUP=true` (entonces el login vuelve con un aviso de que el registro está cerrado; la primera cuenta de la instancia siempre se puede crear).
+- **Usuarios que ya tienen contraseña:** al entrar con el proveedor reciben «Ya hay una cuenta con ese email». Tienen que entrar con su contraseña y, **desde la web**, vincular la cuenta en *Ajustes › Inicio de sesión con …*. Para vincular, el email del proveedor tiene que ser el de la cuenta y el proveedor tiene que marcarlo como verificado (`email_verified`). La contraseña se conserva y se puede volver a vincular cuando quieras.
+- **Aviso: emails reciclados.** Ikrive identifica a cada persona por la cuenta del proveedor y, al vincular, por su email. Si tu proveedor permite que una dirección de email que ya usó alguien pase a otra persona (cuentas borradas cuyo email se reutiliza), quien herede esa dirección podría vincularse a la cuenta de Ikrive que la usaba. Usa un proveedor que no recicle emails o no reasignes direcciones de usuarios que tienen cuenta en Ikrive.
+
+### En la app de Android
+
+- `TRUSTED_ORIGINS` tiene que incluir `https://localhost` (el valor por defecto ya lo hace; ver [App móvil](mobile.md#cors-trusted_origins)).
+- El botón abre el proveedor en el **navegador del sistema**, no dentro de la app. Al terminar, el navegador muestra una página de Ikrive con el botón **Abrir la app**: tócalo para volver a la app con la sesión iniciada. Si no has iniciado tú ese inicio de sesión en la app, cierra esa página.
+- Al terminar, Ikrive cierra la sesión web que hubiera en ese navegador del móvil.
+- Si tardas demasiado en el proveedor (unos minutos), o el inicio de sesión termina en otro navegador, caduca: vuelve a la app y empieza de nuevo. Si caduca a mitad, el aviso sale en el navegador y no en la app.
+
+### Aviso: el log de accesos del proxy
+
+La vuelta del proveedor (`/api/auth/callback/oidc?code=…&state=…`) lleva en la query un código de un solo uso. Ikrive no guarda esa query en su log, pero **el log de accesos de un proxy inverso sí la registra** si no lo configuras para omitirla. El código caduca enseguida y no sirve sin la cookie del navegador, pero no lo dejes en logs que compartas.
+
 ## Copias de seguridad
 
 Hay dos formas complementarias: la copia del volumen guarda la instancia entera; el export guarda los datos de una cuenta y sirve para moverlos a otra cuenta o instancia.

@@ -1,9 +1,18 @@
-import { DEFAULT_USER_SETTINGS, type Me, type Notification, type Vehicle } from '@ikrive/shared';
+import {
+  DEFAULT_USER_SETTINGS,
+  type Me,
+  type Notification,
+  OIDC_ERROR_CODES,
+  type Vehicle,
+} from '@ikrive/shared';
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { notificationIntId } from '@/features/notifications/device-notifications';
 import { notificationsQuery } from '@/features/notifications/queries';
+import { PENDING_KEY } from '@/features/oidc/pending';
+import { challengeOf } from '@/features/oidc/pkce';
 import { vehiclesQuery } from '@/features/vehicles/queries';
+import i18n from '@/i18n';
 import {
   createTestQueryClient,
   type MockResponse,
@@ -23,13 +32,27 @@ const native = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/native-notifications', () => native);
 
-/** The whole app on `/login` with no session; `signIn` answers the sign-in request. */
-function renderLogin(signIn: MockResponse) {
-  mockApi({
+/** Leaving the SPA (`location.assign`, which jsdom cannot spy on) and the system browser of the app. */
+const navigation = vi.hoisted(() => ({ goTo: vi.fn(), openInBrowser: vi.fn(async () => {}) }));
+vi.mock('@/lib/external-navigation', () => ({ goTo: navigation.goTo }));
+vi.mock('@/lib/native-browser', () => ({ openInBrowser: navigation.openInBrowser }));
+/** The links that open the app: none arrives in these tests. */
+vi.mock('@/lib/native-app-url', () => ({ onAppUrl: vi.fn(async () => async () => {}) }));
+
+const noOidc: MockResponse = { body: { oidc: null } };
+const withOidc: MockResponse = { body: { oidc: { name: 'Authentik' } } };
+
+/**
+ * The whole app on `path` (`/login` by default) with no session; `signIn` answers the sign-in request and
+ * `authConfig` the OIDC configuration of the server (none by default).
+ */
+function renderLogin(signIn: MockResponse, { authConfig = noOidc, path = '/login' } = {}) {
+  const fetchMock = mockApi({
     'GET /me': { status: 401, body: { type: 'about:blank', title: 'Unauthorized', status: 401 } },
     'POST /auth/sign-in/email': signIn,
+    'GET /public/auth-config': authConfig,
   });
-  return renderApp('/login');
+  return renderApp(path).then((rendered) => ({ ...rendered, fetchMock }));
 }
 
 async function submitLogin(user: Awaited<ReturnType<typeof renderLogin>>['user']) {
@@ -59,6 +82,99 @@ describe('login page', () => {
     await submitLogin(user);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Email o contraseña incorrectos');
+  });
+
+  describe('OIDC', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      navigation.goTo.mockReset();
+      navigation.openInBrowser.mockReset();
+    });
+
+    it('shows the OIDC button with the provider name', async () => {
+      await renderLogin({ status: 200, body: {} }, { authConfig: withOidc });
+
+      expect(await screen.findByRole('button', { name: 'Entrar con Authentik' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeInTheDocument();
+    });
+
+    it.each([
+      ['no OIDC', noOidc],
+      [
+        'an older server (404)',
+        { status: 404, body: { type: 'about:blank', title: 'Not Found', status: 404 } },
+      ],
+      ['a failing server (500)', { status: 500, body: { type: 'about:blank', title: 'Error', status: 500 } }],
+    ])('hides the OIDC button without OIDC: %s', async (_case, authConfig) => {
+      const { user, fetchMock } = await renderLogin(
+        { status: 401, body: { code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid email or password' } },
+        { authConfig },
+      );
+      await waitFor(() =>
+        expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/public/auth-config'))).toBe(
+          true,
+        ),
+      );
+
+      expect(screen.queryByRole('button', { name: /Entrar con/ })).not.toBeInTheDocument();
+      // The password login still works.
+      await submitLogin(user);
+      expect(await screen.findByRole('alert')).toHaveTextContent('Email o contraseña incorrectos');
+    });
+
+    it('starts the web OIDC login', async () => {
+      const { user, fetchMock } = await renderLogin({ status: 200, body: {} }, { authConfig: withOidc });
+      const button = await screen.findByRole('button', { name: 'Entrar con Authentik' });
+      const requests = fetchMock.mock.calls.length;
+
+      await user.click(button);
+
+      expect(navigation.goTo).toHaveBeenCalledExactlyOnceWith('/api/auth/oidc/login');
+      expect(fetchMock).toHaveBeenCalledTimes(requests);
+      expect(navigation.openInBrowser).not.toHaveBeenCalled();
+      expect(localStorage.getItem(PENDING_KEY)).toBeNull();
+    });
+
+    it('starts the app OIDC login in the system browser', async () => {
+      vi.stubEnv('MODE', 'native');
+      setServerMode('https://ikrive.example.com');
+      const { user } = await renderLogin({ status: 200, body: {} }, { authConfig: withOidc });
+
+      await user.click(await screen.findByRole('button', { name: 'Entrar con Authentik' }));
+
+      await waitFor(() => expect(navigation.openInBrowser).toHaveBeenCalledTimes(1));
+      const pending = JSON.parse(localStorage.getItem(PENDING_KEY) ?? 'null') as {
+        verifier: string;
+        serverUrl: string;
+        createdAt: number;
+      };
+      expect(pending.verifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      expect(pending.serverUrl).toBe('https://ikrive.example.com');
+      expect(navigation.openInBrowser).toHaveBeenCalledWith(
+        `https://ikrive.example.com/api/auth/oidc/login?client=app&code_challenge=${await challengeOf(pending.verifier)}`,
+      );
+      expect(navigation.goTo).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ...OIDC_ERROR_CODES.map((code) => [code, code] as const),
+      ['an unknown value', '<b>ataque</b>'] as const,
+    ])('shows the message of an OIDC error: %s', async (_case, value) => {
+      const code = (OIDC_ERROR_CODES as readonly string[]).includes(value) ? value : 'provider_error';
+      const message = i18n.t(`auth.oidcErrors.${code}`);
+      const { router } = await renderLogin(
+        { status: 200, body: {} },
+        { path: `/login?oidc_error=${encodeURIComponent(value)}` },
+      );
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+      // Never the received value itself.
+      expect(screen.getByRole('alert').textContent).not.toContain(value);
+      // The parameter goes away without a new history entry, and the message stays.
+      await waitFor(() => expect(router.state.location.search).toEqual({}));
+      expect(router.history.length).toBe(1);
+      expect(screen.getByRole('alert')).toHaveTextContent(message);
+    });
   });
 
   describe('server link', () => {
@@ -168,6 +284,7 @@ describe('switching accounts without logging out', () => {
       'GET /settings': { body: DEFAULT_USER_SETTINGS },
       'GET /notifications': { body: { items: [bertaNotification], total: 1, unreadCount: 1 } },
       'GET /vehicles': { body: [] },
+      'GET /public/auth-config': noOidc,
     });
     const { user } = await renderApp('/login', { queryClient });
 

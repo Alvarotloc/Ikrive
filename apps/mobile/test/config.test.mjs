@@ -46,6 +46,7 @@ test("declares the web's Capacitor plugins with the same versions", () => {
   );
   for (const name of [
     '@capacitor/app',
+    '@capacitor/browser',
     '@capacitor/filesystem',
     '@capacitor/share',
     '@capacitor-community/file-opener',
@@ -55,6 +56,25 @@ test("declares the web's Capacitor plugins with the same versions", () => {
     assert.ok(plugins.includes(name), `${name} missing from apps/web`);
   }
   for (const name of plugins) assert.equal(mobile[name], web[name], `${name} version in apps/mobile`);
+});
+
+test('opens the app from com.ikrive.app://oidc links', () => {
+  const manifest = read('android/app/src/main/AndroidManifest.xml');
+  const activity = manifest.match(/<activity\b[\s\S]*?<\/activity>/)?.[0] ?? '';
+  assert.match(activity, /android:name="\.MainActivity"/);
+  assert.match(activity, /android:launchMode="singleTask"/);
+  const filters = activity.match(/<intent-filter>[\s\S]*?<\/intent-filter>/g) ?? [];
+  const link = filters.find((filter) => filter.includes('android.intent.action.VIEW'));
+  assert.ok(link, 'VIEW intent filter missing from MainActivity');
+  assert.match(link, /<category\s+android:name="android\.intent\.category\.DEFAULT"\s*\/>/);
+  assert.match(link, /<category\s+android:name="android\.intent\.category\.BROWSABLE"\s*\/>/);
+  assert.match(link, /<data\s+android:scheme="@string\/custom_url_scheme"\s+android:host="oidc"\s*\/>/);
+  // No App Links: nothing to verify on each self-hosted server.
+  assert.doesNotMatch(link, /autoVerify/);
+  assert.match(
+    read('android/app/src/main/res/values/strings.xml'),
+    /<string name="custom_url_scheme">com\.ikrive\.app<\/string>/,
+  );
 });
 
 test('removes the exact alarm permission and declares no calendar permissions', () => {

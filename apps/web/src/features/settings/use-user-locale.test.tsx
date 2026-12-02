@@ -49,6 +49,7 @@ describe('user locale', () => {
   it('switches and remembers the language saved in Settings', async () => {
     const { user } = await renderSignedIn('/settings', {
       'GET /settings': { body: DEFAULT_USER_SETTINGS },
+      'GET /public/auth-config': { body: { oidc: null } },
       'PATCH /settings': { body: { ...DEFAULT_USER_SETTINGS, locale: 'en' } },
     });
 

@@ -24,8 +24,10 @@ import type {
   VehicleDocument,
   VehicleStats,
 } from '@ikrive/shared';
+import { authConfigSchema } from '@ikrive/shared';
 import { saleReportPath } from '@/features/reports/sale-report';
 import { ApiError, api } from '../api-client';
+import { apiFetch } from '../server';
 import type { DataSource } from './types';
 
 /** The multipart body of an upload: the API takes a single `file` part, with the file's name. */
@@ -50,6 +52,20 @@ const documentAttachmentsPath = (vehicleId: string, documentId: string) =>
   `/vehicles/${vehicleId}/documents/${documentId}/attachments`;
 
 const CALENDAR_FEED_PATH = '/settings/calendar-feed';
+
+/**
+ * A request to a Better Auth endpoint (`/api/auth/…`), which answers errors with `{ code?, message }` and not
+ * with problem+json: the `ApiError` is built from the response status, so callers can tell a 503 apart.
+ */
+async function authRequest<T>(method: 'GET' | 'POST', path: string): Promise<T> {
+  const response = await apiFetch(`/api/auth${path}`, { method });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { message?: unknown } | null;
+    const title = typeof body?.message === 'string' ? body.message : response.statusText;
+    throw new ApiError({ type: 'about:blank', title, status: response.status });
+  }
+  return (await response.json()) as T;
+}
 
 /** `DataSource` over the Ikrive API (same origin or a remote server, see `lib/server.ts`). */
 export const httpDataSource: DataSource = {
@@ -154,6 +170,24 @@ export const httpDataSource: DataSource = {
     update: (id, changes) => api.patch<NotificationChannel>(`/notification-channels/${id}`, changes),
     remove: (id) => api.delete<void>(`/notification-channels/${id}`),
     test: (id) => api.post<NotificationChannelTestResult>(`/notification-channels/${id}/test`),
+  },
+  oidc: {
+    async config() {
+      try {
+        const parsed = authConfigSchema.safeParse(await api.get<unknown>('/public/auth-config'));
+        return parsed.success ? parsed.data : { oidc: null };
+      } catch (error) {
+        // A server older than OIDC has no such endpoint: no OIDC to offer.
+        if (error instanceof ApiError && error.problem.status === 404) return { oidc: null };
+        throw error;
+      }
+    },
+    linked: async () =>
+      (await authRequest<{ providerId: string }[]>('GET', '/list-accounts')).some(
+        (account) => account.providerId === 'oidc',
+      ),
+    // No body nor `content-type`: the server fixes where the provider sends the user back.
+    startLink: () => authRequest<{ url: string }>('POST', '/oidc/link'),
   },
   calendarFeed: {
     get: () => api.get<CalendarFeed>(CALENDAR_FEED_PATH),

@@ -68,6 +68,7 @@ mockApi({
   'GET /settings': { body: DEFAULT_USER_SETTINGS },
   'GET /notification-channels': { body: [] },
   'GET /settings/calendar-feed': { body: { enabled: false, createdAt: null } },
+  'GET /public/auth-config': { body: { oidc: null } },
 });
 await renderApp('/settings');
 await screen.findAllByRole('button', { name: /./ });

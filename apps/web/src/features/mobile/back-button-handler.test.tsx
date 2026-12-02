@@ -127,6 +127,7 @@ describe('BackButtonHandler', () => {
   it('web: never loads the native back button module', async () => {
     mockApi({
       'GET /me': { status: 401, body: { type: 'about:blank', title: 'Unauthorized', status: 401 } },
+      'GET /public/auth-config': { body: { oidc: null } },
     });
     await renderApp('/login');
 

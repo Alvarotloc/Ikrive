@@ -81,6 +81,7 @@ describe('server screen', () => {
     mockApi({
       'GET /health': () => new Promise((resolve) => (release = resolve)),
       'GET /me': unauthorized,
+      'GET /public/auth-config': { body: { oidc: null } },
     });
     const { user } = await renderApp('/server');
 
@@ -94,7 +95,11 @@ describe('server screen', () => {
   });
 
   it('saves the server and shows its login', async () => {
-    const fetchMock = mockApi({ 'GET /health': health, 'GET /me': unauthorized });
+    const fetchMock = mockApi({
+      'GET /health': health,
+      'GET /me': unauthorized,
+      'GET /public/auth-config': { body: { oidc: null } },
+    });
     const { user, router } = await renderApp('/server');
 
     await typeServer(user, 'https://ikrive.example.com/');
@@ -115,7 +120,11 @@ describe('server screen', () => {
       ['api-file', 'https://old.example.com', '/api/vehicles/v1/photo?v=1'],
       new Blob(),
     );
-    const fetchMock = mockApi({ 'GET /health': health, 'GET /me': unauthorized });
+    const fetchMock = mockApi({
+      'GET /health': health,
+      'GET /me': unauthorized,
+      'GET /public/auth-config': { body: { oidc: null } },
+    });
     const { user } = await renderApp('/server', { queryClient });
 
     await typeServer(user, 'https://ikrive.example.com');
@@ -131,7 +140,11 @@ describe('server screen', () => {
   });
 
   it('warns that an http server is not encrypted without blocking the connection', async () => {
-    mockApi({ 'GET /health': health, 'GET /me': unauthorized });
+    mockApi({
+      'GET /health': health,
+      'GET /me': unauthorized,
+      'GET /public/auth-config': { body: { oidc: null } },
+    });
     const { user } = await renderApp('/server');
     const insecure = /Conexión sin cifrar/;
 

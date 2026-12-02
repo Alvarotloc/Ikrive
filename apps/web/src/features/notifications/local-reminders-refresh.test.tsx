@@ -89,6 +89,7 @@ describe('LocalRemindersRefresh', () => {
       'GET /notification-channels': { body: [] },
       'GET /settings/calendar-feed': { body: { enabled: false, createdAt: null } },
       'GET /settings': { body: DEFAULT_USER_SETTINGS },
+      'GET /public/auth-config': { body: { oidc: null } },
     });
 
     const web = await renderApp('/settings');
