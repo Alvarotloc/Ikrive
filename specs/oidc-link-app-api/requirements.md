@@ -1,6 +1,6 @@
 # Requirements — oidc-link-app-api
 
-Segunda parte de `oidc-login-api` (#91), cuyos requirements siguen vigentes salvo su R38, que R9 sustituye para `client=app`. **Requiere `oidc-account-unique` (#108) en `main`.** «Flujo `link`» y «flujo `app`»: los que empiezan en `POST /api/auth/oidc/link` y en `GET /api/auth/oidc/login?client=app`. Contrato y códigos en `design.md`.
+Segunda parte de `oidc-login-api` (#91), cuyos requirements siguen vigentes salvo su R38, que R9 sustituye para `client=app`. Se apoya en `oidc-account-unique` (#108), ya en `main`. «Flujo `link`» y «flujo `app`»: los que empiezan en `POST /api/auth/oidc/link` y en `GET /api/auth/oidc/login?client=app`. Contrato y códigos en `design.md`.
 
 ## Vinculación explícita
 

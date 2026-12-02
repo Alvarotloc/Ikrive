@@ -1,6 +1,6 @@
 # Design — oidc-link-app-api
 
-Amplía el plugin de Better Auth (BA) de `specs/oidc-login-api/` (#91): mismo proveedor, discovery, cookie `oidc_flow`, `complete`, traducción de errores y rate limit. Contrastado con `main` (#91, #101, #102, #104 y #107 integradas) y con BA 1.7.7: un prototipo completo en una copia de la API (sin IdP real) confirma lo que aquí se afirma; lo que no se ha probado lo dice. **Requiere #108 en `main`** (`specs/oidc-account-unique/`: índice único y cola de callbacks).
+Amplía el plugin de Better Auth (BA) de `specs/oidc-login-api/` (#91): mismo proveedor, discovery, cookie `oidc_flow`, `complete`, traducción de errores y rate limit. Contrastado con `main` (#91, #101, #102, #104, #107 y #108 integradas; #108 en 862d005) y con BA 1.7.7: un prototipo completo en una copia de la API (sin IdP real) confirma lo que aquí se afirma; lo que no se ha probado lo dice. Se apoya en #108 (`specs/oidc-account-unique/`: índice único y cola de callbacks, `src/oidc/turn.ts`).
 
 ## Decisiones a validar en Gate 1
 
@@ -16,10 +16,14 @@ Amplía el plugin de Better Auth (BA) de `specs/oidc-login-api/` (#91): mismo pr
 10. (retirada) Pasa a #108.
 11. **Choque con el índice de #108:** `link` y `app` terminan en `provider_error` en su destino. En `link`, BA no captura el error de `createAccount` (500) y lo redirige el puente.
 12. (hecha) La feature se ha partido: #108.
+13. **CPU:** los tests de este spec se ejecutan una vez, como el resto de la suite: `oidc-turn-waits.test.ts` tarda unos 2 s. No se piden pasadas con carga como las de T12 de #108, que llegaron a colgar el equipo. Si se quieren, propuesta: 5 pasadas de `oidc-turn-waits` y `oidc-concurrency` con 4 procesos ocupando la CPU, parados por PID; menos de 1 minuto en total. Se avisa antes de lanzarlas.
+14. **T33 no tiene requirement propio:** comprueba que la cola solo envuelve el callback (cuenta las llamadas a `run`) y se asigna a R28, que depende de esa cola. Ningún test de #108 detecta envolver todas las rutas (medido: la mutación pasa todos los de `oidc-turn-waits`, `oidc-concurrency`, `oidc-turn` y `oidc-flow`).
+15. **Renovar la sesión durante el callback de `link`:** si tiene más de un día, `getSessionFromCtx` la renueva (BD y nueva cookie `session_token` en la redirección a `/settings`). Es el comportamiento de BA en cualquier petición con sesión; no se desactiva.
 
 ### Qué ha cambiado respecto a la versión anterior
 
 - Índice único, migración y cola: a `specs/oidc-account-unique/` (#108). Aquí quedan R28 y R30 para `link` y `app`.
+- **Tras integrar #108:** contrastado con `turn.ts`, `provider.ts`, `plugins/auth.ts`, `app.ts`, `auth.ts` y sus tests. Corregidos los pasos de `getSessionFromCtx` con el turno (de una a cuatro operaciones HMAC, no una), los nombres de los helpers de test y los casos de T32. Nuevos: el caso `hmacLeft` de la sonda (T32) y T33.
 - **Fallo del diseño anterior (R15):** `complete` daba por buena cualquier sesión posterior al inicio. Reproducido: un enlace inicia `client=app` con el challenge del atacante, la víctima entra con contraseña y otro enlace a `complete` emitía un código para esa sesión. En `link` decía `linked` sin vincular. Ahora exige la prueba del callback.
 - **R20:** el callback de `link` no miraba la sesión: vinculaba tras cerrarla o cambiar de usuario.
 - **R21:** BA solo comprueba `Origin` si hay cookies: `exchange` aceptaba cualquier origen y devolvía `Set-Cookie`.
@@ -48,7 +52,21 @@ Amplía el plugin de Better Auth (BA) de `specs/oidc-login-api/` (#91): mismo pr
 
 `verification` sirve tal cual. Sin UI. `disabledPaths` no cambia: siempre `/verify-password`, y con OIDC además `link-social` y el resto. `disabled-paths.test.ts` crea `auth` sin el plugin, así que no ve `link` ni `exchange`: los cubren T10, T12 y T18. No hay conflicto con #103: su límite es de rutas con `config.rateLimit`; aquí GET, HEAD y POST ya comparten el contador del puente. Solo coinciden en `rate-limit.test.ts` (bloques distintos); si #103 desactiva `exposeHeadRoutes`, aquí HEAD pasa a 404 sin contar.
 
-`link` y `app` pasan por la cola de #108 sin cambiarla (comparten callback). Con el turno, `link` añade `linkOAuthAccount` (BD; `updateUserInfoOnLink` desactivado) y `getSessionFromCtx` dentro de `validateUserInfo` (BD y verificación de firma de la cookie en el threadpool): nada externo; T32 lo añade al test de #108. `exchange`, `complete` y el inicio de `link` no toman el turno.
+`link` y `app` pasan por la cola de #108 sin cambiarla. Comparten el callback: `runTurn` (`plugins/auth.ts`) solo envuelve `OIDC_CALLBACK_PATH`, y el turno se toma en `getUserInfo` (`oidc/provider.ts`, `takeTurn`). Con el turno, `link` añade dos pasos, sin nada externo:
+
+- `getSessionFromCtx` dentro de `validateUserInfo`. Llama a `get-session` y verifica `session_token`. Si `dont_remember` llega con forma de firmada, también la verifica; si es válida, termina. Si no, y la sesión tiene más de `updateAge` (1 día), la actualiza en BD (`updateSession`) y pasa por `setSessionCookie`: otra verificación de `dont_remember` si tiene esa forma, y una firma. En total, de una a cuatro operaciones HMAC (medido, abajo).
+- `linkOAuthAccount` (BD; `updateUserInfoOnLink` desactivado). No llama a `setSessionCookie`: `link` no crea sesión.
+
+`app` firma como `web` (de una a tres operaciones, #108). Si el usuario está desactivado, `validateUserInfo` sale antes de leer la sesión: cero. `exchange`, `complete` y el inicio de `link` no toman el turno (T33).
+
+Operaciones HMAC de `get-session`, medidas en Node 24.19 (una pasada en una copia de `main`):
+
+| `dont_remember` | Sesión al día | Hay que renovarla |
+|---|---|---|
+| ausente | 1 | 2 (y escribe en BD) |
+| válida | 2 | 2 (no renueva) |
+| falsificada, con forma de firma | 2 | 4 (y escribe en BD) |
+| sesión borrada de la BD | 1 | — |
 
 ## Vinculación y desactivados
 
@@ -119,7 +137,11 @@ Errores `{ code?, message }` de BA (el 403 de desactivado y el 401 no llevan `co
 
 ## Tests
 
-Reutilizan `createFakeIdp` y `CookieJar` de #91. Caducidades con una fila de `verification` modificada en la BD, sin timers reales. El origen de la app es `https://localhost` (`TRUSTED_ORIGINS`). `CookieJar` gana un `post` (hoy solo tiene `get`). Simultaneidad y choque con el índice, con la barrera y el trigger de `oidc-concurrency.test.ts` (#108).
+Reutilizan `createFakeIdp`, `createOidcApp` y `CookieJar` de `test/oidc-provider.ts`. Caducidades con una fila de `verification` modificada en la BD, sin timers reales; la renovación de la sesión, igual, con su `expiresAt`. El origen de la app es `https://localhost` (`TRUSTED_ORIGINS`). `CookieJar` gana un `post` (hoy solo tiene `get`, `land`, `start` y `login`).
+
+Simultaneidad y choque con el índice: en `oidc-concurrency.test.ts` (#108), `createConcurrentApp` con su barrera `finishTogether` y el trigger `clash`. Hoy su `start` solo inicia `web` (`jar.start`): gana la forma de iniciar `link` (con sesión) y `app`.
+
+Sonda de esperas: en `oidc-turn-waits.test.ts` (#108), donde se reutiliza la sonda. Cada `Case` fija su número de operaciones HMAC (`hmac`), que prueba la rama recorrida. Hoy cada caso hace `jar.login`, así que gana un inicio propio para `link` y `app`. En `detects an external wait` falta un caso positivo de `hmacLeft`: lo añade T32.
 
 ## Fuera de alcance
 

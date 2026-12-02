@@ -1,6 +1,6 @@
 # Tasks — oidc-link-app-api
 
-Requiere #108 en `main`. T19, la última. Tests en `apps/api/test/`. «vinculación» = `oidc-link.test.ts` (nuevo), «app» = `oidc-app.test.ts` (nuevo), «concurrencia» = `oidc-concurrency.test.ts` (#108).
+Sobre #108, ya en `main`. T19, la última. Tests en `apps/api/test/`. «vinculación» = `oidc-link.test.ts` (nuevo), «app» = `oidc-app.test.ts` (nuevo), «concurrencia» = `oidc-concurrency.test.ts` (#108).
 
 ## Código
 
@@ -39,8 +39,13 @@ Requiere #108 en `main`. T19, la última. Tests en `apps/api/test/`. «vinculaci
 - T28 (retirado) — En `oidc-account-unique` (#108), T7. Antes cubría: R23, R24.
 - T29 (retirado) — En `oidc-account-unique` (#108), T9 y T11, y en T31 de este spec. Antes cubría: R28, R29, R31.
 - T30 (retirado) — En `oidc-account-unique` (#108), T8 y T10, y en T31 de este spec. Antes cubría: R30.
-- [ ] T31 — concurrencia: `links once` (mismo usuario: los dos `linked`; otro: `already_linked`; una fila) y ampliar `survives the unique index` con `link` y `app` (su destino con `provider_error`, filas iguales, ningún usuario nuevo, sin cookie de sesión en `app`, la sesión previa intacta en `link`, y el reintento funciona). Cubre: R28, R30.
-- [ ] T32 — `oidc-turn-waits.test.ts` (#108): añadir los casos `link` (correcto, otro usuario, email distinto, sesión cambiada) y `app`. Cubre: R28.
+- [ ] T31 — concurrencia: `start` de `createConcurrentApp` gana el inicio de `link` (con sesión) y `app`. En `simultaneous logins`, `links once` con `finishTogether` (mismo usuario: los dos `linked`; otro: `already_linked`; una fila). En `clash with the unique index`, `survives the unique index: %s` gana `link` y `app`: su destino con `provider_error`, filas iguales, ningún usuario nuevo, sin cookie de sesión en `app`, la sesión previa intacta en `link`, y el reintento funciona. Cubre: R28, R30.
+- [ ] T32 — `oidc-turn-waits.test.ts` (#108): cada `Case` gana un inicio propio para `link` y `app` (hoy todos hacen `jar.login`). Añadir a `waits for nothing outside the process while it has the turn` estos casos, con su número de operaciones HMAC (`hmac`), que debe salir según `design.md` › Archivos:
+  - `link` correcto (1), con `dont_remember` válida (2) y falsificada (2), con la sesión por renovar (2) y por renovar con la falsificada (4);
+  - `link` con email distinto (1), email no verificado (1), identidad de otro usuario (1), sesión de otro usuario (1), sesión borrada (1), usuario desactivado (0) y choque con el índice (1);
+  - `app` (1) y `app` con `dont_remember` válida (3).
+  En `detects an external wait`, el caso positivo de `hmacLeft`: `an HMAC still under way` (una firma lanzada sin `await` antes de acabar `run` da `hmacLeft: 1`). Medido en una copia de `main`: avisa con la firma y deja de avisar sin ella. Una sola ejecución (design › Decisiones, 13). Cubre: R28.
+- [ ] T33 — `oidc-turn-waits.test.ts`: `takes the turn only in the callback`. La sonda cuenta las llamadas a `run`; un login `web`, una vinculación y un flujo `app` con su canje dan una por callback. Mutación documentada en el informe: `runTurn` en todas las rutas de `plugins/auth.ts` → falla solo este test. Medido en una copia de `main` con un login `web`: 3 en vez de 1. Cubre: R28.
 
 ## Cierre
 
