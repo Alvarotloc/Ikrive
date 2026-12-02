@@ -39,6 +39,37 @@ describe('OdometerForm', () => {
     expect(JSON.parse(String(request?.init?.body))).toMatchObject({ value: 40_000 });
   });
 
+  it('rejects a decimal reading on the field without calling the API', async () => {
+    const fetchMock = mockApi({ 'GET /settings': { body: DEFAULT_USER_SETTINGS } });
+    const { user } = renderWithProviders(<OdometerForm vehicle={vehicle} label="Kilometraje" />);
+
+    const input = screen.getByLabelText('Kilometraje');
+    await user.type(input, '1.5');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Introduce un número válido.');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+  });
+
+  it('accepts a reading typed with thousands separators', async () => {
+    const fetchMock = mockApi({
+      'GET /settings': { body: DEFAULT_USER_SETTINGS },
+      'POST /vehicles/v1/odometer': { status: 201, body: { id: 'o1', value: 132_480, date: '2026-02-01' } },
+    });
+    const { user } = renderWithProviders(<OdometerForm vehicle={vehicle} label="Kilometraje" />);
+
+    await user.type(screen.getByLabelText('Kilometraje'), '132.480');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => {
+      const request = fetchMock.mock.calls.find(
+        ([input, init]) => String(input) === '/api/vehicles/v1/odometer' && init?.method === 'POST',
+      );
+      expect(JSON.parse(String(request?.[1]?.body))).toMatchObject({ value: 132_480 });
+    });
+  });
+
   it('shows the empty-field error in the active language, also after switching it', async () => {
     const fetchMock = mockApi({ 'GET /settings': { body: DEFAULT_USER_SETTINGS } });
     const { user } = renderWithProviders(<OdometerForm vehicle={vehicle} />);
