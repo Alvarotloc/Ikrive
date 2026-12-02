@@ -9,13 +9,17 @@ import * as schema from '../src/db/schema';
 import type { LogStream } from '../src/lib/logging';
 import { listenRaw, signUp, TEST_BASE_URL } from './helpers';
 import {
+  appErrorUrl,
   authRows,
   CookieJar,
   createOidcApp,
   errorUrl,
   type FakeIdp,
   ISSUER,
+  LINKED_URL,
+  linkErrorUrl,
   OIDC_ENV,
+  pkce,
   SUCCESS_URL,
   type TestApp,
   type TestDb,
@@ -33,6 +37,11 @@ const identity = (sub: string, email = `${sub}@example.com`): Identity => ({
 });
 
 type Hold = (endpoint: 'token' | 'userinfo') => Promise<void> | void;
+
+interface StartOptions {
+  client?: 'web' | 'link' | 'app';
+  jar?: CookieJar;
+}
 
 /**
  * An app whose provider answers a different identity to each login, found by its nonce and its access token
@@ -66,10 +75,21 @@ async function createConcurrentApp(logStream?: LogStream) {
   }
   const testApp = await createOidcApp({}, { prepare, logStream });
 
-  /** Starts the login of `who` and returns its callback. */
-  async function start(who: Identity, app = testApp.app) {
-    const jar = new CookieJar();
-    const location = await jar.start(app);
+  /**
+   * Starts the login of `who` and returns its callback. `link` starts the explicit link of the session of
+   * `jar`, and `app` the login of the app.
+   */
+  async function start(
+    who: Identity,
+    app = testApp.app,
+    { client = 'web', jar = new CookieJar() }: StartOptions = {},
+  ) {
+    const location =
+      client === 'link'
+        ? await jar.startLink(app)
+        : client === 'app'
+          ? await jar.startApp(app, pkce().challenge)
+          : await jar.start(app);
     byNonce.set(new URL(location).searchParams.get('nonce'), who);
     const url = testApp.idp.authorize(location);
     return { jar, url, finish: () => jar.land(app, url) };
@@ -169,6 +189,45 @@ describe('simultaneous logins', () => {
     for (const { jar } of logins) expect(await meStatus(app, jar)).toBe(200);
   });
 
+  it.each([
+    ['the same user', false],
+    ['another user', true],
+  ])('links once: %s', async (_name, otherUser) => {
+    const { app, db, start, finishTogether } = await createConcurrentApp();
+    await signUp(app, 'grace@example.com');
+    if (otherUser) await signUp(app, 'other@example.com');
+    const signedIn = async (email: string) => {
+      const jar = new CookieJar();
+      await jar.signIn(app, email);
+      return jar;
+    };
+    const second = otherUser ? 'other@example.com' : 'grace@example.com';
+    const before = authRows(db);
+    const logins = [
+      await start(identity('subject-1', 'grace@example.com'), app, {
+        client: 'link',
+        jar: await signedIn('grace@example.com'),
+      }),
+      await start(identity('subject-1', second), app, { client: 'link', jar: await signedIn(second) }),
+    ];
+    const pages = await finishTogether(logins);
+
+    if (otherUser) expect([...pages].sort()).toEqual([LINKED_URL, linkErrorUrl('already_linked')].sort());
+    else expect(pages).toEqual([LINKED_URL, LINKED_URL]);
+    const linked = oidcAccounts(db);
+    expect(linked).toHaveLength(1);
+    const winner = pages.indexOf(LINKED_URL) === 0 ? 'grace@example.com' : second;
+    expect(linked).toMatchObject([
+      {
+        accountId: `${ISSUER}|subject-1`,
+        userId: authRows(db).users.find(({ email }) => email === winner)?.id,
+      },
+    ]);
+    expect(authRows(db).users).toEqual(before.users);
+    expect(authRows(db).sessions).toHaveLength(before.sessions.length + 2);
+    for (const { jar } of logins) expect(await meStatus(app, jar)).toBe(200);
+  });
+
   it.each([false, true])('makes a single admin (first sign-up fails: %s)', async (firstFails) => {
     const { app, db, start, finishTogether } = await createConcurrentApp();
     if (firstFails) {
@@ -205,25 +264,41 @@ describe('clash with the unique index', () => {
         VALUES ('clash', NEW.provider_id, NEW.account_id, '${owner}', 1, 1); END`),
     );
 
-  it.each(['sign-up', 'link by email'])('survives the unique index: %s', async (kind) => {
-    const { app, db, idp } = await createOidcApp();
-    await addLocalUser(app, db, 'owner@example.com');
-    if (kind === 'link by email') await addLocalUser(app, db, 'grace@example.com');
-    const owner = authRows(db).users.find(({ email }) => email === 'owner@example.com');
-    const before = { ...authRows(db), settings: settingsRows(db) };
-    clash(db, owner?.id ?? '');
-    const jar = new CookieJar();
-    expect(await jar.login(app, idp)).toBe(errorUrl('provider_error'));
-    expect({ ...authRows(db), settings: settingsRows(db) }).toEqual(before);
-    expect(jar.name('session_token')).toBeUndefined();
+  it.each(['sign-up', 'link by email', 'link', 'app'] as const)(
+    'survives the unique index: %s',
+    async (kind) => {
+      const { app, db, idp } = await createOidcApp();
+      await addLocalUser(app, db, 'owner@example.com');
+      if (kind === 'link by email' || kind === 'link') await addLocalUser(app, db, 'grace@example.com');
+      const jar = new CookieJar();
+      if (kind === 'link') await jar.signIn(app, 'grace@example.com');
+      const owner = authRows(db).users.find(({ email }) => email === 'owner@example.com');
+      const before = { ...authRows(db), settings: settingsRows(db) };
+      clash(db, owner?.id ?? '');
+      /** The whole flow of `kind` in `browser`. */
+      const login = (browser: CookieJar) =>
+        kind === 'link'
+          ? browser.link(app, idp)
+          : kind === 'app'
+            ? browser.loginApp(app, idp, pkce().challenge)
+            : browser.login(app, idp);
+      const failed = { link: linkErrorUrl, app: appErrorUrl }[kind as 'link' | 'app'] ?? errorUrl;
+      expect(await login(jar)).toBe(failed('provider_error'));
+      expect({ ...authRows(db), settings: settingsRows(db) }).toEqual(before);
+      if (kind === 'link') expect(await meStatus(app, jar)).toBe(200);
+      else expect(jar.name('session_token')).toBeUndefined();
 
-    db.run(sql.raw('DROP TRIGGER clash'));
-    const retry = new CookieJar();
-    expect(await retry.login(app, idp)).toBe(SUCCESS_URL);
-    expect(await meStatus(app, retry)).toBe(200);
-    expect(authRows(db).users).toHaveLength(2);
-    expect(oidcAccounts(db)).toHaveLength(1);
-  });
+      db.run(sql.raw('DROP TRIGGER clash'));
+      const retry = kind === 'link' ? jar : new CookieJar();
+      const page = await login(retry);
+      if (kind === 'link') expect(page).toBe(LINKED_URL);
+      else if (kind === 'app') expect(page).toMatch(/\/app-login#code=[\w-]{43}$/);
+      else expect(page).toBe(SUCCESS_URL);
+      if (kind !== 'app') expect(await meStatus(app, retry)).toBe(200);
+      expect(authRows(db).users).toHaveLength(2);
+      expect(oidcAccounts(db)).toHaveLength(1);
+    },
+  );
 
   it('keeps the answer and gives the turn back when the user cannot be deleted', async () => {
     const lines: string[] = [];

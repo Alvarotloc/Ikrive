@@ -165,34 +165,71 @@ describe('rate limit', () => {
 
 describe('OIDC rate limit', () => {
   const OIDC_MAX = 20;
-  const ENDPOINTS = ['/api/auth/oidc/login', '/api/auth/oidc/complete', '/api/auth/callback/oidc'];
+  /** Each endpoint with the method it is used with and what it answers here, without a flow or a session. */
+  const ENDPOINTS: [url: string, method: 'GET' | 'POST', status: number][] = [
+    ['/api/auth/oidc/login', 'GET', 302],
+    ['/api/auth/oidc/complete', 'GET', 302],
+    ['/api/auth/callback/oidc', 'GET', 302],
+    ['/api/auth/oidc/link', 'POST', 401],
+    ['/api/auth/oidc/exchange', 'POST', 400],
+  ];
   const PRODUCTION = { NODE_ENV: 'production', AUTH_SECRET: 'x'.repeat(32), LOG_LEVEL: 'silent' };
+  /** A code that does not exist: the exchange answers 400 without using anything up. */
+  const EXCHANGE_BODY = JSON.stringify({ code: 'x'.repeat(43), codeVerifier: 'y'.repeat(43) });
+  const bodyOf = (url: string) => (url.endsWith('/exchange') ? EXCHANGE_BODY : undefined);
 
+  const send = (
+    app: TestApp,
+    [url, method]: readonly [string, string, ...unknown[]],
+    remoteAddress: string,
+    headers: Record<string, string> = {},
+  ) => {
+    const payload = bodyOf(url);
+    return app.inject({
+      method: method as 'GET' | 'POST',
+      url,
+      remoteAddress,
+      headers: { ...(payload ? { 'content-type': 'application/json' } : {}), ...headers },
+      ...(payload ? { payload } : {}),
+    });
+  };
   const get = (app: TestApp, url: string, remoteAddress: string, headers: Record<string, string> = {}) =>
-    app.inject({ method: 'GET', url, remoteAddress, headers });
+    send(app, [url, 'GET'], remoteAddress, headers);
+  /** Over a real socket, with its method and its body. */
+  const sendRaw = (raw: Awaited<ReturnType<typeof listenRaw>>, path: string, method: string) => {
+    const body = bodyOf(path.replaceAll('\\', '/'));
+    return raw.send(path, {
+      method,
+      ...(body ? { body, headers: { 'content-type': 'application/json' } } : {}),
+    });
+  };
 
-  it.each(ENDPOINTS)('limits the OIDC endpoints per IP without a proxy header: %s', async (url) => {
-    const { app } = await createOidcApp();
-    for (let i = 0; i < OIDC_MAX; i++) {
-      expect((await get(app, url, '203.0.113.1')).statusCode, `#${i}`).toBe(302);
-    }
+  it.each(ENDPOINTS)(
+    'limits the OIDC endpoints per IP without a proxy header: %s',
+    async (url, method, status) => {
+      const { app } = await createOidcApp();
+      const endpoint = [url, method] as const;
+      for (let i = 0; i < OIDC_MAX; i++) {
+        expect((await send(app, endpoint, '203.0.113.1')).statusCode, `#${i}`).toBe(status);
+      }
 
-    const limited = await get(app, url, '203.0.113.1', { origin: 'https://localhost' });
-    expect(limited.statusCode).toBe(429);
-    expect(limited.headers['content-type']).toContain('application/problem+json');
-    expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0);
-    expect(limited.headers.location).toBeUndefined();
-    expect(limited.headers['set-cookie']).toBeUndefined();
-    expect(limited.headers['access-control-allow-origin']).toBe('https://localhost');
-    expect(limited.json()).toEqual({ type: 'about:blank', title: expect.any(String), status: 429 });
+      const limited = await send(app, endpoint, '203.0.113.1', { origin: 'https://localhost' });
+      expect(limited.statusCode).toBe(429);
+      expect(limited.headers['content-type']).toContain('application/problem+json');
+      expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0);
+      expect(limited.headers.location).toBeUndefined();
+      expect(limited.headers['set-cookie']).toBeUndefined();
+      expect(limited.headers['access-control-allow-origin']).toBe('https://localhost');
+      expect(limited.json()).toEqual({ type: 'about:blank', title: expect.any(String), status: 429 });
 
-    // Only that IP and that endpoint.
-    expect((await get(app, url, '203.0.113.2')).statusCode).toBe(302);
-    for (const other of ENDPOINTS.filter((endpoint) => endpoint !== url)) {
-      expect((await get(app, other, '203.0.113.1')).statusCode, other).toBe(302);
-    }
-    expect((await get(app, '/api/auth/get-session', '203.0.113.1')).statusCode).toBe(200);
-  });
+      // Only that IP and that endpoint.
+      expect((await send(app, endpoint, '203.0.113.2')).statusCode).toBe(status);
+      for (const other of ENDPOINTS.filter(([endpointUrl]) => endpointUrl !== url)) {
+        expect((await send(app, other, '203.0.113.1')).statusCode, other[0]).toBe(other[2]);
+      }
+      expect((await get(app, '/api/auth/get-session', '203.0.113.1')).statusCode).toBe(200);
+    },
+  );
 
   it('counts the forwarded IP behind a proxy', async () => {
     const { app } = await createOidcApp();
@@ -203,39 +240,45 @@ describe('OIDC rate limit', () => {
     expect((await from('203.0.113.2')).statusCode).toBe(302);
   });
 
-  it('does not bypass the limit with dot segments', async () => {
-    const { app } = await createOidcApp();
-    const raw = await listenRaw(app);
-    const send = async (path: string) => (await raw.send(path)).status;
-    const variants = [
-      '/api/auth/oidc/login',
-      '/api/auth/x/../oidc/login',
-      '/api/auth/x/%2e%2e/oidc/login',
-      '/api/auth/./oidc/login',
-      '/api/auth/x\\..\\oidc\\login',
-    ];
-    for (let i = 0; i < OIDC_MAX; i++) {
-      expect(await send(variants[i % variants.length] ?? ''), `#${i}`).toBe(302);
-    }
-    for (const path of variants) expect(await send(path), path).toBe(429);
+  it.each(ENDPOINTS.filter(([url]) => !url.includes('/callback/') && !url.endsWith('/complete')))(
+    'does not bypass the limit with dot segments: %s',
+    async (url, method, status) => {
+      const { app } = await createOidcApp();
+      const raw = await listenRaw(app);
+      const at = async (path: string) => (await sendRaw(raw, path, method)).status;
+      const name = url.slice('/api/auth/oidc/'.length);
+      const variants = [
+        url,
+        `/api/auth/x/../oidc/${name}`,
+        `/api/auth/x/%2e%2e/oidc/${name}`,
+        `/api/auth/./oidc/${name}`,
+        `/api/auth/x\\..\\oidc\\${name}`,
+      ];
+      for (let i = 0; i < OIDC_MAX; i++) {
+        expect(await at(variants[i % variants.length] ?? ''), `#${i}`).toBe(status);
+      }
+      for (const path of variants) expect(await at(path), path).toBe(429);
 
-    // Any other spelling does not reach an OIDC endpoint: nothing to bypass.
-    for (const path of [
-      '/api/auth/oidc/login/',
-      '/api/auth/oidc//login',
-      '/api/auth//oidc/login',
-      '/api/auth/OIDC/login',
-      '/api/auth/oidc/%6cogin',
-      '/api/auth/oidc%2flogin',
-      '/api/auth/x/..%2foidc/login',
-      '/api/auth/callback/oidc/',
-    ]) {
-      expect(await send(path), path).toBe(404);
-    }
-    // An encoded id is another provider for Better Auth.
-    expect(await send('/api/auth/callback/%6fidc?code=x')).toBe(302);
-    await app.close();
-  });
+      // Any other spelling does not reach an OIDC endpoint: nothing to bypass.
+      for (const path of [
+        `${url}/`,
+        `/api/auth/oidc//${name}`,
+        `/api/auth//oidc/${name}`,
+        `/api/auth/OIDC/${name}`,
+        `/api/auth/oidc/%${name.charCodeAt(0).toString(16)}${name.slice(1)}`,
+        `/api/auth/oidc%2f${name}`,
+        `/api/auth/x/..%2foidc/${name}`,
+      ]) {
+        expect(await at(path), path).toBe(404);
+      }
+      if (method === 'GET') {
+        expect(await at('/api/auth/callback/oidc/')).toBe(404);
+        // An encoded id is another provider for Better Auth.
+        expect(await at('/api/auth/callback/%6fidc?code=x')).toBe(302);
+      }
+      await app.close();
+    },
+  );
 
   /** Spellings that reach the endpoint although the URL, as written, does not start with `/api/`. */
   const SPELLINGS: [string, (path: string) => string][] = [
@@ -251,27 +294,67 @@ describe('OIDC rate limit', () => {
     ['the absolute form with an encoded prefix', (path) => `http://localhost/%61pi/auth/../..${path}`],
   ];
   it.each(
-    ENDPOINTS.flatMap((endpoint) => SPELLINGS.map(([name, spell]) => [endpoint, name, spell] as const)),
-  )('does not bypass the limit of %s with %s', async (endpoint, _name, spell) => {
+    ENDPOINTS.flatMap(([endpoint, method, status]) =>
+      SPELLINGS.map(([name, spell]) => [endpoint, name, spell, method, status] as const),
+    ),
+  )('does not bypass the limit of %s with %s', async (endpoint, _name, spell, method, status) => {
     const { app } = await createOidcApp();
-    const { send } = await listenRaw(app);
+    const raw = await listenRaw(app);
+    // The body goes by the endpoint, whatever the spelling.
+    const at = (path: string) =>
+      raw.send(path, {
+        method,
+        ...(bodyOf(endpoint) ? { body: EXCHANGE_BODY, headers: { 'content-type': 'application/json' } } : {}),
+      });
     for (let i = 0; i < OIDC_MAX; i++) {
-      expect((await send(spell(endpoint))).status, `#${i}`).toBe(302);
+      expect((await at(spell(endpoint))).status, `#${i}`).toBe(status);
     }
-    const limited = await send(spell(endpoint));
+    const limited = await at(spell(endpoint));
     expect(limited.status).toBe(429);
     expect(limited.headers['content-type']).toContain('application/problem+json');
     expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0);
     // A single bucket for every spelling.
-    expect((await send(endpoint)).status).toBe(429);
+    expect((await at(endpoint)).status).toBe(429);
     await app.close();
   });
 
-  it.each(ENDPOINTS)('does not share a bucket between IPs in production: %s', async (url) => {
+  it.each(ENDPOINTS)('counts every method together: %s', async (url, method) => {
+    const { app } = await createOidcApp();
+    const raw = await listenRaw(app);
+    const methods = ['GET', 'HEAD', 'POST'];
+    for (let i = 0; i < OIDC_MAX; i++) {
+      const current = methods[i % methods.length] ?? method;
+      expect((await sendRaw(raw, url, current)).status, `${current} #${i}`).not.toBe(429);
+    }
+    for (const current of methods) expect((await sendRaw(raw, url, current)).status, current).toBe(429);
+    await app.close();
+  });
+
+  it('adds CORS to a rate-limited exchange', async () => {
+    const { app } = await createOidcApp();
+    const exchange = ['/api/auth/oidc/exchange', 'POST'] as const;
+    const fromApp = { origin: 'https://localhost' };
+    for (let i = 0; i < OIDC_MAX; i++) {
+      const response = await send(app, exchange, '203.0.113.1', fromApp);
+      expect(response.statusCode, `#${i}`).toBe(400);
+      expect(response.headers['access-control-allow-origin']).toBe('https://localhost');
+    }
+    const limited = await send(app, exchange, '203.0.113.1', fromApp);
+    expect(limited.statusCode).toBe(429);
+    expect(limited.headers['access-control-allow-origin']).toBe('https://localhost');
+    expect(limited.headers['content-type']).toContain('application/problem+json');
+    expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0);
+    // Without CORS for any other origin.
+    const other = await send(app, exchange, '203.0.113.1', { origin: 'https://evil.example' });
+    expect(other.statusCode).toBe(429);
+    expect(other.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it.each(ENDPOINTS)('does not share a bucket between IPs in production: %s', async (url, method, status) => {
     const { app } = await createOidcApp(PRODUCTION);
     for (let i = 0; i < 6 * OIDC_MAX; i++) {
-      const response = await get(app, url, `203.0.113.${(i % 6) + 1}`);
-      expect(response.statusCode, `#${i}`).toBe(302);
+      const response = await send(app, [url, method], `203.0.113.${(i % 6) + 1}`);
+      expect(response.statusCode, `#${i}`).toBe(status);
       // The status is not enough: on the callback, a 429 of Better Auth would become a redirect too.
       expect(String(response.headers.location), `#${i}`).not.toContain('provider_error');
     }
