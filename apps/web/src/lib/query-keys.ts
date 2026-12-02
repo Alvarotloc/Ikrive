@@ -5,6 +5,10 @@ export const queryKeys = {
   settings: ['settings'] as const,
   config: ['config'] as const,
   calendarFeed: ['calendar-feed'] as const,
+  /** Public: whether the server offers sign-in with an OIDC provider, and its name. */
+  authConfig: ['auth-config'] as const,
+  /** Whether the signed-in account has its OIDC identity linked. */
+  oidcLinked: ['oidc-linked'] as const,
   /** Every account of the instance (admin only); any admin action refreshes it, locks included. */
   adminUsers: ['admin-users'] as const,
   csvImport: {

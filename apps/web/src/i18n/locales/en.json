@@ -44,7 +44,24 @@
     ],
     "loginSubtitle": "Access your history.",
     "registerSubtitle": "Start building your car's history.",
-    "accountDisabled": "This account is disabled. Contact the administrator of this instance."
+    "accountDisabled": "This account is disabled. Contact the administrator of this instance.",
+    "oidc": {
+      "signIn": "Sign in with {{name}}",
+      "or": "or"
+    },
+    "oidcErrors": {
+      "access_denied": "Sign-in with the provider was cancelled or the provider refused it.",
+      "signup_disabled": "There is no account with that email and sign-up for new accounts is closed on this instance.",
+      "account_disabled": "This account is disabled. Contact the administrator of this instance.",
+      "account_not_linked": "There is already an account with that email. Log in with your password and link the provider account in Settings, on the web.",
+      "email_missing": "The provider did not send a valid email for your account.",
+      "email_not_verified": "The provider does not say your email is verified. Verify it with the provider and try again.",
+      "email_mismatch": "The email of the provider account does not match the one of your Ikrive account.",
+      "already_linked": "That provider account is already linked to another Ikrive user.",
+      "flow_expired": "The sign-in expired or was opened in another browser. Try again.",
+      "provider_unavailable": "The sign-in provider is not available right now. Try again later.",
+      "provider_error": "Sign-in with the provider could not be completed. Try again."
+    }
   },
   "dashboard": {
     "welcome": "Hi, {{name}}",
@@ -98,7 +115,16 @@
     "eyebrow": "Your account",
     "preferences": "Preferences",
     "appearance": "Appearance",
-    "appearanceDescription": "Interface theme on this device."
+    "appearanceDescription": "Interface theme on this device.",
+    "oidc": {
+      "title": "Sign-in with {{name}}",
+      "description": "Link your account to also sign in with {{name}}. The {{name}} email has to be the one of this account and verified. Your password is kept.",
+      "linked": "Linked",
+      "notLinked": "Not linked",
+      "link": "Link with {{name}}",
+      "relink": "Link again",
+      "linkedDone": "Account linked. You can now sign in with the provider."
+    }
   },
   "units": {
     "km": "Kilometers",
@@ -952,5 +978,13 @@
       "label": "Server: {{server}}",
       "change": "Change server"
     }
+  },
+  "appLogin": {
+    "title": "Back to the app",
+    "subtitle": "Finish signing in to the Ikrive app.",
+    "warning": "If you didn't start this sign-in in the app, close this page.",
+    "open": "Open the app",
+    "back": "Back to the app",
+    "nothing": "You can close this page."
   }
 }

@@ -2,6 +2,7 @@ import type {
   AdminUser,
   AdminUserRoleUpdate,
   Attachment,
+  AuthConfig,
   CalendarFeed,
   CalendarFeedSecret,
   ClientConfig,
@@ -169,6 +170,18 @@ export interface DataSource {
     update(id: string, changes: UpdateNotificationChannelInput): Promise<NotificationChannel>;
     remove(id: string): Promise<void>;
     test(id: string): Promise<NotificationChannelTestResult>;
+  };
+  /**
+   * Sign-in with the OIDC provider of the server (`GET /api/public/auth-config`) and linking it to the
+   * signed-in account (web only: the link needs the session cookie).
+   */
+  oidc: {
+    /** The provider's name, or `oidc: null` without OIDC; an older server without the endpoint (404) too. */
+    config(): Promise<AuthConfig>;
+    /** Whether the account has an OIDC identity linked (`GET /api/auth/list-accounts`). */
+    linked(): Promise<boolean>;
+    /** Starts linking (`POST /api/auth/oidc/link`): the URL of the provider to navigate to. */
+    startLink(): Promise<{ url: string }>;
   };
   calendarFeed: {
     get(): Promise<CalendarFeed>;

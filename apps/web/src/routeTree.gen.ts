@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as AppLoginRouteImport } from './routes/app-login'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ServerRouteImport } from './routes/server'
@@ -26,6 +27,11 @@ import { Route as AppVehiclesVehicleIdEditRouteImport } from './routes/_app/vehi
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppLoginRoute = AppLoginRouteImport.update({
+  id: '/app-login',
+  path: '/app-login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -98,6 +104,7 @@ const AppVehiclesVehicleIdEditRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/app-login': typeof AppLoginRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/server': typeof ServerRoute
@@ -112,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/vehicles/$vehicleId/': typeof AppVehiclesVehicleIdIndexRoute
 }
 export interface FileRoutesByTo {
+  '/app-login': typeof AppLoginRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/server': typeof ServerRoute
@@ -129,6 +137,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/app-login': typeof AppLoginRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/server': typeof ServerRoute
@@ -147,6 +156,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/app-login'
     | '/login'
     | '/register'
     | '/server'
@@ -161,6 +171,7 @@ export interface FileRouteTypes {
     | '/vehicles/$vehicleId/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/app-login'
     | '/login'
     | '/register'
     | '/server'
@@ -177,6 +188,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/app-login'
     | '/login'
     | '/register'
     | '/server'
@@ -194,6 +206,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  AppLoginRoute: typeof AppLoginRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
   ServerRoute: typeof ServerRoute
@@ -207,6 +220,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app-login': {
+      id: '/app-login'
+      path: '/app-login'
+      fullPath: '/app-login'
+      preLoaderRoute: typeof AppLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -331,6 +351,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  AppLoginRoute: AppLoginRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
   ServerRoute: ServerRoute,

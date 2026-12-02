@@ -7,13 +7,14 @@ import {
   VOLUME_UNITS,
   WEEKDAYS,
 } from '@ikrive/shared';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Upload } from 'lucide-react';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { z } from 'zod';
 import { FormField } from '@/components/form-field';
 import { InfoPopover } from '@/components/info-popover';
 import { PageHeader } from '@/components/page-header';
@@ -27,9 +28,12 @@ import { DataPortabilitySection } from '@/features/data-portability/data-section
 import { NotificationChannelsSection } from '@/features/notification-channels/channels-section';
 import { notificationChannelsQuery } from '@/features/notification-channels/queries';
 import { DeviceNotificationsSection } from '@/features/notifications/device-notifications-section';
+import { AccountLinkSection } from '@/features/oidc/account-link-section';
+import { toOidcErrorCode } from '@/features/oidc/error-code';
 import { settingsQuery, useUpdateSettings } from '@/features/settings/queries';
 import { isLocalMode } from '@/lib/app-mode';
 import { isNativeApp } from '@/lib/platform';
+import { queryKeys } from '@/lib/query-keys';
 import { applyTheme, getStoredTheme, type Theme } from '@/lib/theme';
 
 /** `00:00` … `23:00`: the same text in every language. */
@@ -37,6 +41,11 @@ const REMINDER_HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 const hourLabel = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
 
 export const Route = createFileRoute('/_app/settings')({
+  // Where linking the OIDC provider comes back: `?oidc=linked` or `?oidc_error=<code>` (any text is a code).
+  validateSearch: z.object({
+    oidc: z.literal('linked').optional().catch(undefined),
+    oidc_error: z.string().optional().catch(undefined),
+  }),
   // Local mode has no notification channels nor iCal feed: nothing to ask for.
   loader: ({ context }) =>
     Promise.all([
@@ -61,6 +70,7 @@ function SettingsPage() {
   const weekdays = t('weekdays', { returnObjects: true }) as string[];
   // Local mode checks the reminders on the device (not hourly on a server): its own help for the hour.
   const local = isLocalMode();
+  useOidcLinkResult();
 
   const onSubmit = form.handleSubmit(async (values) => {
     // The authenticated layout applies the saved locale; the toast already speaks it.
@@ -177,6 +187,7 @@ function SettingsPage() {
           </form>
         </CardContent>
       </Card>
+      {!isNativeApp() && <AccountLinkSection />}
       {!local && (
         <Suspense>
           <NotificationChannelsSection />
@@ -230,4 +241,28 @@ function SettingsPage() {
       </Card>
     </div>
   );
+}
+
+/**
+ * The result of linking the OIDC provider, when the provider sends the user back here: a toast, and the
+ * parameters leave the URL (not again on a reload). Here and not in the card, which is hidden when the
+ * provider is not available right now (`provider_unavailable`).
+ */
+function useOidcLinkResult() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { oidc, oidc_error: oidcError } = Route.useSearch();
+
+  useEffect(() => {
+    if (oidc === undefined && oidcError === undefined) return;
+    // A fixed id: StrictMode runs this twice in development, and one toast is enough.
+    if (oidcError !== undefined) {
+      toast.error(t(`auth.oidcErrors.${toOidcErrorCode(oidcError)}`), { id: 'oidc-link' });
+    } else {
+      toast.success(t('settings.oidc.linkedDone'), { id: 'oidc-link' });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.oidcLinked });
+    }
+    void navigate({ to: '/settings', search: {}, replace: true });
+  }, [oidc, oidcError, t, navigate, queryClient]);
 }
