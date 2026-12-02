@@ -19,6 +19,8 @@ Ikrive tiene una app para **Android**: la misma web empaquetada con [Capacitor](
 
 Al abrir la app, elige **Mi servidor** y escribe la dirección de tu instancia, la misma que abres en el navegador (`BASE_URL`). Sin `http://` ni `https://` se prueba con `https://`. La app pide `GET /api/health` y solo guarda la dirección si responde un Ikrive; después muestra el login de esa instancia. Para cambiar de servidor, usa «Cambiar servidor» en el login (si tienes sesión, cierra sesión antes) o en la pantalla «Sin conexión».
 
+Si tu servidor tiene configurado el inicio de sesión con OIDC (SSO), el login muestra también el botón **Entrar con** tu proveedor: se abre en el navegador del sistema y vuelves a la app con **Abrir la app**. Configuración en [Inicio de sesión con OIDC](self-hosting.md#inicio-de-sesión-con-oidc-sso).
+
 ### CORS: `TRUSTED_ORIGINS`
 
 La app de Android se sirve desde el origen `https://localhost` y llama a tu servidor con CORS. El servidor solo le responde si ese origen está en [`TRUSTED_ORIGINS`](self-hosting.md#variables-de-entorno). El valor por defecto ya lo incluye:
