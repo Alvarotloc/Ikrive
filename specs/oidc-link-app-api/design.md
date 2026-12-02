@@ -100,7 +100,7 @@ Alternativas descartadas: **`one-time-token`** de BA (sin PKCE, en claro por def
 |---|---|---|
 | `GET /api/public/auth-config` | — | 200 `{ oidc: { name } \| null }`; 404 en un servidor anterior → sin OIDC (#91) |
 | `GET /api/auth/oidc/login` | `client=web` (defecto) o `client=app&code_challenge=…` | 302 al IdP o al destino de error; 400; 429 |
-| `POST /api/auth/oidc/link` | cookie; sin cuerpo (y sin `content-type`) o `{}` | 200 `{ url }`; 400 `COOKIE_SESSION_REQUIRED`; 401; 403; 429; 503 `PROVIDER_UNAVAILABLE` |
+| `POST /api/auth/oidc/link` | cookie; sin cuerpo (y sin `content-type`) o `{}`; otras claves se descartan y un `callbackURL` confiable se ignora (el destino no cambia) | 200 `{ url }`; 400 `COOKIE_SESSION_REQUIRED`; 401; 403 (también `INVALID_CALLBACK_URL` con un `callbackURL` no confiable); 415 con un cuerpo que no es JSON; 429; 503 `PROVIDER_UNAVAILABLE` |
 | `POST /api/auth/oidc/exchange` | `{ code, codeVerifier }` | 200 `{ user: { id } }` + `set-auth-token`; 400 `INVALID_CODE` o cuerpo mal formado; 403 desactivado u origen no confiable; 415; 429 |
 | `GET /api/auth/list-accounts` | sesión (cookie o Bearer) | sin cambios; algún `providerId: 'oidc'` → vinculada |
 

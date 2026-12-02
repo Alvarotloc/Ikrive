@@ -124,7 +124,7 @@ Ikrive funciona entero en tu red local. Solo necesitas exponerlo a internet si q
 
 - `/api/public/reports/:token`: el informe de venta compartido (con el token del enlace).
 - `/api/calendar/:file`: el feed iCal de los próximos mantenimientos (con el token privado del usuario).
-- `/api/auth/*`: el registro y el inicio de sesión. Con OIDC configurado incluye `/api/auth/oidc/login`, `/api/auth/callback/oidc` y `/api/auth/oidc/complete`. Ikrive no guarda su query en el log, pero el log de accesos de un proxy inverso sí la registra si no lo configuras.
+- `/api/auth/*`: el registro y el inicio de sesión. Con OIDC configurado incluye `/api/auth/oidc/login` (también el de la app, `?client=app`), `/api/auth/callback/oidc`, `/api/auth/oidc/complete`, `/api/auth/oidc/link` (vincular la cuenta desde Ajustes, con sesión) y `/api/auth/oidc/exchange` (la app canjea el código de un solo uso por su sesión). Cada una admite 20 peticiones por minuto y por IP. Ikrive no guarda su query en el log, pero el log de accesos de un proxy inverso sí la registra si no lo configuras.
 - `/api/public/auth-config`: si hay login con OIDC disponible y el nombre del proveedor, sin ningún secreto.
 - `/api/health`: el estado y la versión de la instancia.
 
