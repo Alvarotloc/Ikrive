@@ -93,6 +93,15 @@ describe('fuel form', () => {
     expect(issues({ quantity: '40', pricePerUnit: '1.234,56' })).toEqual({ pricePerUnit: invalid });
   });
 
+  it('reads thousands separators in the odometer and rejects decimals', () => {
+    expect(
+      fuelFormSchema.parse(input({ odometer: '132.480', quantity: '40', totalPrice: '50' })).odometer,
+    ).toBe(132_480);
+    expect(issues({ odometer: '1,5', quantity: '40', totalPrice: '50' })).toEqual({
+      odometer: 'Introduce un número válido.',
+    });
+  });
+
   it('flags too many decimals with the field maximum', () => {
     expect(issues({ quantity: '40,1255', totalPrice: '50' })).toEqual({
       quantity: 'Como mucho 3 decimales.',

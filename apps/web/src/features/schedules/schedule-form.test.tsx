@@ -116,6 +116,44 @@ describe('ScheduleFormDialog', () => {
     expect(requests(fetchMock, 'POST', '/vehicles/v1/schedules')).toEqual([]);
   });
 
+  it('rejects decimals in the whole-number fields without calling the API', async () => {
+    const { user, fetchMock } = setup({ 'POST /vehicles/v1/schedules': { status: 201, body: schedule } });
+
+    await user.type(screen.getByLabelText(label.title), 'Cambio de aceite');
+    await user.type(screen.getByLabelText(label.intervalMonths), '1.5');
+    await user.type(screen.getByLabelText(label.intervalDistance), '1,5');
+    await user.clear(screen.getByLabelText(label.warnDays));
+    await user.type(screen.getByLabelText(label.warnDays), '12.34');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect((await screen.findAllByRole('alert')).map((alert) => alert.textContent)).toEqual([
+      'Introduce un número válido.',
+      'Introduce un número válido.',
+      'Introduce un número válido.',
+    ]);
+    expect(screen.getByLabelText(label.intervalMonths)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(label.intervalDistance)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(label.warnDays)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(requests(fetchMock, 'POST', '/vehicles/v1/schedules')).toEqual([]);
+  });
+
+  it('accepts thousands separators in the whole-number fields', async () => {
+    const { user, fetchMock } = setup({ 'POST /vehicles/v1/schedules': { status: 201, body: schedule } });
+
+    await user.type(screen.getByLabelText(label.title), 'Cambio de aceite');
+    await user.type(screen.getByLabelText(label.intervalDistance), '12 345');
+    await user.clear(screen.getByLabelText(label.warnDistance));
+    await user.type(screen.getByLabelText(label.warnDistance), '1,234');
+    await user.type(screen.getByLabelText(label.lastDoneOdometer), "1'234'567");
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('Regla añadida')).toBeInTheDocument();
+    expect(requests(fetchMock, 'POST', '/vehicles/v1/schedules')).toEqual([
+      expect.objectContaining({ intervalDistance: 12_345, warnDistance: 1234, lastDoneOdometer: 1_234_567 }),
+    ]);
+  });
+
   it('requires an interval in months or distance', async () => {
     const { user, fetchMock } = setup({ 'POST /vehicles/v1/schedules': { status: 201, body: schedule } });
 

@@ -13,6 +13,36 @@ describe('parseInteger', () => {
   ])('%j -> %s', (input, expected) => {
     expect(parseInteger(input)).toBe(expected);
   });
+
+  it.each([
+    ['1.234', 1234],
+    ['1,234', 1234],
+    ['12 345', 12_345],
+    ["1'234'567", 1_234_567],
+    ['1’234', 1234],
+    ['1.234.567', 1_234_567],
+    ['12\u00a0345', 12_345],
+    [' 15000 ', 15_000],
+    ['007', 7],
+  ])('accepts the thousands separators of %j -> %s', (input, expected) => {
+    expect(parseInteger(input)).toBe(expected);
+  });
+
+  it.each([
+    '1.5',
+    '1,5',
+    '12.34',
+    '1.2345',
+    '0.500',
+    '1234.567',
+    '1.234,567',
+    '1,234.567',
+    '1..234',
+    '1.234.',
+    '.234',
+  ])('rejects %j, which is not a whole number with thousands separators', (input) => {
+    expect(parseInteger(input)).toBeNaN();
+  });
 });
 
 describe('parseDecimal', () => {

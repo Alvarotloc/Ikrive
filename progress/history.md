@@ -1027,3 +1027,13 @@
 - **Avisos pendientes:** una URL de lanzamiento reentregada con otro login pendiente gasta ese verifier y acaba en `flow_expired`; si se pierde la cookie `oidc_flow`, el error sale en la Custom Tab y no en `/app-login` (servidor, #100).
 - **Gate 1:** «aprobado con cambios» (R32: quitar `?oidc_error` en `/login`).
 - **Gate 2:** cambios pedidos (`parseAppLink` sin `new URL()` y test del verifier borrado al salir el canje), segunda revisión APPROVED, «merge» → PR.
+
+## 2026-12-02 — #99 integer-input-decimals
+
+- **Rama:** `feat/integer-input-decimals` (`sdd: false`, sin spec; guiada por los `acceptance`).
+- **Cambios:** `parseInteger` (`apps/web/src/features/vehicles/numbers.ts`) acepta solo dígitos o grupos de miles (primer grupo de 1–3 dígitos, el resto de 3, mismo separador en todo el número); «1.5», «1,5», «12.34» y mezclas dan `NaN` → error del campo sin llamar a la API. Comentario de `parseWholeNumber` en documentos corregido; su comportamiento no cambia. Tests de parser, reglas, odómetro, repostajes y mantenimientos.
+- **Revisión:** APPROVED a la primera (`progress/review_integer-input-decimals.md`).
+- **Tests:** api 853, web 1012, db 3. `pnpm harness --full` en verde.
+- **Sin probar:** la CI y los E2E de Playwright, antes del PR.
+- **Avisos pendientes:** ahora se rechazan (con error de campo) «12  345», espacios mezclados con NBSP, «0.500»/«01.234» y grupos que no son de 3; el formulario de vehículo no tiene test propio de decimales; «1.234» vale 1234 también en inglés.
+- **Gate 2:** «merge» → PR.

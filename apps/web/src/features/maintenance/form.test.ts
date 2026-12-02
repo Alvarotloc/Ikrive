@@ -33,6 +33,14 @@ const record: MaintenanceRecord = {
 };
 
 describe('maintenance form', () => {
+  it('reads thousands separators in the odometer and rejects decimals', () => {
+    expect(maintenanceFormSchema.parse(input({ odometer: '120.000' })).odometer).toBe(120_000);
+    const result = maintenanceFormSchema.safeParse(input({ odometer: '1.5' }));
+    expect(result.error?.issues.map((issue) => [issue.path.join('.'), issue.message])).toEqual([
+      ['odometer', 'Introduce un número válido.'],
+    ]);
+  });
+
   it('turns blank odometer and cost into null', () => {
     const values = maintenanceFormSchema.parse(input({ odometer: '  ', cost: '' }));
 
