@@ -7,13 +7,19 @@ import { z } from 'zod';
 export const authConfigSchema = z.object({ oidc: z.object({ name: z.string() }).nullable() });
 export type AuthConfig = z.infer<typeof authConfigSchema>;
 
-/** Codes of `/login?oidc_error=<code>` after a failed OIDC login. */
+/**
+ * Codes of a failed OIDC flow: `/login?oidc_error=<code>` (web), `/settings?oidc_error=<code>` (link)
+ * and `/app-login#error=<code>` (app).
+ */
 export const OIDC_ERROR_CODES = [
   'access_denied',
   'signup_disabled',
   'account_disabled',
   'account_not_linked',
   'email_missing',
+  'email_not_verified',
+  'email_mismatch',
+  'already_linked',
   'flow_expired',
   'provider_unavailable',
   'provider_error',

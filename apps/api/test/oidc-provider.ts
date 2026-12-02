@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { exportJWK, generateKeyPair, type JWTPayload, SignJWT } from 'jose';
 import * as schema from '../src/db/schema';
 import type { LogStream } from '../src/lib/logging';
@@ -211,6 +211,18 @@ export class CookieJar {
     return [...this.cookies.keys()].find((name) => name.endsWith(`.${suffix}`));
   }
 
+  /** Keeps the cookies that a response sets and forgets the ones it expires. */
+  private store(response: Awaited<ReturnType<TestApp['inject']>>) {
+    for (const line of [response.headers['set-cookie'] ?? []].flat()) {
+      const [pair = '', ...attributes] = line.split(';');
+      const index = pair.indexOf('=');
+      const expired = attributes.some((attribute) => attribute.trim().toLowerCase() === 'max-age=0');
+      if (expired) this.cookies.delete(pair.slice(0, index));
+      else this.cookies.set(pair.slice(0, index), pair.slice(index + 1));
+    }
+    return response;
+  }
+
   async get(app: TestApp, url: string) {
     const { pathname, search } = new URL(url, TEST_BASE_URL);
     const response = await app.inject({
@@ -219,13 +231,27 @@ export class CookieJar {
       headers: { cookie: this.header() },
       remoteAddress: this.remoteAddress,
     });
-    for (const line of [response.headers['set-cookie'] ?? []].flat()) {
-      const [pair = '', ...attributes] = line.split(';');
-      const index = pair.indexOf('=');
-      const expired = attributes.some((attribute) => attribute.trim().toLowerCase() === 'max-age=0');
-      if (expired) this.cookies.delete(pair.slice(0, index));
-      else this.cookies.set(pair.slice(0, index), pair.slice(index + 1));
-    }
+    return this.store(response);
+  }
+
+  /** A `fetch` of the web: same origin, with the cookies. */
+  async post(app: TestApp, url: string, { headers = {}, payload }: PostOptions = {}) {
+    const response = await app.inject({
+      method: 'POST',
+      url,
+      headers: { origin: TEST_BASE_URL, cookie: this.header(), ...headers },
+      ...(payload === undefined ? {} : { payload }),
+      remoteAddress: this.remoteAddress,
+    });
+    return this.store(response);
+  }
+
+  /** Signs in with the password and keeps the session cookies. */
+  async signIn(app: TestApp, email: string, password = 'correct-horse-battery', rememberMe = true) {
+    const response = await this.post(app, '/api/auth/sign-in/email', {
+      payload: { email, password, rememberMe },
+    });
+    if (response.statusCode !== 200) throw new Error(`Sign-in answered ${response.statusCode}`);
     return response;
   }
 
@@ -253,7 +279,56 @@ export class CookieJar {
   async login(app: TestApp, idp: FakeIdp): Promise<string> {
     return this.land(app, idp.authorize(await this.start(app)));
   }
+
+  /** Starts the link from Settings with the session of this browser: returns the authorization URL. */
+  async startLink(app: TestApp): Promise<string> {
+    const response = await this.post(app, '/api/auth/oidc/link');
+    if (response.statusCode !== 200)
+      throw new Error(`Link answered ${response.statusCode}: ${response.body}`);
+    return (response.json() as { url: string }).url;
+  }
+
+  /** The whole link; returns the page where the browser ends. */
+  async link(app: TestApp, idp: FakeIdp): Promise<string> {
+    return this.land(app, idp.authorize(await this.startLink(app)));
+  }
+
+  /** Starts the login of the app with its challenge: returns the authorization URL. */
+  async startApp(app: TestApp, challenge: string): Promise<string> {
+    const response = await this.get(app, `/api/auth/oidc/login?client=app&code_challenge=${challenge}`);
+    if (response.statusCode !== 302) throw new Error(`Login answered ${response.statusCode}`);
+    return String(response.headers.location);
+  }
+
+  /** The whole login of the app in the browser; returns the page where it ends. */
+  async loginApp(app: TestApp, idp: FakeIdp, challenge: string): Promise<string> {
+    return this.land(app, idp.authorize(await this.startApp(app, challenge)));
+  }
 }
+
+interface PostOptions {
+  headers?: Record<string, string>;
+  payload?: string | object;
+}
+
+/** Verifier and challenge (S256) of the app. */
+export function pkce() {
+  const verifier = randomBytes(32).toString('base64url');
+  return { verifier, challenge: createHash('sha256').update(verifier).digest('base64url') };
+}
+
+/** Code of an `/app-login#code=<code>` page. */
+export const codeOf = (page: string) => new URL(page).hash.match(/^#code=(.+)$/)?.[1] ?? '';
+
+/** The app exchanges its code: no cookie, its own origin. */
+export const exchange = (
+  app: TestApp,
+  payload: string | object,
+  headers: Record<string, string> = { origin: APP_ORIGIN },
+) => app.inject({ method: 'POST', url: '/api/auth/oidc/exchange', headers, payload });
+
+/** Origin of the app (`TRUSTED_ORIGINS` of the tests). */
+export const APP_ORIGIN = 'https://localhost';
 
 /** An app with OIDC against a new fake provider, which `prepare` can change before the app starts. */
 export async function createOidcApp(
@@ -275,3 +350,6 @@ export const authRows = (db: TestDb) => ({
 
 export const SUCCESS_URL = `${TEST_BASE_URL}/`;
 export const errorUrl = (code: string) => `${TEST_BASE_URL}/login?oidc_error=${code}`;
+export const LINKED_URL = `${TEST_BASE_URL}/settings?oidc=linked`;
+export const linkErrorUrl = (code: string) => `${TEST_BASE_URL}/settings?oidc_error=${code}`;
+export const appErrorUrl = (code: string) => `${TEST_BASE_URL}/app-login#error=${code}`;

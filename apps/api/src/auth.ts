@@ -1,6 +1,6 @@
 import { APIError, type BetterAuthOptions, betterAuth, createLogger } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { isAPIError } from 'better-auth/api';
+import { getOAuthState, getSessionFromCtx, isAPIError } from 'better-auth/api';
 import { bearer } from 'better-auth/plugins';
 import { count, eq } from 'drizzle-orm';
 import type { Config } from './config';
@@ -67,14 +67,22 @@ export function createAuth(db: Db, config: Config, oidc: OidcDeps | null = null)
 
   /**
    * Runs before an OIDC login writes anything. The hooks below enforce the same rules, but after the
-   * account is linked and with an error that Better Auth does not turn into a redirect.
+   * account is linked and with an error that Better Auth does not turn into a redirect. In the explicit
+   * link (`/oidc/link`), Better Auth checks the email and the owner of the identity after it.
    */
-  const validateUserInfo: ValidateUserInfo = ({ user, source }) => {
+  const validateUserInfo: ValidateUserInfo = async ({ user, source }, ctx) => {
     if (source.method !== 'oauth') return;
-    if (source.action !== 'create-user') {
-      return user.id && isDisabled(user.id) ? { error: 'account_disabled' } : undefined;
+    if (source.action === 'create-user') {
+      return config.DISABLE_SIGNUP && countUsers() > 0 ? { error: 'signup_disabled' } : undefined;
     }
-    if (config.DISABLE_SIGNUP && countUsers() > 0) return { error: 'signup_disabled' };
+    if (user.id && isDisabled(user.id)) return { error: 'account_disabled' };
+    // Only the explicit link has it: the link by email of a login comes here as `link-account` too.
+    const link = (await getOAuthState())?.link;
+    if (!link) return;
+    // The browser must still have the session of the user that started the link.
+    const session = await getSessionFromCtx(ctx);
+    if (session?.user.id !== link.userId) return { error: 'state_session_mismatch' };
+    if (user.emailVerified !== true) return { error: 'email_not_verified' };
   };
 
   return betterAuth({

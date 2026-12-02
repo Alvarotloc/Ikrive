@@ -64,8 +64,18 @@ describe('login without the provider', () => {
     });
     expect(accounts.json()).toMatchObject([{ providerId: 'credential' }]);
 
-    for (const path of ['login', 'complete', 'link', 'exchange']) {
-      const missing = await app.inject({ method: 'GET', url: `/api/auth/oidc/${path}` });
+    for (const [method, path] of [
+      ['GET', 'login'],
+      ['GET', 'complete'],
+      ['POST', 'link'],
+      ['POST', 'exchange'],
+    ] as const) {
+      const missing = await app.inject({
+        method,
+        url: `/api/auth/oidc/${path}`,
+        headers: { origin: TEST_BASE_URL, cookie },
+        ...(method === 'POST' ? { payload: { code: 'x', codeVerifier: 'y'.repeat(43) } } : {}),
+      });
       expect(missing.statusCode, path).toBe(404);
     }
     // The core social endpoints stay as they were: not closed, just without providers.
@@ -154,7 +164,6 @@ describe('start of the flow', () => {
 
   it.each([
     'client=app',
-    `client=app&code_challenge=${'a'.repeat(43)}&code_challenge_method=S256`,
     'client=desktop',
     'client=WEB',
     'client=',

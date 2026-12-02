@@ -1578,7 +1578,7 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
-      "status": "spec_ready"
+      "status": "done"
     },
     {
       "id": 92,
