@@ -1,6 +1,6 @@
 # Design — oidc-link-app-api
 
-Amplía el plugin de Better Auth (BA) de `specs/oidc-login-api/` (#91): mismo proveedor, discovery, cookie `oidc_flow`, `complete`, traducción de errores y rate limit. El prototipo de #91 (fuera del repo, sin IdP real) ya confirmó la vinculación explícita, los tokens no guardados y el canje con `set-auth-token`. **Requiere #91 en `main`.**
+Amplía el plugin de Better Auth (BA) de `specs/oidc-login-api/` (#91): mismo proveedor, discovery, cookie `oidc_flow`, `complete`, traducción de errores y rate limit. Contrastado con `main` (#91, #101, #102, #104 y #107 integradas) y con BA 1.7.7: un prototipo completo en una copia de la API (sin IdP real) confirma lo que aquí se afirma; lo que no se ha probado lo dice. **Requiere #108 en `main`** (`specs/oidc-account-unique/`: índice único y cola de callbacks).
 
 ## Decisiones a validar en Gate 1
 
@@ -11,11 +11,28 @@ Amplía el plugin de Better Auth (BA) de `specs/oidc-login-api/` (#91): mismo pr
 5. **`link` también lleva el límite de 20/min por IP.** #91 desactiva el de BA en `/oidc/*`, así que sin él solo tendría el global de 300/min, y cada llamada escribe en `verification`. Las peticiones sin sesión (401) cuentan.
 6. **Vincular otra vez es válido** (200 y `linked`): tras cambiar de issuer, la cuenta antigua sigue apareciendo en `list-accounts`, por lo que #92 no debe impedir repetirlo.
 7. **`client=app` deja de ser 400:** modifica el test de #91 que lo rechazaba.
+8. (retirada) Pasa a #108.
+9. (retirada) Pasa a #108.
+10. (retirada) Pasa a #108.
+11. **Choque con el índice de #108:** `link` y `app` terminan en `provider_error` en su destino. En `link`, BA no captura el error de `createAccount` (500) y lo redirige el puente.
+12. (hecha) La feature se ha partido: #108.
+
+### Qué ha cambiado respecto a la versión anterior
+
+- Índice único, migración y cola: a `specs/oidc-account-unique/` (#108). Aquí quedan R28 y R30 para `link` y `app`.
+- **Fallo del diseño anterior (R15):** `complete` daba por buena cualquier sesión posterior al inicio. Reproducido: un enlace inicia `client=app` con el challenge del atacante, la víctima entra con contraseña y otro enlace a `complete` emitía un código para esa sesión. En `link` decía `linked` sin vincular. Ahora exige la prueba del callback.
+- **R20:** el callback de `link` no miraba la sesión: vinculaba tras cerrarla o cambiar de usuario.
+- **R21:** BA solo comprueba `Origin` si hay cookies: `exchange` aceptaba cualquier origen y devolvía `Set-Cookie`.
+- **R12:** canjear tras borrar al usuario daba 500 (clave foránea).
+- **R17 y R22:** grafías, métodos, cuerpos mal formados y logs tras #101. `trace` incluido.
+- `accountLinking`, `validateUserInfo`, códigos de BA y nombres de tests, contrastados con el código. T18: el test existente pide `link` y `exchange` con GET, que daría 404 también con OIDC; pasa a POST.
 
 ### Riesgos
 
+- **Cierre de sesión forzado:** un enlace a `login?client=app` con sesión viva en el IdP deja al navegador sin sesión web (efecto de R10). La sesión web anterior no se borra de la BD: queda sin cookie hasta caducar, como en cualquier login.
+- **Challenge ajeno:** quien vea el `code_challenge` de una app (historial, log de un proxy) puede hacer su propio login con él y pasarle ese código: la app entraría en la cuenta del atacante. Nuestro log no lo escribe. Lo mitiga #92 (en su acceptance: solo canjea con un verifier pendiente propio y lo borra tras usarlo, también si falla).
 - **App maliciosa con el mismo esquema:** PKCE impide canjear un código ajeno, pero no que ella inicie su propio flujo con una sesión viva del IdP. Solo lo evitan los App Links (imposibles con dominios de cada usuario); el toque de `/app-login`, con el aviso «si no lo has iniciado tú, cierra», lo mitiga.
-- **`X-Forwarded-For` falsificado:** como en #91 (design › Rate limit). En `exchange` permite esquivar el límite, pero no adivinar: el código tiene 256 bits, es de un uso, dura 2 minutos y necesita su verifier. En `link` hace falta además una sesión.
+- **`X-Forwarded-For` falsificado:** como en #91 (design › Rate limit). En `exchange` permite esquivar el límite, pero no adivinar: el código tiene 256 bits, es de un uso, dura 2 minutos y necesita su verifier. En `link` hace falta además una sesión. Cuentan también GET y HEAD, aunque respondan 404 (una página ajena puede gastar las 20 de su visitante, como en #91).
 - **API de plugins de BA:** `internalAdapter` puede cambiar en una minor; la versión exacta de #91 y los tests de flujo completo lo cubren.
 - El email que se compara es el del inicio del flujo: va en el `state`.
 
@@ -24,17 +41,18 @@ Amplía el plugin de Better Auth (BA) de `specs/oidc-login-api/` (#91): mismo pr
 | Capa | Archivo | Cambio |
 |---|---|---|
 | shared | `packages/shared/src/schemas/auth.ts` | `OIDC_ERROR_CODES` + `email_not_verified`, `email_mismatch`, `already_linked` |
-| api | `src/oidc/plugin.ts` | `link`, rama `app` de `login` y `complete`, `exchange` |
+| api | `src/oidc/plugin.ts` | `link`, rama `app` de `login` y `complete`, `exchange`, dos rutas más en `OIDC_PATHS` |
 | api | `src/oidc/errors.ts` | Códigos y destinos de `link` y `app` |
-| api | `src/auth.ts` | Paso `email_not_verified` de `validateUserInfo` |
-| api | `src/app.ts` | Los dos endpoints en `oidcPaths` (límite del puente, #91) |
+| api | `src/auth.ts` | Pasos de `link` en `validateUserInfo` |
 | docs | `docs/self-hosting.md` | Rutas nuevas en «Exposición a internet» |
 
-Sin migración: `account` y `verification` sirven. Sin UI. Con #91, `disabledPaths` sigue cerrando `link-social` y el resto.
+`verification` sirve tal cual. Sin UI. `disabledPaths` no cambia: siempre `/verify-password`, y con OIDC además `link-social` y el resto. `disabled-paths.test.ts` crea `auth` sin el plugin, así que no ve `link` ni `exchange`: los cubren T10, T12 y T18. No hay conflicto con #103: su límite es de rutas con `config.rateLimit`; aquí GET, HEAD y POST ya comparten el contador del puente. Solo coinciden en `rate-limit.test.ts` (bloques distintos); si #103 desactiva `exposeHeadRoutes`, aquí HEAD pasa a 404 sin contar.
+
+`link` y `app` pasan por la cola de #108 sin cambiarla (comparten callback). Con el turno, `link` añade `linkOAuthAccount` (BD; `updateUserInfoOnLink` desactivado) y `getSessionFromCtx` dentro de `validateUserInfo` (BD y verificación de firma de la cookie en el threadpool): nada externo; T32 lo añade al test de #108. `exchange`, `complete` y el inicio de `link` no toman el turno.
 
 ## Vinculación y desactivados
 
-`link` es propio en lugar de `link-social`: este acepta scopes, `callbackURL` e `idToken` del cliente. `user.validateUserInfo` (#91), antes de escribir la cuenta: `account_disabled` y, nuevo, `link-account` con `emailVerified !== true` → `email_not_verified`. El resto lo comprueba BA: email distinto (`email_does_not_match`; `allowDifferentEmails` sin tocar) e identidad ajena (`account_already_linked_to_different_user`). `accountLinking` se queda por defecto.
+`link` es propio en lugar de `link-social`: este acepta scopes, `callbackURL` e `idToken` del cliente. `user.validateUserInfo` (#91) pasa a async y recibe el `ctx`. Antes de escribir la cuenta: `account_disabled`; y, nuevo, si `getOAuthState()` trae `link` (la vinculación por email también llega como `link-account`): sesión ausente o de otro usuario → `state_session_mismatch` (que `toOidcErrorCode` da como `flow_expired`), y `emailVerified !== true` → `email_not_verified`. El resto lo comprueba BA, en este orden: email distinto (`email_does_not_match`; `allowDifferentEmails` sin tocar) e identidad ajena (`account_already_linked_to_different_user`). `accountLinking` se queda por defecto.
 
 Alternativas descartadas:
 - **`requireLocalEmailVerified: false`** (vincular por email sin sesión): quien registre antes el email de la víctima conserva la contraseña y accede a sus datos; además está deprecado.
@@ -45,15 +63,16 @@ Alternativas descartadas:
 ```ts
 type OidcFlow =
   | { client: 'web'; startedAt: number }                     // #91
-  | { client: 'link'; startedAt: number }
-  | { client: 'app'; startedAt: number; challenge: string };
+  | { client: 'link'; startedAt: number; proof: string }
+  | { client: 'app'; startedAt: number; proof: string; challenge: string };
 ```
 
-- **link:** rechaza `Authorization` (400); exige sesión; espera el discovery; genera el `state` como `login`, con `link: { userId, email }`, y la cookie `oidc_flow` con `client: 'link'`.
+- **Prueba del callback (R15):** en `link` y `app`, el `callbackURL` del `state` es `complete?done=<32 bytes aleatorios>` y la cookie guarda su SHA-256 (`proof`). `done` está en la BD y solo sale en la redirección de un callback correcto; `errorCallbackURL` no lo lleva. `web` no cambia (abrir `/` con una sesión propia no da nada).
+- **link:** rechaza `Authorization` (400); exige sesión; espera el discovery; genera el `state` como `login`, con `link: { userId, email }`, y la cookie `oidc_flow` con `client: 'link'`. Origen: lo comprueba BA (petición con cookie y `Origin` ausente, `null` o no confiable → 403, antes que la sesión).
 - **login:** `client=app` exige `code_challenge` `^[A-Za-z0-9_-]{43}$` y lo guarda en la cookie. El método es siempre S256.
-- **complete:** la sesión se exige en los tres flujos; `session.createdAt >= startedAt`, en `web` y `app` (en `link` la sesión es previa). `app`: código de 32 bytes base64url; fila en `verification` (`oidc-app:<sha256>`, valor `{ userId, challenge }`, 2 min), borra sesión y cookie, y redirige. La cookie ata el resultado al navegador que empezó: nadie puede pedir un código para una sesión ajena con un enlace a `complete`.
-- **exchange:** `consumeVerificationValue` (atómico, un uso), compara SHA-256 del verifier (43–128 caracteres) con `timingSafeEqual`, `createSession` (aplica el hook de desactivados, 403) y `setSessionCookie`, que hace emitir `set-auth-token` a `bearer`. Cuerpo mal formado → 400 de BA.
-- **Rate limit:** mecanismo de #91 (`createRateLimit` por endpoint en el puente, con `request.ip`), un contador para cada uno. Descartados, por lo mismo que allí, el `rateLimit` del plugin de BA (cubo compartido sin proxy) y las rutas propias de Fastify. Contar solo los canjes fallidos no hace falta: un uso normal es uno por login.
+- **complete:** la sesión se exige en los tres flujos; `session.createdAt >= startedAt`, en `web` y `app` (en `link` la sesión es previa). `app`: código de 32 bytes base64url; fila en `verification` (`oidc-app:<sha256>`, valor `{ userId, challenge }`, 2 min), borra sesión y cookie, y redirige. La cookie ata el resultado al navegador que empezó y `done`, al callback de ese flujo: nadie puede pedir un código para una sesión creada por otra vía con un enlace a `complete`.
+- **exchange:** rechaza un `Origin` no confiable (`isTrustedOrigin`; ausente se admite: un navegador siempre lo manda en un POST); `consumeVerificationValue` (atómico, un uso), compara SHA-256 del verifier (43–128 caracteres) con `timingSafeEqual`, comprueba que el usuario existe, `createSession` (aplica el hook de desactivados, 403) y `setSessionCookie`, que hace emitir `set-auth-token` a `bearer`. Cuerpo mal formado → 400 (`VALIDATION_ERROR` de BA o `problem+json` de Fastify) sin gastar el código; otro `content-type`, 415.
+- **Rate limit:** mecanismo de #91 (`createRateLimit` por endpoint en el puente, con `request.ip`), un contador para cada uno, elegido por el `pathname` que recibe BA: la ruta codificada, con `..`, con `\` o en forma absoluta cuenta igual, y las demás grafías (barra final o doble, mayúsculas, letra codificada tras `/api/auth/`) dan 404 (comprobado por socket). Descartados, por lo mismo que allí, el `rateLimit` del plugin de BA (cubo compartido sin proxy) y las rutas propias de Fastify. Contar solo los canjes fallidos no hace falta: un uso normal es uno por login.
 
 Alternativas descartadas: **`one-time-token`** de BA (sin PKCE, en claro por defecto, comparte la sesión del navegador); **iniciar en el WebView** (`credentials: 'omit'` pierde la cookie `state` y muchos IdP lo bloquean); **token en la URL de retorno** (queda en historial y lo captura otra app); **302 directo al esquema** (Chrome puede bloquearlo sin gesto y elimina la confirmación); **saltar la cookie `state`** (login CSRF).
 
@@ -63,11 +82,11 @@ Alternativas descartadas: **`one-time-token`** de BA (sin PKCE, en claro por def
 |---|---|---|
 | `GET /api/public/auth-config` | — | 200 `{ oidc: { name } \| null }`; 404 en un servidor anterior → sin OIDC (#91) |
 | `GET /api/auth/oidc/login` | `client=web` (defecto) o `client=app&code_challenge=…` | 302 al IdP o al destino de error; 400; 429 |
-| `POST /api/auth/oidc/link` | cookie; sin cuerpo o `{}` | 200 `{ url }`; 400 `COOKIE_SESSION_REQUIRED`; 401; 403; 429; 503 `PROVIDER_UNAVAILABLE` |
-| `POST /api/auth/oidc/exchange` | `{ code, codeVerifier }` | 200 `{ user: { id } }` + `set-auth-token`; 400 `INVALID_CODE`; 403 desactivado; 429 |
+| `POST /api/auth/oidc/link` | cookie; sin cuerpo (y sin `content-type`) o `{}` | 200 `{ url }`; 400 `COOKIE_SESSION_REQUIRED`; 401; 403; 429; 503 `PROVIDER_UNAVAILABLE` |
+| `POST /api/auth/oidc/exchange` | `{ code, codeVerifier }` | 200 `{ user: { id } }` + `set-auth-token`; 400 `INVALID_CODE` o cuerpo mal formado; 403 desactivado u origen no confiable; 415; 429 |
 | `GET /api/auth/list-accounts` | sesión (cookie o Bearer) | sin cambios; algún `providerId: 'oidc'` → vinculada |
 
-Errores `{ code, message }` de BA, salvo el 429: `application/problem+json` `{ type, title, status }` con `retry-after`; `$fetch` lo entrega con `status: 429`.
+Errores `{ code?, message }` de BA (el 403 de desactivado y el 401 no llevan `code`), salvo el 400 de JSON no válido y el 429: `application/problem+json` `{ type, title, status }` con `retry-after`; `$fetch` lo entrega con `status: 429`.
 
 | Flujo | Éxito | Error |
 |---|---|---|
@@ -88,7 +107,7 @@ Errores `{ code, message }` de BA, salvo el 429: `application/problem+json` `{ t
 | `email_not_verified` | link | El proveedor no declara verificado el email |
 | `email_mismatch` (`email_does_not_match`) | link | El email del proveedor no es el de la cuenta |
 | `already_linked` (`account_already_linked_to_different_user`) | link | Esa identidad es de otro usuario |
-| `flow_expired` | todos | Caducó o es de otro navegador: repetir |
+| `flow_expired` | todos | Caducó, es de otro navegador o ha cambiado la sesión: repetir |
 | `provider_unavailable` | web, app (en `link`, el 503) | Proveedor no disponible |
 | `provider_error` | todos | Cualquier otro fallo |
 
@@ -100,7 +119,7 @@ Errores `{ code, message }` de BA, salvo el 429: `application/problem+json` `{ t
 
 ## Tests
 
-Reutilizan `createFakeIdp` y `CookieJar` de #91. Caducidades con una fila de `verification` modificada en la BD, sin timers reales. El origen de la app es `https://localhost` (`TRUSTED_ORIGINS`).
+Reutilizan `createFakeIdp` y `CookieJar` de #91. Caducidades con una fila de `verification` modificada en la BD, sin timers reales. El origen de la app es `https://localhost` (`TRUSTED_ORIGINS`). `CookieJar` gana un `post` (hoy solo tiene `get`). Simultaneidad y choque con el índice, con la barrera y el trigger de `oidc-concurrency.test.ts` (#108).
 
 ## Fuera de alcance
 

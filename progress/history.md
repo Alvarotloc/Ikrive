@@ -990,3 +990,17 @@
 - **Avisos pendientes:** el test de rutas cerradas no recorre los endpoints del plugin OIDC propio (los ejercita `oidc-flow.test.ts`); si una petición del test de grafías se cuelga, cada test tarda 15 s; ningún test detectaría otra ruta que verifique contraseñas en una versión futura de Better Auth.
 - **Gate 1:** «aprobado con propuestas» (`test/helpers.ts` en el design y mutación de la URL exacta en T8).
 - **Gate 2:** «merge con propuestas» (filas en el test de grafías, cierre de la app si falla y texto de `design.md`) → PR.
+
+## 2026-12-01 — #108 oidc-account-unique
+
+- **Rama:** `feat/oidc-account-unique` (spec en `specs/oidc-account-unique/`, 14 R / 14 T). Separada de #100 en el Gate 1 de #100, que sigue en `spec_ready` sin aprobar.
+- **Cambios:** migraciones `0015_dedupe_accounts` (SQL a mano, excepción aprobada) y `0016_account_unique`; índice único en `account(provider_id, account_id)`; cola `createTurn` (`apps/api/src/oidc/turn.ts`) para las escrituras de los callbacks OIDC, con borrado del usuario sin cuenta. Tests: cuatro ficheros nuevos en la API (51) y uno en `database.test.ts` (web).
+- **Bloqueo:** el `implementer` paró tras T1 porque a la tabla de esperas del design le faltaban las operaciones HMAC de la cookie `dont_remember`. «Adelante con propuestas» del humano: tabla, «Qué lo acota» y T12 corregidos.
+- **Mediciones (reviewer):** 5000 bases aleatorias con 8268 filas duplicadas y 3000 ejecuciones aleatorias de la cola, sin desviaciones; 37 mutaciones, tres supervivientes. **(implementer):** 60 pasadas de T12 con el código final, sin falsos avisos.
+- **Revisión:** APPROVED a la primera (`progress/review_oidc-account-unique.md`).
+- **Tests:** api 754, web 881, shared 328, db 3, e2e unitarios 6. `pnpm harness --full` en verde.
+- **Sin probar:** la CI y los E2E de Playwright, antes del PR; la migración en un dispositivo Android (#93).
+- **Avisos pendientes:** la lista de recursos de T12 depende de la versión de Node; la migración borra filas duplicadas y no se puede deshacer; las notas de #100 están en `progress/notes_oidc-link-app-api.md`.
+- **Incidencias:** el `implementer` sobrescribió por error ficheros de un prototipo anterior en el scratchpad (regla nueva: directorio con `mktemp -d`); el `timeout` de su script paró 28 procesos suyos sin comprobar antes el PID; las pruebas de carga afectaron al equipo del humano (20 de las pasadas, con 28 procesos, las añadió el leader sin avisar).
+- **Gate 1:** «aprobado con propuestas».
+- **Gate 2:** «merge con propuestas» (notas para #100) y regla nueva: avisar antes de usar mucha CPU → PR.

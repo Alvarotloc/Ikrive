@@ -25,6 +25,8 @@ export interface OidcProviderDeps {
   fetch: typeof globalThis.fetch;
   log: Pick<FastifyBaseLogger, 'warn'>;
   timeouts?: { jwksMs: number; tokenMs: number };
+  /** Waits until this login may write. Nothing is asked to the provider after it. */
+  takeTurn?: () => Promise<void>;
 }
 
 /** What identifies the account at the provider. */
@@ -70,6 +72,7 @@ export function createOidcProvider({
   fetch,
   log,
   timeouts = { jwksMs: JWKS_TIMEOUT_MS, tokenMs: TOKEN_TIMEOUT_MS },
+  takeTurn,
 }: OidcProviderDeps): OAuthProvider<OidcIdentity> {
   let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
   // The metadata does not change once read, so neither does the URL of the keys.
@@ -199,6 +202,7 @@ export function createOidcProvider({
         const metadata = await requireMetadata();
         const idClaims = await verifyIdToken(metadata, raw?.id_token, expectedIdTokenNonce);
         const user = toUser(await readProfile(metadata, idClaims, raw?.access_token));
+        await takeTurn?.();
         return { user, data: { iss: metadata.issuer, sub: String(idClaims.sub) } };
       } catch (error) {
         log.warn({ reason: reasonOf(error) }, 'OIDC login rejected');

@@ -117,7 +117,7 @@ Los errores se lanzan como `AppError` y se serializan como `application/problem+
 
 Ya existen:
 
-- **user / session / account / verification**: los gestiona Better Auth. `user.role` puede ser `admin` o `user`; `user.disabled_at` (propio, fuera de Better Auth) marca una cuenta desactivada por el admin, que no puede iniciar sesión y deja de servir su feed iCal y sus enlaces públicos y de recibir recordatorios hasta que se reactiva.
+- **user / session / account / verification**: los gestiona Better Auth. `account` tiene un índice único `(provider_id, account_id)`. `user.role` puede ser `admin` o `user`; `user.disabled_at` (propio, fuera de Better Auth) marca una cuenta desactivada por el admin, que no puede iniciar sesión y deja de servir su feed iCal y sus enlaces públicos y de recibir recordatorios hasta que se reactiva.
 - **user_settings**: moneda, unidad de distancia, unidad de volumen, idioma, zona horaria, `odometerReminderWeekday` (`null` = «No avisar») y `reminderHour`.
 
 - **vehicles**: id, owner_id, alias (`name`), marca, modelo, versión, año, matrícula, VIN, tipo, combustible, fecha y precio de compra, km de compra, foto (clave en disco), notas, `sold_at` (fecha) y `archived_at`.
@@ -253,7 +253,7 @@ Objetivo: que quien viene de otra app traiga su historial, que el coste total re
 - **Importar desde otras apps:** CSV de Fuelio, Drivvo y LubeLogger, y CSV genérico con mapeo de columnas. Vista previa antes de guardar, sin duplicados al repetir la importación y con las reglas de odómetro de siempre. Features: `csv-import-parsers`, `csv-import-apply` y `csv-import-web`.
 - **Otros gastos:** seguro, impuesto de circulación, peajes, parking, multas y otros, incluidos en el coste total de propiedad y en el coste por km. Features: `vehicle-expenses-api` y `vehicle-expenses-web`.
 - **Documentos con caducidad:** póliza, permiso de circulación, ITV y otros, con adjunto, fecha de vencimiento y aviso por los canales existentes. Features: `vehicle-documents-api` y `vehicle-documents-web`.
-- **Login OIDC/SSO:** opcional y configurado por entorno, para Authentik, Authelia, Pocket ID, Keycloak y similares. Solo con servidor. Features: `oidc-login-api`, `oidc-link-app-api` y `oidc-login-web`.
+- **Login OIDC/SSO:** opcional y configurado por entorno, para Authentik, Authelia, Pocket ID, Keycloak y similares. Solo con servidor. Features: `oidc-login-api`, `oidc-account-unique`, `oidc-link-app-api` y `oidc-login-web`.
 - **Modo «En este teléfono»:** importación, gastos y documentos funcionan también en local, y las tablas nuevas entran en el zip de export/import.
 - **Import más estricto:** el zip aplica al importar los mismos límites que al crear cada entidad. Feature: `data-import-strict-schemas`.
 - **Campos de enteros:** un decimal («1.5») deja de guardarse como otro entero («15»). Feature: `integer-input-decimals`.
