@@ -1004,3 +1004,15 @@
 - **Incidencias:** el `implementer` sobrescribió por error ficheros de un prototipo anterior en el scratchpad (regla nueva: directorio con `mktemp -d`); el `timeout` de su script paró 28 procesos suyos sin comprobar antes el PID; las pruebas de carga afectaron al equipo del humano (20 de las pasadas, con 28 procesos, las añadió el leader sin avisar).
 - **Gate 1:** «aprobado con propuestas».
 - **Gate 2:** «merge con propuestas» (notas para #100) y regla nueva: avisar antes de usar mucha CPU → PR.
+
+## 2026-12-02 — #100 oidc-link-app-api
+
+- **Rama:** `feat/oidc-link-app-api` (spec en `specs/oidc-link-app-api/`, 24 R y 26 T en vigor; lo retirado pasó a #108).
+- **Cambios:** `apps/api/src/oidc/plugin.ts` (vinculación explícita `link` y canje `exchange` con PKCE para la app), `errors.ts`, `auth.ts` y el esquema de `packages/shared`. `link` y `app` pasan por la cola de #108 sin cambiarla. Tests: `oidc-link` y `oidc-app` (nuevos), casos `link`/`app` y `hmacLeft` en `oidc-turn-waits`, T33 (cola solo en el callback), y ajustes de `oidc-flow`, `rate-limit`, `oidc-provider` y `oidc-concurrency`. `docs/self-hosting.md`.
+- **Mediciones:** 19 mutaciones del implementer, todas cazadas; el reviewer repitió las de T33, R15, R20 y la del cuerpo de `link`. Sin pasadas con carga (decisión 13), todas las suites con 4 hilos.
+- **Revisión:** APPROVED a la primera y tras Gate 2 (`progress/review_oidc-link-app-api.md`).
+- **Tests:** api 852, web 881, shared 328, db 3, e2e unitarios 6. `pnpm harness --full` en verde.
+- **Sin probar:** la CI y los E2E de Playwright, antes del PR. La UI de vincular y de la app es de #92.
+- **Avisos pendientes:** `code_challenge_method` se ignora (un `plain` se trata como S256); el choque con el índice en `link` registra `Unexpected error`, sin valores (decisión 11).
+- **Gate 1:** «aprobado».
+- **Gate 2:** «merge con propuestas»: test de los destinos del cuerpo de `link`, contrato del design con el 415 y el `callbackURL`, y recuentos del informe → PR.
