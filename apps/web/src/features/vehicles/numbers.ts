@@ -1,8 +1,18 @@
-/** Parses a whole number typed with any thousands separator ("132.480", "132,480", "132 480"). */
+/**
+ * A whole number with thousands separators: a first group of one to three digits (not starting with 0)
+ * followed by groups of exactly three, all split by the same separator ("132.480", "1'234'567").
+ */
+const GROUPED_INTEGER = /^[1-9]\d{0,2}([.,'’]|\s)\d{3}(?:\1\d{3})*$/;
+
+/**
+ * Parses a whole number, plain ("132480") or typed with any thousands separator ("132.480", "132,480",
+ * "132 480"). Anything else is NaN, decimals included: "1.5", "1,5" or "12.34" are not read as 15 or 1234.
+ */
 export function parseInteger(text: string): number | null {
-  const digits = text.replace(/[\s.,'’]/g, '');
-  if (digits === '') return null;
-  return /^\d+$/.test(digits) ? Number(digits) : Number.NaN;
+  const compact = text.trim();
+  if (compact === '') return null;
+  if (/^\d+$/.test(compact)) return Number(compact);
+  return GROUPED_INTEGER.test(compact) ? Number(compact.replace(/\D/g, '')) : Number.NaN;
 }
 
 /**

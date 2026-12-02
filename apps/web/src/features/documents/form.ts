@@ -5,8 +5,8 @@ import i18n from '@/i18n';
 const shape = createVehicleDocumentSchema.shape;
 
 /**
- * A whole number typed as text; blank → null (required). Stricter than `parseInteger`, which reads "1.5" as
- * 15 (a thousands separator): a warning never reaches 1000 days, so a separator here can only be a decimal.
+ * A whole number typed as text; blank → null (required). Stricter than `parseInteger`, which accepts
+ * thousands separators ("1.234"): a warning never reaches 1000 days, so a separator here is always an error.
  */
 const parseWholeNumber = (text: string) => {
   const digits = text.trim();
