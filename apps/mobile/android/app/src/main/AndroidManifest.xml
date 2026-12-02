@@ -26,6 +26,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- com.ikrive.app://oidc?code=… or ?error=…: the tap on «Abrir la app» at the end of the OIDC
+                 login in the system browser (/app-login). singleTask brings this activity back and closes the
+                 Custom Tab on top of it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="@string/custom_url_scheme" android:host="oidc" />
+            </intent-filter>
+
         </activity>
 
         <provider
