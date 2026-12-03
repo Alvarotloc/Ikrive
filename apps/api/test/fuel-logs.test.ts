@@ -268,7 +268,7 @@ describe('fuel logs', () => {
     });
 
     const other = (
-      await api.create({ ...refuel, date: '2025-05-11', odometer: 45_100, quantity: 10_000, totalPrice: 1 })
+      await api.create({ ...refuel, date: '2025-05-11', odometer: 45_100, quantity: 10_000, totalPrice: 10 })
     ).json();
     const edited = await api.patch(other.id, { pricePerUnit: 100_000 });
     expect(edited.statusCode).toBe(200);
@@ -277,6 +277,58 @@ describe('fuel logs', () => {
       totalPrice: 1_000_000_000,
       pricePerUnit: 100_000,
     });
+  });
+
+  it('rejects a computed price that rounds to 0 on create', async () => {
+    const { api } = await setup();
+    const { totalPrice: _totalPrice, ...withoutTotal } = refuel;
+    for (const [payload, path] of [
+      [{ ...refuel, quantity: 10_000, totalPrice: 0.01 }, 'totalPrice'],
+      [{ ...withoutTotal, quantity: 1, pricePerUnit: 0.004 }, 'pricePerUnit'],
+    ] as const) {
+      const response = await api.create(payload);
+      expect(response.statusCode, JSON.stringify(payload)).toBe(400);
+      expect(response.headers['content-type']).toContain('application/problem+json');
+      expect(response.json()).toMatchObject({ status: 400, title: 'Validation failed', errors: [{ path }] });
+    }
+    expect((await api.list()).json()).toEqual([]);
+    expect(await api.readings()).toEqual([]);
+  });
+
+  it('rejects a computed price that rounds to 0 on edit', async () => {
+    const { api } = await setup();
+    const many = (await api.create({ ...refuel, quantity: 10_000, totalPrice: 5 })).json();
+    const cheap = (
+      await api.create({ ...refuel, date: '2025-05-11', odometer: 45_100, quantity: 1, totalPrice: 0.01 })
+    ).json();
+    const readings = await api.readings();
+    for (const [log, payload, path] of [
+      [many, { totalPrice: 4.99 }, 'totalPrice'],
+      [cheap, { pricePerUnit: 0.004 }, 'pricePerUnit'],
+      [cheap, { quantity: 10_000 }, 'quantity'],
+    ] as const) {
+      const response = await api.patch(log.id, payload);
+      expect(response.statusCode, JSON.stringify(payload)).toBe(400);
+      expect(response.headers['content-type']).toContain('application/problem+json');
+      expect(response.json()).toMatchObject({ status: 400, title: 'Validation failed', errors: [{ path }] });
+    }
+    expect((await api.get(many.id)).json()).toEqual(many);
+    expect((await api.get(cheap.id)).json()).toEqual(cheap);
+    expect(await api.readings()).toEqual(readings);
+  });
+
+  it('accepts the smallest positive computed price', async () => {
+    const { api } = await setup();
+    const created = await api.create({ ...refuel, quantity: 10_000, totalPrice: 5 });
+    expect(created.statusCode).toBe(201);
+    expect(created.json()).toMatchObject({ quantity: 10_000, totalPrice: 5, pricePerUnit: 0.001 });
+
+    const other = (
+      await api.create({ ...refuel, date: '2025-05-11', odometer: 45_100, quantity: 0.5, totalPrice: 1 })
+    ).json();
+    const edited = await api.patch(other.id, { pricePerUnit: 0.01 });
+    expect(edited.statusCode).toBe(200);
+    expect(edited.json()).toMatchObject({ quantity: 0.5, totalPrice: 0.01, pricePerUnit: 0.01 });
   });
 
   it('creates a fuel odometer reading', async () => {

@@ -1339,7 +1339,7 @@ describe('data import', () => {
         date: '2025-03-02',
         odometer: 1100,
         quantity: 10_000,
-        totalPrice: 1,
+        totalPrice: 10,
       });
       await a.api.patch(`${base}/${edited.id}`, { pricePerUnit: 100_000 });
 
@@ -1361,6 +1361,42 @@ describe('data import', () => {
       ).toEqual([
         { totalPrice: money, pricePerUnit: 100_000 },
         { totalPrice: money, pricePerUnit: 100_000 },
+      ]);
+    });
+
+    it('round-trips fuel logs with the smallest positive computed price', async () => {
+      const { app } = await createTestApp();
+      const a = await newUser(app, 'ada@example.com', 'Ada');
+      const b = await newUser(app, 'bob@example.com', 'Bob');
+      const vehicle = await a.api.post('/api/vehicles', { make: 'Seat', model: 'León' });
+      const base = `/api/vehicles/${vehicle.id}/fuel-logs`;
+      await a.api.post(base, { date: '2025-03-01', odometer: 1000, quantity: 10_000, totalPrice: 5 });
+      const edited = await a.api.post(base, {
+        date: '2025-03-02',
+        odometer: 1100,
+        quantity: 0.5,
+        totalPrice: 1,
+      });
+      await a.api.patch(`${base}/${edited.id}`, { pricePerUnit: 0.01 });
+
+      const exported = await download(app, a.cookie);
+      expect(exported.document.vehicles[0]?.fuelLogs).toEqual([
+        expect.objectContaining({ totalPrice: 5, pricePerUnit: 0.001 }),
+        expect.objectContaining({ totalPrice: 0.01, pricePerUnit: 0.01 }),
+      ]);
+      expect(dataExportSchema.safeParse(exported.document).error).toBeUndefined();
+
+      const response = await upload(app, b.cookie, exported.zip);
+      expect(response.statusCode, response.body).toBe(201);
+      const reexported = await download(app, b.cookie);
+      expect(
+        reexported.document.vehicles[0]?.fuelLogs.map(({ totalPrice, pricePerUnit }) => ({
+          totalPrice,
+          pricePerUnit,
+        })),
+      ).toEqual([
+        { totalPrice: 5, pricePerUnit: 0.001 },
+        { totalPrice: 0.01, pricePerUnit: 0.01 },
       ]);
     });
   });
