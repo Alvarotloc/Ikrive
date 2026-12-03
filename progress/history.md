@@ -1037,3 +1037,14 @@
 - **Sin probar:** la CI y los E2E de Playwright, antes del PR.
 - **Avisos pendientes:** ahora se rechazan (con error de campo) «12  345», espacios mezclados con NBSP, «0.500»/«01.234» y grupos que no son de 3; el formulario de vehículo no tiene test propio de decimales; «1.234» vale 1234 también en inglés.
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-02 — #98 data-import-strict-schemas
+
+- **Rama:** `feat/data-import-strict-schemas` (spec en `specs/data-import-strict-schemas/`, 18 R y 14 T; T14 = cambios de Gate 2).
+- **Cambios:** cada entidad de `packages/shared/src/schemas/data-export.ts` deriva de su esquema de creación (`.required()`/`.extend()`/`.omit({ token: true })`), sin límites propios; se exportan `vehicleFieldsSchema`, `scheduleFieldsSchema` (+ `hasScheduleInterval`, `SCHEDULE_INTERVAL_REQUIRED`) y `fuelLogFieldsSchema`, y hay `attachmentFileNameSchema` nuevo. Un valor fuera de límites responde 400 con la ruta antes de escribir en BD o disco; los canales con config inválida dan 400 en vez de omitirse (cambia R18 de `data-import-api`). `buildDataExport` ya no valida con `parse` (el export no puede dar 500) y copia campo a campo; las claves de config de canal salen de `channelExportConfigSchemas`. El import normaliza como al crear (matrícula/VIN en mayúsculas).
+- **Revisión:** APPROVED a la primera y tras los cambios de Gate 2 (`progress/review_data-import-strict-schemas.md`).
+- **Tests:** shared 350, api 856, web 1012, db 3, e2e unitarios 6. `pnpm harness --full` en verde.
+- **Sin probar:** la CI y los E2E de Playwright, antes del PR.
+- **Avisos pendientes:** un repostaje con precio calculado > 1e9 exporta pero no reimporta hasta corregirlo (#109 `fuel-computed-price-cap`); el `as DataExportNotificationChannel` de `channelOf` sigue, compensado por un test; la ida y vuelta de T11 usa un nombre de adjunto ASCII (los emojis se prueban contra el esquema).
+- **Gate 1:** «aprobado»; se añade #109 al backlog.
+- **Gate 2:** cambios pedidos (derivar las claves de config de canal de los esquemas y test de ajustes con claves extra), segunda revisión APPROVED, «merge» → PR.
