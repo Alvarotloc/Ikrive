@@ -6,6 +6,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+### Fixed
+
+- El límite de 10 descargas por minuto de los informes de venta en PDF (el enlace público y la descarga con sesión) ya no se duplica con peticiones HEAD: un HEAD a esas rutas responde 405 con `Allow: GET` sin generar el PDF y cuenta en el límite general de la API.
+
 ## [0.3.0] - 2026-11-20
 
 Fotos con la cámara del móvil y export del modo «En este teléfono» con mucha menos memoria. Cierra la fase de la app móvil.

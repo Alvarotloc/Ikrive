@@ -1,6 +1,6 @@
 import { idParamSchema, saleReportQuerySchema } from '@ikrive/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { contentDisposition } from '../../lib/http';
+import { contentDisposition, headNotAllowed } from '../../lib/http';
 import { currentUser } from '../../plugins/auth';
 import type { ReportsService } from './service';
 
@@ -13,6 +13,8 @@ export const reportsRoutes: FastifyPluginAsyncZod<{ service: ReportsService }> =
       schema: { params: idParamSchema, querystring: saleReportQuerySchema },
       // Rendering takes hundreds of milliseconds of CPU: far below the global API limit.
       config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      // The automatic HEAD would render the PDF too, with a limit counter of its own.
+      exposeHeadRoute: false,
     },
     async (request, reply) => {
       const { fileName, pdf } = await service.generate(
@@ -32,4 +34,7 @@ export const reportsRoutes: FastifyPluginAsyncZod<{ service: ReportsService }> =
       );
     },
   );
+
+  // Under the global limit: it does no work, after the same session check as the GET.
+  app.head('/vehicles/:id/report.pdf', headNotAllowed);
 };
