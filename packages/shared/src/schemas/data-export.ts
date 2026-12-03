@@ -1,17 +1,20 @@
 import { z } from 'zod';
 import { attachmentExportPath, photoExportPath } from '../domain/data-export';
+import { attachmentFileNameSchema } from '../domain/files';
+import { ATTACHMENT_MIME_TYPES, type NotificationChannelType, ODOMETER_SOURCES } from '../enums';
+import { createVehicleDocumentSchema } from './documents';
+import { createExpenseSchema } from './expenses';
+import { fuelLogFieldsSchema } from './fuel-logs';
+import { createMaintenanceRecordSchema } from './maintenance';
 import {
-  ATTACHMENT_MIME_TYPES,
-  DOCUMENT_TYPES,
-  EXPENSE_CATEGORIES,
-  FUEL_TYPES,
-  MAINTENANCE_CATEGORIES,
-  ODOMETER_SOURCES,
-  VEHICLE_TYPES,
-} from '../enums';
-import { moneySchema, odometerValueSchema } from './common';
+  appriseConfigSchema,
+  gotifyConfigSchema,
+  ntfyConfigSchema,
+  webhookConfigSchema,
+} from './notification-channels';
+import { hasScheduleInterval, SCHEDULE_INTERVAL_REQUIRED, scheduleFieldsSchema } from './schedules';
 import { userSettingsSchema } from './settings';
-import { isoDateSchema } from './vehicles';
+import { createOdometerReadingSchema, isoDateSchema, vehicleFieldsSchema } from './vehicles';
 
 /** Version of the `data.json` format inside the export zip. Bump it on breaking changes. */
 export const DATA_EXPORT_FORMAT_VERSION = 1;
@@ -22,38 +25,28 @@ export const DATA_EXPORT_FORMAT_VERSION = 1;
  */
 const exportIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 const timestampSchema = z.iso.datetime();
-const nonNegativeIntSchema = z.number().int().min(0);
 
-// No length limits of the forms here: valid old data in the database must not break the export.
+// Each entity is its create fields (`.required()`: every key present, same limits, formats and
+// normalisation) plus the fields only the export has. No limits of its own: they live in the create
+// schemas, so the import cannot accept what the forms reject.
 
-const odometerReadingExportSchema = z.object({
+const odometerReadingExportSchema = createOdometerReadingSchema.extend({
   id: exportIdSchema,
-  date: isoDateSchema,
-  value: odometerValueSchema,
   source: z.enum(ODOMETER_SOURCES),
   createdAt: timestampSchema,
 });
 
-const maintenanceScheduleExportSchema = z.object({
-  id: exportIdSchema,
-  title: z.string(),
-  category: z.enum(MAINTENANCE_CATEGORIES),
-  intervalMonths: nonNegativeIntSchema.nullable(),
-  intervalDistance: nonNegativeIntSchema.nullable(),
-  warnDays: nonNegativeIntSchema,
-  warnDistance: nonNegativeIntSchema,
-  lastDoneDate: isoDateSchema,
-  lastDoneOdometer: odometerValueSchema.nullable(),
-  createdAt: timestampSchema,
-  updatedAt: timestampSchema,
-});
+const maintenanceScheduleExportSchema = scheduleFieldsSchema
+  .required()
+  .extend({ id: exportIdSchema, createdAt: timestampSchema, updatedAt: timestampSchema })
+  .refine(hasScheduleInterval, { path: ['intervalMonths'], message: SCHEDULE_INTERVAL_REQUIRED });
 
 const attachmentExportSchema = z.object({
   id: exportIdSchema,
-  originalName: z.string(),
+  originalName: attachmentFileNameSchema,
   mimeType: z.enum(ATTACHMENT_MIME_TYPES),
-  /** Bytes. */
-  size: nonNegativeIntSchema,
+  /** Bytes. The import caps each file to `MAX_UPLOAD_MB`, like a normal upload. */
+  size: z.number().int().min(0),
   /** Hex SHA-256 of the contents. */
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   /** Path of the file inside the zip: `attachmentExportPath(id, mimeType)`. */
@@ -61,18 +54,10 @@ const attachmentExportSchema = z.object({
   createdAt: timestampSchema,
 });
 
-const maintenanceRecordExportSchema = z.object({
+const maintenanceRecordExportSchema = createMaintenanceRecordSchema.required().extend({
   id: exportIdSchema,
-  date: isoDateSchema,
-  odometer: odometerValueSchema.nullable(),
   /** `id` of a reading of the same vehicle. */
   odometerReadingId: exportIdSchema.nullable(),
-  category: z.enum(MAINTENANCE_CATEGORIES),
-  title: z.string(),
-  description: z.string().nullable(),
-  workshop: z.string().nullable(),
-  cost: moneySchema.nullable(),
-  includeInReport: z.boolean(),
   /** `id` of a schedule of the same vehicle. */
   scheduleId: exportIdSchema.nullable(),
   createdAt: timestampSchema,
@@ -80,60 +65,29 @@ const maintenanceRecordExportSchema = z.object({
   attachments: z.array(attachmentExportSchema),
 });
 
-const fuelLogExportSchema = z.object({
+/** Both prices are stored, so both are required (the create schema computes the missing one). */
+const fuelLogExportSchema = fuelLogFieldsSchema.required().extend({
   id: exportIdSchema,
-  date: isoDateSchema,
-  odometer: odometerValueSchema,
   /** `id` of a reading of the same vehicle. */
   odometerReadingId: exportIdSchema.nullable(),
-  quantity: z.number().min(0),
-  totalPrice: moneySchema,
-  pricePerUnit: moneySchema,
-  fullTank: z.boolean(),
-  missedPrevious: z.boolean(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
 });
 
-const expenseExportSchema = z.object({
-  id: exportIdSchema,
-  date: isoDateSchema,
-  category: z.enum(EXPENSE_CATEGORIES),
-  title: z.string().nullable(),
-  description: z.string().nullable(),
-  cost: moneySchema,
-  createdAt: timestampSchema,
-  updatedAt: timestampSchema,
-});
+const expenseExportSchema = createExpenseSchema
+  .required()
+  .extend({ id: exportIdSchema, createdAt: timestampSchema, updatedAt: timestampSchema });
 
 /** A vehicle document; its `status` is computed on read, so it is not exported. */
-const documentExportSchema = z.object({
+const documentExportSchema = createVehicleDocumentSchema.required().extend({
   id: exportIdSchema,
-  type: z.enum(DOCUMENT_TYPES),
-  title: z.string(),
-  expiryDate: isoDateSchema.nullable(),
-  warnDays: nonNegativeIntSchema,
-  notes: z.string().nullable(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
   attachments: z.array(attachmentExportSchema),
 });
 
-const vehicleExportSchema = z.object({
+const vehicleExportSchema = vehicleFieldsSchema.required().extend({
   id: exportIdSchema,
-  name: z.string().nullable(),
-  make: z.string(),
-  model: z.string(),
-  version: z.string().nullable(),
-  year: z.number().int().nullable(),
-  plate: z.string().nullable(),
-  vin: z.string().nullable(),
-  type: z.enum(VEHICLE_TYPES),
-  fuelType: z.enum(FUEL_TYPES),
-  purchaseDate: isoDateSchema.nullable(),
-  purchasePrice: moneySchema.nullable(),
-  purchaseOdometer: odometerValueSchema.nullable(),
-  notes: z.string().nullable(),
   soldAt: isoDateSchema.nullable(),
   archivedAt: timestampSchema.nullable(),
   createdAt: timestampSchema,
@@ -158,20 +112,23 @@ const channelFields = {
   updatedAt: timestampSchema,
 };
 
-/** Channel config without `token`: unknown keys (a stray `token`) are stripped by `parse`. */
+/**
+ * Config of each channel type as created, without `token`: unknown keys (a stray `token`) are
+ * stripped by `parse`. The builder exports exactly the keys of these shapes. A gotify channel
+ * always needs a token, so the import skips it.
+ */
+export const channelExportConfigSchemas = {
+  ntfy: ntfyConfigSchema.omit({ token: true }),
+  gotify: gotifyConfigSchema.omit({ token: true }),
+  apprise: appriseConfigSchema,
+  webhook: webhookConfigSchema.omit({ token: true }),
+} as const satisfies Record<NotificationChannelType, z.ZodObject>;
+
 const notificationChannelExportSchema = z.discriminatedUnion('type', [
-  z.object({
-    ...channelFields,
-    type: z.literal('ntfy'),
-    config: z.object({ serverUrl: z.string(), topic: z.string() }),
-  }),
-  z.object({ ...channelFields, type: z.literal('gotify'), config: z.object({ serverUrl: z.string() }) }),
-  z.object({
-    ...channelFields,
-    type: z.literal('apprise'),
-    config: z.object({ serverUrl: z.string(), key: z.string(), tag: z.string().nullable().optional() }),
-  }),
-  z.object({ ...channelFields, type: z.literal('webhook'), config: z.object({ url: z.string() }) }),
+  z.object({ ...channelFields, type: z.literal('ntfy'), config: channelExportConfigSchemas.ntfy }),
+  z.object({ ...channelFields, type: z.literal('gotify'), config: channelExportConfigSchemas.gotify }),
+  z.object({ ...channelFields, type: z.literal('apprise'), config: channelExportConfigSchemas.apprise }),
+  z.object({ ...channelFields, type: z.literal('webhook'), config: channelExportConfigSchemas.webhook }),
 ]);
 
 type DataExportShape = z.infer<typeof dataExportObjectSchema>;

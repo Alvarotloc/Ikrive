@@ -5,7 +5,8 @@ import { moneySchema, odometerValueSchema, optionalText } from './common';
 /** Calendar date without time, `YYYY-MM-DD`. Date-only values avoid time zone shifts. */
 export const isoDateSchema = z.iso.date();
 
-const vehicleFieldsSchema = z.object({
+/** Fields of a vehicle as created, without `currentOdometer`; the export zip reuses their limits. */
+export const vehicleFieldsSchema = z.object({
   name: optionalText(60),
   make: z.string().trim().min(1).max(60),
   model: z.string().trim().min(1).max(60),

@@ -1617,7 +1617,7 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 99,
@@ -1823,6 +1823,22 @@
         "El PDF conserva el texto extraído, el número de páginas y las fuentes incrustadas, en la API y en el modo local",
         "La imagen Docker sigue por debajo del límite de 250 MB y el informe da el cambio de tamaño de los chunks del informe en la web",
         "Si el sustituto de tiny-inflate de apps/api/test/setup.ts deja de hacer falta, se elimina con su test",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 109,
+      "name": "fuel-computed-price-cap",
+      "phase": "9",
+      "title": "Repostajes: tope también al precio calculado",
+      "description": "Detectado en #98. Al crear un repostaje con un solo precio, resolveFuelPrices calcula el otro sin tope (quantity 10 000 × pricePerUnit 1e9 guarda totalPrice 1e13), y ese dato no pasa el import estricto de #98, así que la copia no hace ida y vuelta. Afecta a la API, al modo local y al import CSV de Drivvo, que usan createFuelLogSchema o resolveFuelPrices.",
+      "acceptance": [
+        "Crear o editar un repostaje cuyo precio calculado supere el máximo de moneySchema responde 400 con el error en el campo del precio que se envió, sin guardar nada",
+        "El modo local y el import CSV de Drivvo rechazan el mismo caso (el CSV lo reporta como fila con error, sin importarla)",
+        "Los repostajes con precios calculados dentro del límite se siguen guardando igual que antes",
+        "Un repostaje creado en el límite permitido se exporta y se reimporta sin errores",
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,

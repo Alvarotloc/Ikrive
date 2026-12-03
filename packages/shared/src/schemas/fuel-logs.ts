@@ -3,7 +3,8 @@ import { resolveFuelPrices } from '../domain/fuel';
 import { moneySchema, odometerValueSchema } from './common';
 import { isoDateSchema } from './vehicles';
 
-const fuelLogFieldsSchema = z.object({
+/** Fields of a refuel with both prices; the export zip reuses their limits. */
+export const fuelLogFieldsSchema = z.object({
   date: isoDateSchema,
   /** Odometer at the time of the refuel. Creates or updates a linked `fuel` reading. */
   odometer: odometerValueSchema,
