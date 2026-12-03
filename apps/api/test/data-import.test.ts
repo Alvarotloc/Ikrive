@@ -1326,6 +1326,43 @@ describe('data import', () => {
       const reexported = await download(app, b.cookie);
       expect(normalize(reexported.document)).toEqual(normalize(exported.document));
     });
+
+    it('round-trips fuel logs with a computed price at the money limit', async () => {
+      const { app } = await createTestApp();
+      const a = await newUser(app, 'ada@example.com', 'Ada');
+      const b = await newUser(app, 'bob@example.com', 'Bob');
+      const money = 1_000_000_000;
+      const vehicle = await a.api.post('/api/vehicles', { make: 'Seat', model: 'León' });
+      const base = `/api/vehicles/${vehicle.id}/fuel-logs`;
+      await a.api.post(base, { date: '2025-03-01', odometer: 1000, quantity: 10_000, pricePerUnit: 100_000 });
+      const edited = await a.api.post(base, {
+        date: '2025-03-02',
+        odometer: 1100,
+        quantity: 10_000,
+        totalPrice: 1,
+      });
+      await a.api.patch(`${base}/${edited.id}`, { pricePerUnit: 100_000 });
+
+      const exported = await download(app, a.cookie);
+      expect(exported.document.vehicles[0]?.fuelLogs).toEqual([
+        expect.objectContaining({ totalPrice: money, pricePerUnit: 100_000 }),
+        expect.objectContaining({ totalPrice: money, pricePerUnit: 100_000 }),
+      ]);
+      expect(dataExportSchema.safeParse(exported.document).error).toBeUndefined();
+
+      const response = await upload(app, b.cookie, exported.zip);
+      expect(response.statusCode, response.body).toBe(201);
+      const reexported = await download(app, b.cookie);
+      expect(
+        reexported.document.vehicles[0]?.fuelLogs.map(({ totalPrice, pricePerUnit }) => ({
+          totalPrice,
+          pricePerUnit,
+        })),
+      ).toEqual([
+        { totalPrice: money, pricePerUnit: 100_000 },
+        { totalPrice: money, pricePerUnit: 100_000 },
+      ]);
+    });
   });
 
   describe('client-built zip', () => {

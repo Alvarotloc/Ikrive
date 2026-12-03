@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createFuelLogSchema, updateFuelLogSchema } from './fuel-logs';
+import { computedFuelPriceIssue, createFuelLogSchema, updateFuelLogSchema } from './fuel-logs';
 
 const valid = { date: '2026-05-10', odometer: 45_000, quantity: 40, totalPrice: 58.36 } as const;
 
@@ -47,5 +47,50 @@ describe('createFuelLogSchema', () => {
     });
     expect(updateFuelLogSchema.parse({ quantity: 30 })).toEqual({ quantity: 30 });
     expect(updateFuelLogSchema.parse({ fullTank: false })).toEqual({ fullTank: false });
+  });
+
+  it('rejects a computed price over the money limit on the sent field', () => {
+    const { totalPrice: _totalPrice, ...base } = valid;
+    for (const [payload, path] of [
+      [{ ...base, quantity: 10_000, pricePerUnit: 100_000.001 }, 'pricePerUnit'],
+      [{ ...base, quantity: 0.001, totalPrice: 1_000_000.01 }, 'totalPrice'],
+    ] as const) {
+      const result = createFuelLogSchema.safeParse(payload);
+      expect(result.success, JSON.stringify(payload)).toBe(false);
+      expect(result.error?.issues).toEqual([expect.objectContaining({ code: 'custom', path: [path] })]);
+    }
+  });
+
+  it('accepts a computed price at the money limit', () => {
+    const { totalPrice: _totalPrice, ...base } = valid;
+    expect(createFuelLogSchema.parse({ ...base, quantity: 10_000, pricePerUnit: 100_000 })).toMatchObject({
+      totalPrice: 1_000_000_000,
+      pricePerUnit: 100_000,
+    });
+    expect(createFuelLogSchema.parse({ ...base, quantity: 0.001, totalPrice: 1_000_000 })).toMatchObject({
+      totalPrice: 1_000_000,
+      pricePerUnit: 1_000_000_000,
+    });
+  });
+});
+
+describe('computedFuelPriceIssue', () => {
+  it('blames the quantity when no price was sent', () => {
+    expect(computedFuelPriceIssue({ quantity: 0.5 }, { totalPrice: 1e9, pricePerUnit: 2e9 })).toEqual({
+      path: 'quantity',
+      message: 'The computed pricePerUnit would exceed 1000000000',
+    });
+    expect(computedFuelPriceIssue({ quantity: 0.5 }, { totalPrice: 1e9, pricePerUnit: 1e9 })).toBeNull();
+  });
+
+  it('ignores the prices that were sent', () => {
+    const sent = { totalPrice: 2e9, pricePerUnit: 2e9 };
+    expect(computedFuelPriceIssue(sent, sent)).toBeNull();
+    expect(computedFuelPriceIssue({ totalPrice: 2e9 }, { totalPrice: 2e9, pricePerUnit: 1 })).toBeNull();
+    expect(computedFuelPriceIssue({ pricePerUnit: 3e9 }, { totalPrice: 2e9, pricePerUnit: 3e9 })).toEqual({
+      path: 'pricePerUnit',
+      message: 'The computed totalPrice would exceed 1000000000',
+    });
+    expect(computedFuelPriceIssue({}, {})).toBeNull();
   });
 });

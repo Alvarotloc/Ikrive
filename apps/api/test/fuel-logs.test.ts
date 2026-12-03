@@ -217,6 +217,68 @@ describe('fuel logs', () => {
     });
   });
 
+  it('rejects a computed price over the money limit on create', async () => {
+    const { api } = await setup();
+    const { totalPrice: _totalPrice, ...withoutTotal } = refuel;
+    for (const [payload, path] of [
+      [{ ...withoutTotal, quantity: 10_000, pricePerUnit: 100_000.001 }, 'pricePerUnit'],
+      [{ ...refuel, quantity: 0.001, totalPrice: 1_000_000.01 }, 'totalPrice'],
+    ] as const) {
+      const response = await api.create(payload);
+      expect(response.statusCode, JSON.stringify(payload)).toBe(400);
+      expect(response.headers['content-type']).toContain('application/problem+json');
+      expect(response.json()).toMatchObject({ status: 400, title: 'Validation failed', errors: [{ path }] });
+    }
+    expect((await api.list()).json()).toEqual([]);
+    expect(await api.readings()).toEqual([]);
+  });
+
+  it('rejects a computed price over the money limit on edit', async () => {
+    const { api } = await setup();
+    const big = (await api.create({ ...refuel, quantity: 10_000, totalPrice: 1_000_000_000 })).json();
+    const small = (
+      await api.create({ ...refuel, date: '2025-05-11', odometer: 45_100, quantity: 0.001, totalPrice: 1 })
+    ).json();
+    const readings = await api.readings();
+    for (const [log, payload, path] of [
+      [big, { quantity: 0.5 }, 'quantity'],
+      [big, { pricePerUnit: 100_000.001 }, 'pricePerUnit'],
+      [small, { totalPrice: 1_000_000.01 }, 'totalPrice'],
+      [small, { totalPrice: 1_000_000.01, odometer: 1 }, 'totalPrice'],
+    ] as const) {
+      const response = await api.patch(log.id, payload);
+      expect(response.statusCode, JSON.stringify(payload)).toBe(400);
+      expect(response.headers['content-type']).toContain('application/problem+json');
+      expect(response.json()).toMatchObject({ status: 400, title: 'Validation failed', errors: [{ path }] });
+    }
+    expect((await api.get(big.id)).json()).toEqual(big);
+    expect((await api.get(small.id)).json()).toEqual(small);
+    expect(await api.readings()).toEqual(readings);
+  });
+
+  it('accepts computed prices at the money limit', async () => {
+    const { api } = await setup();
+    const { totalPrice: _totalPrice, ...withoutTotal } = refuel;
+    const created = await api.create({ ...withoutTotal, quantity: 10_000, pricePerUnit: 100_000 });
+    expect(created.statusCode).toBe(201);
+    expect(created.json()).toMatchObject({
+      quantity: 10_000,
+      totalPrice: 1_000_000_000,
+      pricePerUnit: 100_000,
+    });
+
+    const other = (
+      await api.create({ ...refuel, date: '2025-05-11', odometer: 45_100, quantity: 10_000, totalPrice: 1 })
+    ).json();
+    const edited = await api.patch(other.id, { pricePerUnit: 100_000 });
+    expect(edited.statusCode).toBe(200);
+    expect(edited.json()).toMatchObject({
+      quantity: 10_000,
+      totalPrice: 1_000_000_000,
+      pricePerUnit: 100_000,
+    });
+  });
+
   it('creates a fuel odometer reading', async () => {
     const { db, api } = await setup();
     const log = (await api.create(refuel)).json();
