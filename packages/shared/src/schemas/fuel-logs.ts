@@ -21,8 +21,8 @@ export const fuelLogFieldsSchema = z.object({
 export type FuelPriceField = 'quantity' | 'totalPrice' | 'pricePerUnit';
 
 /**
- * The issue of a computed price past MONEY_MAX, on the field that was sent: the other price, or the
- * quantity when no price was sent. Null when every computed price is within the limit.
+ * The issue of a computed price past MONEY_MAX or rounded to 0, on the field that was sent: the other
+ * price, or the quantity when no price was sent. Null when every computed price is within the limits.
  */
 export function computedFuelPriceIssue(
   sent: { quantity?: number; totalPrice?: number; pricePerUnit?: number },
@@ -34,6 +34,10 @@ export function computedFuelPriceIssue(
     return { path: blame('pricePerUnit'), message: `The computed totalPrice would exceed ${MONEY_MAX}` };
   if (sent.pricePerUnit === undefined && prices.pricePerUnit !== undefined && prices.pricePerUnit > MONEY_MAX)
     return { path: blame('totalPrice'), message: `The computed pricePerUnit would exceed ${MONEY_MAX}` };
+  if (sent.totalPrice === undefined && prices.totalPrice !== undefined && prices.totalPrice <= 0)
+    return { path: blame('pricePerUnit'), message: 'The computed totalPrice would round to 0' };
+  if (sent.pricePerUnit === undefined && prices.pricePerUnit !== undefined && prices.pricePerUnit <= 0)
+    return { path: blame('totalPrice'), message: 'The computed pricePerUnit would round to 0' };
   return null;
 }
 
