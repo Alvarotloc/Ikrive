@@ -1060,3 +1060,14 @@
 - **Avisos pendientes:** un cliente que solo haga HEAD para validar el enlace verá 405; otras rutas GET caras sin límite propio (export, calendario) siguen ejecutando el handler en HEAD, bajo el contador global compartido.
 - **Gate 1:** «aprobado» con cambios (test de rutas sin HEAD automático; mutaciones solo en el scratchpad).
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-03 — #109 fuel-computed-price-cap
+
+- **Rama:** `feat/fuel-computed-price-cap` (spec en `specs/fuel-computed-price-cap/`, 10 R y 14 T).
+- **Cambios:** `MONEY_MAX` en `schemas/common.ts`; `computedFuelPriceIssue` en `schemas/fuel-logs.ts` culpa al precio enviado (o a `quantity` si no se envió ninguno) cuando el precio calculado supera 1e9. `createFuelLogSchema` lo añade como issue en su `transform`, así que API, modo local e import CSV (Drivvo incluido) lo rechazan al crear; el `update` de la API y del modo local lo comprueba antes de `validate` y de escribir (400 `Validation failed`, antes que el 409 del odómetro). `resolveFuelPrices` / `editedFuelPrices` sin cambios. CHANGELOG › Unreleased › Fixed.
+- **Revisión:** APPROVED a la primera (`progress/review_fuel-computed-price-cap.md`).
+- **Tests:** api 866, web 1013, shared 356, db 3, e2e unitarios 6. `pnpm harness --full` en verde.
+- **Sin probar:** la CI y los E2E de Playwright, antes del PR.
+- **Avisos pendientes:** el test del modo local solo cubre los paths `pricePerUnit` (crear) y `quantity` (editar); al editar, el problem del modo local no lleva `detail` (la API sí). El precio calculado que se redondea a 0 sigue sin ida y vuelta (#110 `fuel-computed-price-zero`).
+- **Gate 1:** «aprobado»; se añade #110 al backlog.
+- **Gate 2:** «merge» → PR.
