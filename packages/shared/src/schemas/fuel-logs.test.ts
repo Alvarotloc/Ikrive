@@ -72,6 +72,30 @@ describe('createFuelLogSchema', () => {
       pricePerUnit: 1_000_000_000,
     });
   });
+
+  it('rejects a computed price that rounds to 0 on the sent field', () => {
+    const { totalPrice: _totalPrice, ...base } = valid;
+    for (const [payload, path] of [
+      [{ ...base, quantity: 10_000, totalPrice: 0.01 }, 'totalPrice'],
+      [{ ...base, quantity: 1, pricePerUnit: 0.004 }, 'pricePerUnit'],
+    ] as const) {
+      const result = createFuelLogSchema.safeParse(payload);
+      expect(result.success, JSON.stringify(payload)).toBe(false);
+      expect(result.error?.issues).toEqual([expect.objectContaining({ code: 'custom', path: [path] })]);
+    }
+  });
+
+  it('accepts the smallest positive computed price', () => {
+    const { totalPrice: _totalPrice, ...base } = valid;
+    expect(createFuelLogSchema.parse({ ...base, quantity: 10_000, totalPrice: 5 })).toMatchObject({
+      totalPrice: 5,
+      pricePerUnit: 0.001,
+    });
+    expect(createFuelLogSchema.parse({ ...base, quantity: 0.5, pricePerUnit: 0.01 })).toMatchObject({
+      totalPrice: 0.01,
+      pricePerUnit: 0.01,
+    });
+  });
 });
 
 describe('computedFuelPriceIssue', () => {
@@ -81,6 +105,13 @@ describe('computedFuelPriceIssue', () => {
       message: 'The computed pricePerUnit would exceed 1000000000',
     });
     expect(computedFuelPriceIssue({ quantity: 0.5 }, { totalPrice: 1e9, pricePerUnit: 1e9 })).toBeNull();
+  });
+
+  it('blames the quantity when the computed price rounds to 0', () => {
+    expect(computedFuelPriceIssue({ quantity: 10_000 }, { totalPrice: 0.01, pricePerUnit: 0 })).toEqual({
+      path: 'quantity',
+      message: 'The computed pricePerUnit would round to 0',
+    });
   });
 
   it('ignores the prices that were sent', () => {

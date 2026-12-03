@@ -10,6 +10,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 - El límite de 10 descargas por minuto de los informes de venta en PDF (el enlace público y la descarga con sesión) ya no se duplica con peticiones HEAD: un HEAD a esas rutas responde 405 con `Allow: GET` sin generar el PDF y cuenta en el límite general de la API.
 - Un repostaje con un solo precio ya no guarda un precio calculado por encima del máximo (1 000 000 000): al crearlo o editarlo, con servidor y en el modo «En este teléfono», se rechaza con el error en el campo enviado (el otro precio, o la cantidad si solo se cambia esta), y el import CSV lo reporta como fila fuera de rango sin importarla. Así la copia de «Descargar mis datos» vuelve a importarse sin errores.
+- Un repostaje con un solo precio ya no guarda un precio calculado que se redondea a 0 (por ejemplo, 10 000 litros por 0,01 €): al crearlo o editarlo, con servidor y en el modo «En este teléfono», se rechaza con el error en el campo enviado (o en la cantidad si solo se cambia esta), y el import CSV lo reporta como fila fuera de rango sin importarla. Así la copia de «Descargar mis datos» vuelve a hacer ida y vuelta sin errores.
 
 ## [0.3.0] - 2026-11-20
 

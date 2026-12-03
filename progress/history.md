@@ -1071,3 +1071,14 @@
 - **Avisos pendientes:** el test del modo local solo cubre los paths `pricePerUnit` (crear) y `quantity` (editar); al editar, el problem del modo local no lleva `detail` (la API sí). El precio calculado que se redondea a 0 sigue sin ida y vuelta (#110 `fuel-computed-price-zero`).
 - **Gate 1:** «aprobado»; se añade #110 al backlog.
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-03 — #110 fuel-computed-price-zero
+
+- **Rama:** `feat/fuel-computed-price-zero` (spec en `specs/fuel-computed-price-zero/`, 10 R y 11 T).
+- **Cambios:** `computedFuelPriceIssue` (`packages/shared/src/schemas/fuel-logs.ts`) también devuelve issue cuando un precio calculado no enviado es `<= 0` tras el redondeo (mensaje `The computed <field> would round to 0`), con el mismo `blame` y contrato que #109. Sin cambios en los puntos de llamada (create del esquema, `update` de API y modo local), `domain/fuel.ts` ni `drivvo.ts`. CHANGELOG › Unreleased › Fixed.
+- **Revisión:** APPROVED a la primera (`progress/review_fuel-computed-price-zero.md`).
+- **Tests:** api 870, web 1014, shared 362, db 3, e2e unitarios 6. `pnpm harness --full` en verde.
+- **Sin probar:** la CI y los E2E de Playwright, antes del PR.
+- **Avisos pendientes:** el test del modo local no cubre el caso con `pricePerUnit` enviado (mismo helper, cubierto en shared y API).
+- **Gate 1:** «aprobado». Tras Gate 1, el implementer se bloqueó en T5: dos tests de #109 partían de `quantity 10000 / totalPrice 1` (pricePerUnit 0); el humano aceptó cambiar ese dato a `totalPrice: 10` sin tocar aserciones (T5 y T9 actualizadas).
+- **Gate 2:** «merge» → PR.
