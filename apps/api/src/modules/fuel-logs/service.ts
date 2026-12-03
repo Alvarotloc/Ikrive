@@ -1,5 +1,6 @@
 import {
   type CreateFuelLog,
+  computedFuelPriceIssue,
   editedFuelPrices,
   type FuelLog,
   fuelReadingChange,
@@ -8,7 +9,7 @@ import {
   type UpdateFuelLog,
   validateOdometerWrite,
 } from '@ikrive/shared';
-import { BadRequestError, ConflictError, NotFoundError } from '../../lib/errors';
+import { AppError, BadRequestError, ConflictError, NotFoundError } from '../../lib/errors';
 import type { SettingsService } from '../settings/service';
 import type { VehiclesRepository } from '../vehicles/repository';
 import type { FuelLogRow, FuelLogsRepository } from './repository';
@@ -76,11 +77,14 @@ export function createFuelLogsService({ repo, vehicles, settings }: FuelLogsServ
 
     update(userId: string, vehicleId: string, logId: string, input: UpdateFuelLog): FuelLog {
       const log = requireLog(userId, vehicleId, logId);
+      const prices = editedFuelPrices(log, input);
+      const issue = computedFuelPriceIssue(input, prices);
+      if (issue) throw new AppError(400, 'Validation failed', issue.message, [issue]);
       const date = input.date ?? log.date;
       const odometer = input.odometer ?? log.odometer;
       validate(userId, vehicleId, { date, odometer }, log.odometerReadingId);
       const reading = fuelReadingChange(log, input);
-      return toDto(repo.update(log, { ...input, ...editedFuelPrices(log, input) }, reading));
+      return toDto(repo.update(log, { ...input, ...prices }, reading));
     },
 
     remove(userId: string, vehicleId: string, logId: string) {

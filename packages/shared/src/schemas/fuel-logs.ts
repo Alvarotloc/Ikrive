@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { resolveFuelPrices } from '../domain/fuel';
-import { moneySchema, odometerValueSchema } from './common';
+import { MONEY_MAX, moneySchema, odometerValueSchema } from './common';
 import { isoDateSchema } from './vehicles';
 
 /** Fields of a refuel with both prices; the export zip reuses their limits. */
@@ -18,6 +18,25 @@ export const fuelLogFieldsSchema = z.object({
   missedPrevious: z.boolean().default(false),
 });
 
+export type FuelPriceField = 'quantity' | 'totalPrice' | 'pricePerUnit';
+
+/**
+ * The issue of a computed price past MONEY_MAX, on the field that was sent: the other price, or the
+ * quantity when no price was sent. Null when every computed price is within the limit.
+ */
+export function computedFuelPriceIssue(
+  sent: { quantity?: number; totalPrice?: number; pricePerUnit?: number },
+  prices: { totalPrice?: number; pricePerUnit?: number },
+): { path: FuelPriceField; message: string } | null {
+  const blame = (other: 'totalPrice' | 'pricePerUnit'): FuelPriceField =>
+    sent[other] !== undefined ? other : 'quantity';
+  if (sent.totalPrice === undefined && prices.totalPrice !== undefined && prices.totalPrice > MONEY_MAX)
+    return { path: blame('pricePerUnit'), message: `The computed totalPrice would exceed ${MONEY_MAX}` };
+  if (sent.pricePerUnit === undefined && prices.pricePerUnit !== undefined && prices.pricePerUnit > MONEY_MAX)
+    return { path: blame('totalPrice'), message: `The computed pricePerUnit would exceed ${MONEY_MAX}` };
+  return null;
+}
+
 /** One of the two prices may be missing: it is computed from the quantity and the other one. */
 export const createFuelLogSchema = fuelLogFieldsSchema
   .extend({ totalPrice: moneySchema.positive().optional(), pricePerUnit: moneySchema.positive().optional() })
@@ -25,7 +44,15 @@ export const createFuelLogSchema = fuelLogFieldsSchema
     message: 'Either the total price or the price per unit is required',
     path: ['totalPrice'],
   })
-  .transform((value) => ({ ...value, ...resolveFuelPrices(value) }));
+  .transform((value, ctx) => {
+    const prices = resolveFuelPrices(value);
+    const issue = computedFuelPriceIssue(value, prices);
+    if (issue) {
+      ctx.addIssue({ code: 'custom', path: [issue.path], message: issue.message });
+      return z.NEVER;
+    }
+    return { ...value, ...prices };
+  });
 export type CreateFuelLog = z.infer<typeof createFuelLogSchema>;
 export type CreateFuelLogInput = z.input<typeof createFuelLogSchema>;
 
