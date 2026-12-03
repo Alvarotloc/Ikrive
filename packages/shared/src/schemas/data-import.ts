@@ -36,7 +36,7 @@ export const dataImportSummarySchema = z.object({
   photos: countSchema,
   notificationChannels: countSchema,
   skipped: z.object({
-    /** Channels with a token (not in the export) or with a config the current schema rejects. */
+    /** Channels that need a token: they had one (not in the export) or their type requires it (gotify). */
     notificationChannels: countSchema,
   }),
   /** Imported vehicles that look like ones the account already had (same plate or VIN). */

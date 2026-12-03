@@ -10,7 +10,8 @@ const intervalDistanceSchema = z.number().int().min(1).max(1_000_000);
 export const warnDaysSchema = z.number().int().min(0).max(365);
 const warnDistanceSchema = z.number().int().min(0).max(100_000);
 
-const scheduleFieldsSchema = z.object({
+/** Fields of a schedule, without the interval rule; the export zip reuses their limits. */
+export const scheduleFieldsSchema = z.object({
   title: z.string().trim().min(1).max(120),
   category: z.enum(MAINTENANCE_CATEGORIES),
   intervalMonths: intervalMonthsSchema.nullable().optional(),
@@ -24,12 +25,15 @@ const scheduleFieldsSchema = z.object({
   lastDoneOdometer: odometerValueSchema.nullable().optional(),
 });
 
-const SCHEDULE_INTERVAL_REQUIRED = 'A schedule needs an interval in months or distance';
+export const SCHEDULE_INTERVAL_REQUIRED = 'A schedule needs an interval in months or distance';
 
-const hasInterval = (value: { intervalMonths?: number | null; intervalDistance?: number | null }) =>
-  value.intervalMonths != null || value.intervalDistance != null;
+/** A schedule needs an interval in months, in distance or both. */
+export const hasScheduleInterval = (value: {
+  intervalMonths?: number | null;
+  intervalDistance?: number | null;
+}) => value.intervalMonths != null || value.intervalDistance != null;
 
-export const createMaintenanceScheduleSchema = scheduleFieldsSchema.refine(hasInterval, {
+export const createMaintenanceScheduleSchema = scheduleFieldsSchema.refine(hasScheduleInterval, {
   path: ['intervalMonths'],
   message: SCHEDULE_INTERVAL_REQUIRED,
 });

@@ -1,12 +1,13 @@
 import type { AttachmentEntityType, NotificationChannelType } from '../enums';
 import {
+  channelExportConfigSchemas,
   DATA_EXPORT_FORMAT_VERSION,
   type DataExport,
   type DataExportAttachment,
   type DataExportDocument,
   type DataExportMaintenanceRecord,
+  type DataExportNotificationChannel,
   type DataExportVehicle,
-  dataExportSchema,
 } from '../schemas/data-export';
 import type { UserSettings } from '../schemas/settings';
 import { attachmentExportPath, photoExportPath } from './data-export';
@@ -117,17 +118,25 @@ function groupBy<T>(rows: T[], keyOf: (row: T) => string): Map<string, T[]> {
   return groups;
 }
 
-/** The channel config without its token; `hasToken` keeps whether there was one. */
-function channelOf(row: DataExportChannelRow) {
-  const { token, ...config } = { token: undefined, ...row.config };
+/**
+ * The channel config with only the keys of its type (never the token, nor stray keys); `hasToken`
+ * keeps whether there was a token. The keys come from the export config schema of the type (its
+ * create schema without `token`), so a new config key is exported without touching this function.
+ */
+function channelOf(row: DataExportChannelRow): DataExportNotificationChannel {
+  const config: Record<string, unknown> = {};
+  for (const key of Object.keys(channelExportConfigSchemas[row.type].shape)) {
+    if (key in row.config) config[key] = row.config[key];
+  }
+  // The stored config is untyped (it was validated when it was written); the import revalidates it.
   return {
     type: row.type,
     enabled: row.enabled,
-    hasToken: Boolean(token),
+    hasToken: Boolean(row.config.token),
     config,
     createdAt: iso(row.createdAt),
     updatedAt: iso(row.updatedAt),
-  };
+  } as DataExportNotificationChannel;
 }
 
 /**
@@ -264,14 +273,23 @@ export function buildDataExport({ rows, settings, appVersion, exportedAt, presen
     };
   };
 
-  // Defense in depth: the document must satisfy the schema the import checks, and unknown keys go.
-  const document: DataExport = dataExportSchema.parse({
+  // Not validated against `dataExportSchema`: the export never fails, even for rows past the create
+  // limits (a computed fuel price, data edited by hand). The import rejects them with the field path.
+  const document: DataExport = {
     formatVersion: DATA_EXPORT_FORMAT_VERSION,
     appVersion,
     exportedAt: iso(exportedAt),
-    settings,
+    settings: {
+      currency: settings.currency,
+      distanceUnit: settings.distanceUnit,
+      volumeUnit: settings.volumeUnit,
+      locale: settings.locale,
+      timezone: settings.timezone,
+      odometerReminderWeekday: settings.odometerReminderWeekday,
+      reminderHour: settings.reminderHour,
+    },
     notificationChannels: rows.notificationChannels.map(channelOf),
     vehicles: rows.vehicles.map(vehicleOf),
-  });
+  };
   return { document, files };
 }

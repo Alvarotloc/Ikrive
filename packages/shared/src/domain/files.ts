@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { AttachmentMimeType } from '../enums';
 
 /** Type of an attachment detected from its bytes, with the extension of its storage key. */
@@ -15,6 +16,13 @@ export const UNSUPPORTED_PHOTO_MESSAGE =
 
 /** Longest name kept for an attachment, in characters (code points). */
 export const MAX_FILE_NAME_LENGTH = 255;
+
+/** Name of an attachment as `sanitizeFileName` keeps it: at most `MAX_FILE_NAME_LENGTH` code points. */
+export const attachmentFileNameSchema = z
+  .string()
+  .refine((name) => Array.from(name).length <= MAX_FILE_NAME_LENGTH, {
+    message: `Too long: expected at most ${MAX_FILE_NAME_LENGTH} characters`,
+  });
 
 const startsWith = (data: Uint8Array, signature: readonly number[], offset = 0) =>
   data.length >= offset + signature.length && signature.every((byte, i) => data[offset + i] === byte);

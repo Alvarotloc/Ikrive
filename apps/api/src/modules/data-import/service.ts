@@ -283,8 +283,9 @@ function buildPlan(document: DataExport, stored: StoredFiles) {
 }
 
 /**
- * A channel without a token, revalidated with the strict schema (the export one only requires
- * strings: no `file:` URL or one with credentials gets in). `null` when it has to be skipped.
+ * A channel without a token, revalidated with the stored-config schema: the export schema already
+ * checked its config with the create one, so what fails here is a channel that needs a token the zip
+ * does not carry (gotify). `null` when it has to be skipped: `hasToken`, or a token is required.
  */
 function channelRow(
   channel: DataExportNotificationChannel,
