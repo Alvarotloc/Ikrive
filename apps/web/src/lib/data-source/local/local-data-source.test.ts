@@ -291,6 +291,35 @@ describe('local DataSource', () => {
     ]);
   });
 
+  it('rejects a computed fuel price over the money limit', async () => {
+    const vehicle = await createVehicle();
+    const log = await local.fuelLogs.create(vehicle.id, {
+      date: '2024-03-01',
+      odometer: 1500,
+      quantity: 10_000,
+      totalPrice: 1_000_000_000,
+    });
+    statements = [];
+
+    expect(
+      await problemOf(
+        local.fuelLogs.create(vehicle.id, {
+          date: '2024-03-02',
+          odometer: 1600,
+          quantity: 10_000,
+          pricePerUnit: 100_000.001,
+        }),
+      ),
+    ).toMatchObject({ status: 400, title: 'Validation failed', errors: [{ path: 'pricePerUnit' }] });
+    expect(await problemOf(local.fuelLogs.update(vehicle.id, log.id, { quantity: 0.5 }))).toMatchObject({
+      status: 400,
+      title: 'Validation failed',
+      errors: [{ path: 'quantity' }],
+    });
+    expect(writes()).toEqual([]);
+    expect(await local.fuelLogs.list(vehicle.id)).toEqual([log]);
+  });
+
   it('keeps the maintenance reading and the schedule last done in sync', async () => {
     const vehicle = await createVehicle({ purchaseDate: '2020-01-01', purchaseOdometer: 0 });
     const schedule = await local.schedules.create(vehicle.id, {

@@ -1,5 +1,6 @@
 import { fuelLogs, odometerReadings } from '@ikrive/db/schema';
 import {
+  computedFuelPriceIssue,
   createFuelLogSchema,
   editedFuelPrices,
   type FuelLog,
@@ -11,7 +12,7 @@ import {
 import { and, desc, eq } from 'drizzle-orm';
 import type { DataSource } from '../types';
 import type { LocalDb } from './database';
-import { badRequest, conflict, notFound, parseInput } from './problems';
+import { badRequest, conflict, notFound, parseInput, problem } from './problems';
 import { localToday } from './settings';
 import { listReadings, requireVehicle } from './vehicles';
 
@@ -94,11 +95,14 @@ export function localFuelLogs(db: LocalDb): DataSource['fuelLogs'] {
     async update(vehicleId, logId, input) {
       const changes = parseInput(updateFuelLogSchema, input);
       const log = await requireLog(db, vehicleId, logId);
+      const prices = editedFuelPrices(log, changes);
+      const issue = computedFuelPriceIssue(changes, prices);
+      if (issue) throw problem(400, 'Validation failed', undefined, [issue]);
       const date = changes.date ?? log.date;
       const odometer = changes.odometer ?? log.odometer;
       await validate(db, vehicleId, { date, odometer }, log.odometerReadingId);
       const reading = fuelReadingChange(log, changes);
-      const values = { ...changes, ...editedFuelPrices(log, changes) };
+      const values = { ...changes, ...prices };
       const updated = await db.transaction(async (tx) => {
         let odometerReadingId = log.odometerReadingId;
         if (reading.kind === 'upsert') {

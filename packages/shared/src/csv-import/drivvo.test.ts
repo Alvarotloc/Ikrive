@@ -203,6 +203,26 @@ describe('drivvo', () => {
     expect(result.rows[0]?.data).toMatchObject({ quantity, totalPrice });
   });
 
+  it('rejects a refuel whose computed price exceeds the money limit', () => {
+    const result = parseCsvImport(
+      `${withRow('100,2025-01-01,Gasoline,200000,,10000,Yes,,,,,,,,,,,,,,')}200,2025-02-01,Gasoline,2,20,10,Yes,,,,,,,,,,,,,,\n`,
+      { target },
+    );
+    if (result.status !== 'parsed') throw new Error(result.status);
+    expect(result.errors).toEqual([{ row: 3, code: 'out_of_range', field: 'pricePerUnit' }]);
+    expect(result.rows.map((row) => row.sourceRow)).toEqual([4]);
+  });
+
+  it('rejects merged fuels whose total exceeds the money limit', () => {
+    const result = parseCsvImport(
+      `${withRow('100,2025-01-01,Gasoline,200000,,6000,Yes,LPG,1,5,5,Yes,,,,,,,,,')}200,2025-02-01,Gasoline,2,20,10,Yes,,,,,,,,,,,,,,\n`,
+      { target },
+    );
+    if (result.status !== 'parsed') throw new Error(result.status);
+    expect(result.errors).toEqual([{ row: 3, code: 'out_of_range', field: 'totalPrice' }]);
+    expect(result.rows.map((row) => row.sourceRow)).toEqual([4]);
+  });
+
   it('rejects a refuel row with more than 21 fields', () => {
     const result = parseCsvImport(withRow(`100,2025-01-01,Gasoline,2,20,10,Yes${','.repeat(15)}`), {
       target,

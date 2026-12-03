@@ -14,8 +14,11 @@ export const optionalText = (max: number, { upperCase = false } = {}) =>
 /** Odometer value in the user's distance unit. */
 export const odometerValueSchema = z.number().int().min(0).max(9_999_999);
 
+/** Largest decimal amount accepted in the user's currency. */
+export const MONEY_MAX = 1_000_000_000;
+
 /** Decimal amount in the user's currency. */
-export const moneySchema = z.number().min(0).max(1_000_000_000);
+export const moneySchema = z.number().min(0).max(MONEY_MAX);
 
 export const idParamSchema = z.object({ id: z.string().min(1) });
 
