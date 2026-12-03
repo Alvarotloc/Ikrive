@@ -59,3 +59,9 @@ export class UnsupportedMediaTypeError extends AppError {
     super(415, 'Unsupported Media Type', detail);
   }
 }
+
+export class MethodNotAllowedError extends AppError {
+  constructor(detail?: string) {
+    super(405, 'Method Not Allowed', detail);
+  }
+}

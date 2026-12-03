@@ -7,7 +7,7 @@ import {
 } from '@ikrive/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { contentDisposition } from '../../lib/http';
+import { contentDisposition, headNotAllowed } from '../../lib/http';
 import { currentUser } from '../../plugins/auth';
 import type { ReportSharesService } from './service';
 
@@ -64,6 +64,8 @@ export const publicReportRoutes: FastifyPluginAsyncZod<{ service: ReportSharesSe
       schema: { params: z.object({ token: z.string() }) },
       // Every valid request renders a PDF; failed ones count too, which slows down token probing.
       config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      // The automatic HEAD would render the PDF too, with a limit counter of its own.
+      exposeHeadRoute: false,
     },
     async (request, reply) => {
       const { fileName, pdf } = await service.render(request.params.token, request.log);
@@ -78,4 +80,7 @@ export const publicReportRoutes: FastifyPluginAsyncZod<{ service: ReportSharesSe
       );
     },
   );
+
+  // Under the global limit: it does no work (`cache-control` is set by the `onSend` hook).
+  app.head('/public/reports/:token', headNotAllowed);
 };

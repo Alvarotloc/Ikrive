@@ -1048,3 +1048,15 @@
 - **Avisos pendientes:** un repostaje con precio calculado > 1e9 exporta pero no reimporta hasta corregirlo (#109 `fuel-computed-price-cap`); el `as DataExportNotificationChannel` de `channelOf` sigue, compensado por un test; la ida y vuelta de T11 usa un nombre de adjunto ASCII (los emojis se prueban contra el esquema).
 - **Gate 1:** «aprobado»; se añade #109 al backlog.
 - **Gate 2:** cambios pedidos (derivar las claves de config de canal de los esquemas y test de ajustes con claves extra), segunda revisión APPROVED, «merge» → PR.
+
+## 2026-12-03 — #103 rate-limit-head-get
+
+- **Rama:** `feat/rate-limit-head-get` (spec en `specs/rate-limit-head-get/`, 9 R y 12 T).
+- **Cambios:** `/api/public/reports/:token` y `/api/vehicles/:id/report.pdf` declaran `exposeHeadRoute: false` y un `app.head` (`headNotAllowed` en `lib/http.ts`) que responde 405 `Allow: GET` sin generar el PDF y cuenta en el límite global; `MethodNotAllowedError` en `lib/errors.ts`. El GET mantiene un único cupo de 10/min. HEAD sin sesión al informe de venta → 401. Límite global y de OIDC sin cambios. `route-limits.test.ts` falla si una ruta con límite propio conserva el HEAD automático. CHANGELOG › Unreleased › Fixed.
+- **Mediciones:** 3 mutaciones en una copia del scratchpad, todas detectadas; quitar solo `exposeHeadRoute: false` con el `app.head` presente hace que Fastify no arranque (HEAD duplicado).
+- **Revisión:** APPROVED a la primera (`progress/review_rate-limit-head-get.md`).
+- **Tests:** api 862, web 1012, shared 350, db 3, e2e unitarios 6. `pnpm harness --full` en verde.
+- **Sin probar:** la CI y los E2E de Playwright, antes del PR.
+- **Avisos pendientes:** un cliente que solo haga HEAD para validar el enlace verá 405; otras rutas GET caras sin límite propio (export, calendario) siguen ejecutando el handler en HEAD, bajo el contador global compartido.
+- **Gate 1:** «aprobado» con cambios (test de rutas sin HEAD automático; mutaciones solo en el scratchpad).
+- **Gate 2:** «merge» → PR.

@@ -18,7 +18,7 @@ import { extractText } from 'unpdf';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { loadConfig } from '../src/config';
 import { attachments } from '../src/db/schema';
-import { createTestApp, signUp } from './helpers';
+import { createTestApp, listenRaw, signUp } from './helpers';
 
 // The real one, wrapped so a test can replay a PDF instead of rendering it again.
 vi.mock('@ikrive/shared/sale-report-pdf', async (importOriginal) => {
@@ -286,6 +286,61 @@ describe('sale report', () => {
     expect(limited.statusCode).toBe(429);
     // Over the limit nothing is generated.
     expect(generate).toHaveBeenCalledTimes(10);
+  });
+
+  it.each(['the public report', 'the sale report'])('does not render the pdf on HEAD: %s', async (route) => {
+    const { app, cookie } = await setup();
+    const vehicle = await createVehicle(app, cookie);
+    const isPublic = route === 'the public report';
+    let path = reportUrl(vehicle.id);
+    if (isPublic) {
+      const share = await app.inject({
+        method: 'POST',
+        url: `/api/vehicles/${vehicle.id}/report-shares`,
+        headers: { cookie },
+        payload: {},
+      });
+      expect(share.statusCode).toBe(201);
+      path = new URL((share.json() as { url: string }).url).pathname;
+    }
+    // The public report never carries a session.
+    const headers: Record<string, string> = isPublic ? {} : { cookie };
+    const generate = vi.mocked(generateSaleReportPdf);
+    generate.mockClear();
+    const { send } = await listenRaw(app);
+
+    const head = await send(path, { method: 'HEAD', headers });
+    expect(head.status).toBe(405);
+    expect(head.headers.allow).toBe('GET');
+    expect(head.headers['content-type']).not.toContain('application/pdf');
+    expect(head.headers['content-type']).toContain('application/problem+json');
+    if (isPublic) expect(head.headers['cache-control']).toBe('private, no-store');
+    expect(generate).not.toHaveBeenCalled();
+
+    const get = await send(path, { headers });
+    expect(get.status).toBe(200);
+    expect(get.headers['content-type']).toBe('application/pdf');
+    expect(get.body.startsWith('%PDF-')).toBe(true);
+    expect(generate).toHaveBeenCalledTimes(1);
+    // The HEAD did not use up the route's own budget.
+    expect(get.headers['x-ratelimit-limit']).toBe('10');
+    expect(get.headers['x-ratelimit-remaining']).toBe('9');
+    expect(get.headers['content-disposition']).toMatch(isPublic ? /^inline; / : /^attachment; /);
+    expect(get.headers['cache-control']).toBe('private, no-store');
+    expect(get.headers['x-content-type-options']).toBe('nosniff');
+    expect(get.headers['x-robots-tag']).toBe(isPublic ? 'noindex' : undefined);
+    await app.close();
+  });
+
+  it('requires a session on HEAD', async () => {
+    const { app, cookie } = await setup();
+    const vehicle = await createVehicle(app, cookie);
+    const generate = vi.mocked(generateSaleReportPdf);
+    generate.mockClear();
+
+    const response = await app.inject({ method: 'HEAD', url: reportUrl(vehicle.id) });
+    expect(response.statusCode).toBe(401);
+    expect(generate).not.toHaveBeenCalled();
   });
 });
 
