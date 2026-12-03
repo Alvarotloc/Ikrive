@@ -137,6 +137,39 @@ describe('rate limit', () => {
     },
   );
 
+  it.each(['the public report', 'the sale report'])(
+    'counts HEAD and GET in one budget on the routes with their own limit: %s',
+    async (route) => {
+      const { app } = await createTestApp({ WEB_DIST_DIR: createWebDist() });
+      const { cookie } = await signUp(app);
+      // Without a vehicle or a share: the GET answers 404 and counts the same, without rendering PDFs.
+      const path =
+        route === 'the public report' ? '/public/reports/unknown' : `/vehicles/${randomUUID()}/report.pdf`;
+      const spellings = ['/api', '/%61pi'].map((prefix) => `${prefix}${path}`);
+      const { send } = await listenRaw(app);
+      for (let i = 0; i < 10; i++) {
+        const head = await send(spellings[i % spellings.length] ?? '', {
+          method: 'HEAD',
+          headers: { cookie },
+        });
+        expect(head.status, `HEAD #${i}`).toBe(405);
+        expect(head.headers.allow, `HEAD #${i}`).toBe('GET');
+        expect(head.headers['content-type'], `HEAD #${i}`).toContain('application/problem+json');
+        // Under the global limit, not the route's own.
+        expect(head.headers['x-ratelimit-limit'], `HEAD #${i}`).toBe(String(MAX));
+
+        const get = await send(spellings[(i + 1) % spellings.length] ?? '', { headers: { cookie } });
+        expect(get.status, `GET #${i}`).toBe(404);
+        expect(get.headers['x-ratelimit-limit'], `GET #${i}`).toBe('10');
+        expect(get.headers['x-ratelimit-remaining'], `GET #${i}`).toBe(String(9 - i));
+      }
+      // The eleventh GET of the minute, whatever HEADs came before.
+      expect((await send(spellings[0] ?? '', { headers: { cookie } })).status).toBe(429);
+      expect((await send(spellings[1] ?? '', { method: 'HEAD', headers: { cookie } })).status).toBe(405);
+      await app.close();
+    },
+  );
+
   it('keeps the SPA free whatever the spelling', async () => {
     const { app } = await createTestApp({ WEB_DIST_DIR: createWebDist() });
     const { send } = await listenRaw(app);
