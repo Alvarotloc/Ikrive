@@ -1,5 +1,15 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { MAX_FILE_NAME_LENGTH, sanitizeFileName } from '../domain/files';
 import { DATA_EXPORT_FORMAT_VERSION, type DataExport, dataExportSchema } from './data-export';
+import { createVehicleDocumentSchema } from './documents';
+import { createExpenseSchema } from './expenses';
+import { createFuelLogSchema } from './fuel-logs';
+import { createMaintenanceRecordSchema } from './maintenance';
+import { createNotificationChannelSchema } from './notification-channels';
+import { createMaintenanceScheduleSchema } from './schedules';
+import { userSettingsSchema } from './settings';
+import { createOdometerReadingSchema, createVehicleSchema } from './vehicles';
 
 const V1 = '11111111-1111-4111-8111-111111111111';
 const V2 = '22222222-2222-4222-8222-222222222222';
@@ -322,5 +332,248 @@ describe('dataExportSchema', () => {
     });
     expect(parsed.notificationChannels[0]?.config).toEqual({ serverUrl: 'https://gotify.example.com' });
     expect(JSON.stringify(parsed)).not.toContain('secret-token');
+  });
+
+  it('accepts every field at its create limit', () => {
+    const text = (length: number, char = 'a') => char.repeat(length);
+    const url = (length: number) => `https://example.com/${text(length - 'https://example.com/'.length)}`;
+    // 255 code points, 506 UTF-16 units: the limit counts characters, not units.
+    const longName = `${'🚗'.repeat(MAX_FILE_NAME_LENGTH - 4)}.pdf`;
+    expect(Array.from(longName)).toHaveLength(MAX_FILE_NAME_LENGTH);
+    const max = 9_999_999;
+    const money = 1_000_000_000;
+    const document = fixture([
+      vehicle({
+        name: text(60),
+        make: text(60),
+        model: text(60),
+        version: text(80),
+        year: 2100,
+        plate: text(20, 'A'),
+        vin: text(17, 'V'),
+        purchasePrice: money,
+        purchaseOdometer: max,
+        notes: text(2000),
+        odometerReadings: [reading(READING, max), reading(FUEL_READING, max)],
+        maintenanceSchedules: [
+          {
+            ...schedule(),
+            title: text(120),
+            intervalMonths: 240,
+            intervalDistance: 1_000_000,
+            warnDays: 365,
+            warnDistance: 100_000,
+            lastDoneOdometer: max,
+          },
+        ],
+        maintenanceRecords: [
+          record({
+            title: text(120),
+            description: text(2000),
+            workshop: text(120),
+            cost: money,
+            odometer: max,
+            attachments: [attachment({ originalName: longName })],
+          }),
+        ],
+        fuelLogs: [fuelLog({ quantity: 10_000, totalPrice: money, pricePerUnit: money, odometer: max })],
+        expenses: [expense({ title: text(120), description: text(2000), cost: money })],
+        documents: [vehicleDocument({ title: text(120), warnDays: 365, notes: text(2000) })],
+      }),
+    ]);
+    const channel = { enabled: true, hasToken: false, createdAt: AT, updatedAt: AT };
+    document.settings = { ...settings, odometerReminderWeekday: 6, reminderHour: 23 };
+    document.notificationChannels = [
+      { ...channel, type: 'ntfy', config: { serverUrl: url(2048), topic: text(64) } },
+      { ...channel, type: 'gotify', config: { serverUrl: url(2048) } },
+      { ...channel, type: 'apprise', config: { serverUrl: url(2048), key: text(64), tag: text(128) } },
+      { ...channel, type: 'webhook', config: { url: url(2048) } },
+    ];
+
+    const result = dataExportSchema.safeParse(document);
+
+    expect(result.error).toBeUndefined();
+    expect(result.data).toEqual(document);
+  });
+
+  describe('rejects a value past its create limit in each entity', () => {
+    const DATE = '2024-01-01';
+    const tooLongName = `${'🚗'.repeat(MAX_FILE_NAME_LENGTH - 3)}.pdf`;
+    const channel = { enabled: true, hasToken: false, createdAt: AT, updatedAt: AT };
+    const withVehicle = (overrides: Partial<Vehicle>) => fixture([vehicle(overrides)]);
+    const withChannel = (channelOverrides: DataExport['notificationChannels'][number]) => ({
+      ...fixture(),
+      notificationChannels: [channelOverrides],
+    });
+    const fuelInput = { date: DATE, odometer: 1500, quantity: 40, totalPrice: 60 };
+    const cases: {
+      name: string;
+      document: unknown;
+      path: string;
+      /** The create schema (or the normal upload) on the same value: it must reject it too. */
+      createAccepts: () => boolean;
+    }[] = [
+      {
+        name: 'vehicle make of 61',
+        document: withVehicle({ make: 'a'.repeat(61) }),
+        path: 'vehicles.0.make',
+        createAccepts: () => createVehicleSchema.safeParse({ make: 'a'.repeat(61), model: 'Ibiza' }).success,
+      },
+      {
+        name: 'vehicle year 2101',
+        document: withVehicle({ year: 2101 }),
+        path: 'vehicles.0.year',
+        createAccepts: () =>
+          createVehicleSchema.safeParse({ make: 'Seat', model: 'Ibiza', year: 2101 }).success,
+      },
+      {
+        name: 'reading value 10 000 000',
+        document: withVehicle({
+          odometerReadings: [reading(READING, 10_000_000), reading(FUEL_READING, 1500)],
+        }),
+        path: 'vehicles.0.odometerReadings.0.value',
+        createAccepts: () => createOdometerReadingSchema.safeParse({ date: DATE, value: 10_000_000 }).success,
+      },
+      {
+        name: 'schedule warnDays 366',
+        document: withVehicle({ maintenanceSchedules: [{ ...schedule(), warnDays: 366 }] }),
+        path: 'vehicles.0.maintenanceSchedules.0.warnDays',
+        createAccepts: () =>
+          createMaintenanceScheduleSchema.safeParse({
+            title: 'Aceite',
+            category: 'oil_change',
+            intervalMonths: 12,
+            warnDays: 366,
+          }).success,
+      },
+      {
+        name: 'schedule without intervals',
+        document: withVehicle({
+          maintenanceSchedules: [{ ...schedule(), intervalMonths: null, intervalDistance: null }],
+        }),
+        path: 'vehicles.0.maintenanceSchedules.0.intervalMonths',
+        createAccepts: () =>
+          createMaintenanceScheduleSchema.safeParse({ title: 'Aceite', category: 'oil_change' }).success,
+      },
+      {
+        name: 'maintenance title of 121',
+        document: withVehicle({ maintenanceRecords: [record({ title: 'a'.repeat(121) })] }),
+        path: 'vehicles.0.maintenanceRecords.0.title',
+        createAccepts: () =>
+          createMaintenanceRecordSchema.safeParse({
+            date: DATE,
+            category: 'oil_change',
+            title: 'a'.repeat(121),
+          }).success,
+      },
+      {
+        name: 'attachment originalName of 256 code points',
+        document: withAttachment({ originalName: tooLongName }),
+        path: 'vehicles.0.maintenanceRecords.0.attachments.0.originalName',
+        // A normal upload never keeps such a name: it cuts it to 255 code points.
+        createAccepts: () => sanitizeFileName(tooLongName, 'pdf') === tooLongName,
+      },
+      {
+        name: 'fuel quantity 0',
+        document: withVehicle({ fuelLogs: [fuelLog({ quantity: 0 })] }),
+        path: 'vehicles.0.fuelLogs.0.quantity',
+        createAccepts: () => createFuelLogSchema.safeParse({ ...fuelInput, quantity: 0 }).success,
+      },
+      {
+        name: 'fuel quantity 10 001',
+        document: withVehicle({ fuelLogs: [fuelLog({ quantity: 10_001 })] }),
+        path: 'vehicles.0.fuelLogs.0.quantity',
+        createAccepts: () => createFuelLogSchema.safeParse({ ...fuelInput, quantity: 10_001 }).success,
+      },
+      {
+        name: 'fuel pricePerUnit 1e9 + 1',
+        document: withVehicle({ fuelLogs: [fuelLog({ pricePerUnit: 1_000_000_001 })] }),
+        path: 'vehicles.0.fuelLogs.0.pricePerUnit',
+        createAccepts: () =>
+          createFuelLogSchema.safeParse({ ...fuelInput, totalPrice: undefined, pricePerUnit: 1_000_000_001 })
+            .success,
+      },
+      {
+        name: 'expense cost 0',
+        document: withVehicle({ expenses: [expense({ cost: 0 })] }),
+        path: 'vehicles.0.expenses.0.cost',
+        createAccepts: () =>
+          createExpenseSchema.safeParse({ date: DATE, category: 'insurance', cost: 0 }).success,
+      },
+      {
+        name: 'document notes of 2001',
+        document: withVehicle({ documents: [vehicleDocument({ notes: 'a'.repeat(2001) })] }),
+        path: 'vehicles.0.documents.0.notes',
+        createAccepts: () =>
+          createVehicleDocumentSchema.safeParse({
+            type: 'insurance',
+            title: 'Póliza',
+            notes: 'a'.repeat(2001),
+          }).success,
+      },
+      {
+        name: 'settings reminderHour 24',
+        document: { ...fixture(), settings: { ...settings, reminderHour: 24 } },
+        path: 'settings.reminderHour',
+        createAccepts: () => userSettingsSchema.safeParse({ ...settings, reminderHour: 24 }).success,
+      },
+      {
+        name: 'ntfy serverUrl file:///x',
+        document: withChannel({
+          ...channel,
+          type: 'ntfy',
+          config: { serverUrl: 'file:///x', topic: 'ikrive' },
+        }),
+        path: 'notificationChannels.0.config.serverUrl',
+        createAccepts: () =>
+          createNotificationChannelSchema.safeParse({
+            type: 'ntfy',
+            config: { serverUrl: 'file:///x', topic: 'ikrive' },
+          }).success,
+      },
+      {
+        name: 'webhook url with credentials',
+        document: withChannel({
+          ...channel,
+          type: 'webhook',
+          config: { url: 'https://user:pw@hooks.example.com/ikrive' },
+        }),
+        path: 'notificationChannels.0.config.url',
+        createAccepts: () =>
+          createNotificationChannelSchema.safeParse({
+            type: 'webhook',
+            config: { url: 'https://user:pw@hooks.example.com/ikrive' },
+          }).success,
+      },
+      {
+        name: 'ntfy topic ../x',
+        document: withChannel({
+          ...channel,
+          type: 'ntfy',
+          config: { serverUrl: 'https://ntfy.sh', topic: '../x' },
+        }),
+        path: 'notificationChannels.0.config.topic',
+        createAccepts: () =>
+          createNotificationChannelSchema.safeParse({
+            type: 'ntfy',
+            config: { serverUrl: 'https://ntfy.sh', topic: '../x' },
+          }).success,
+      },
+    ];
+
+    it.each(cases)('$name', ({ document, path, createAccepts }) => {
+      const result = dataExportSchema.safeParse(document);
+
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.map((issue) => issue.path.join('.'))).toContain(path);
+      expect(createAccepts()).toBe(false);
+    });
+  });
+
+  it('declares no limits of its own', () => {
+    const source = readFileSync(new URL('./data-export.ts', import.meta.url), 'utf8');
+
+    expect(source).not.toContain('.max(');
+    expect(source).not.toContain('.length(');
   });
 });

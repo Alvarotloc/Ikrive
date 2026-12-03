@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { dataExportSchema } from '../schemas/data-export';
+import {
+  appriseConfigSchema,
+  gotifyConfigSchema,
+  ntfyConfigSchema,
+  webhookConfigSchema,
+} from '../schemas/notification-channels';
 import { DEFAULT_USER_SETTINGS } from '../schemas/settings';
 import { type BuildDataExportInput, buildDataExport, type DataExportInputRows } from './data-export-builder';
 
@@ -321,5 +327,124 @@ describe('buildDataExport', () => {
       { key: 'attachments/key-a4.pdf', path: 'attachments/a4.pdf' },
       { key: 'attachments/key-a3.pdf', path: 'attachments/a3.pdf' },
     ]);
+  });
+
+  it('builds the document of rows past the create limits', () => {
+    const base = rows();
+    const [fuelRow] = base.fuelLogs;
+    const [scheduleRow] = base.maintenanceSchedules;
+    if (!fuelRow || !scheduleRow) throw new Error('rows without a fuel log or a schedule');
+    const longTitle = 'a'.repeat(200);
+    // A price computed from the other one (it has no cap) and a title edited by hand in the database.
+    const past = {
+      ...base,
+      fuelLogs: [{ ...fuelRow, quantity: 10_000, pricePerUnit: 1_000_000_000, totalPrice: 1e13 }],
+      maintenanceSchedules: [{ ...scheduleRow, title: longTitle }],
+    };
+
+    const { document } = buildDataExport(input({ rows: past }));
+
+    expect(document.vehicles[1]?.fuelLogs[0]?.totalPrice).toBe(1e13);
+    expect(document.vehicles[0]?.maintenanceSchedules[0]?.title).toBe(longTitle);
+    const result = dataExportSchema.safeParse(document);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((issue) => issue.path.join('.'))).toEqual(
+      expect.arrayContaining(['vehicles.1.fuelLogs.0.totalPrice', 'vehicles.0.maintenanceSchedules.0.title']),
+    );
+  });
+
+  it('drops unknown channel config keys', () => {
+    const at7 = { createdAt: at(7), updatedAt: at(7) };
+    const extra = { token: 'secret-token', extra: 'stray', ownerId: 'owner-1' };
+    const { document } = buildDataExport(
+      input({
+        rows: {
+          ...rows(),
+          notificationChannels: [
+            {
+              type: 'ntfy',
+              enabled: true,
+              config: { serverUrl: 'https://ntfy.sh', topic: 'cars', ...extra },
+              ...at7,
+            },
+            {
+              type: 'gotify',
+              enabled: true,
+              config: { serverUrl: 'https://gotify.example.com', ...extra },
+              ...at7,
+            },
+            {
+              type: 'apprise',
+              enabled: true,
+              config: { serverUrl: 'https://apprise.example.com', key: 'ikrive', tag: 'car', ...extra },
+              ...at7,
+            },
+            { type: 'webhook', enabled: true, config: { url: 'https://example.com/hook', ...extra }, ...at7 },
+          ],
+        },
+      }),
+    );
+
+    expect(
+      document.notificationChannels.map(({ type, hasToken, config }) => ({ type, hasToken, config })),
+    ).toEqual([
+      { type: 'ntfy', hasToken: true, config: { serverUrl: 'https://ntfy.sh', topic: 'cars' } },
+      { type: 'gotify', hasToken: true, config: { serverUrl: 'https://gotify.example.com' } },
+      {
+        type: 'apprise',
+        hasToken: true,
+        config: { serverUrl: 'https://apprise.example.com', key: 'ikrive', tag: 'car' },
+      },
+      { type: 'webhook', hasToken: true, config: { url: 'https://example.com/hook' } },
+    ]);
+    expect(JSON.stringify(document)).not.toMatch(/secret-token|stray|owner-1/);
+  });
+
+  it('exports the config keys of each create schema without the token', () => {
+    const at7 = { createdAt: at(7), updatedAt: at(7) };
+    // Every key the create schema accepts, token included.
+    const full = {
+      ntfy: { serverUrl: 'https://ntfy.sh', topic: 'cars', token: 'secret-token' },
+      gotify: { serverUrl: 'https://gotify.example.com', token: 'secret-token' },
+      apprise: { serverUrl: 'https://apprise.example.com', key: 'ikrive', tag: 'car' },
+      webhook: { url: 'https://example.com/hook', token: 'secret-token' },
+    };
+    const createSchemas = {
+      ntfy: ntfyConfigSchema,
+      gotify: gotifyConfigSchema,
+      apprise: appriseConfigSchema,
+      webhook: webhookConfigSchema,
+    };
+    const types = ['ntfy', 'gotify', 'apprise', 'webhook'] as const;
+    for (const type of types) {
+      expect(Object.keys(full[type]).sort()).toEqual(Object.keys(createSchemas[type].shape).sort());
+    }
+
+    const { document } = buildDataExport(
+      input({
+        rows: {
+          ...rows(),
+          notificationChannels: types.map((type) => ({ type, enabled: true, config: full[type], ...at7 })),
+        },
+      }),
+    );
+
+    expect(document.notificationChannels.map((channel) => Object.keys(channel.config).sort())).toEqual(
+      types.map((type) =>
+        Object.keys(createSchemas[type].shape)
+          .filter((key) => key !== 'token')
+          .sort(),
+      ),
+    );
+    expect(dataExportSchema.safeParse(document).success).toBe(true);
+  });
+
+  it('drops unknown settings keys', () => {
+    const settings = { ...DEFAULT_USER_SETTINGS, ownerId: 'owner-1', extra: 'stray' };
+
+    const { document } = buildDataExport(input({ settings }));
+
+    expect(document.settings).toEqual(DEFAULT_USER_SETTINGS);
+    expect(JSON.stringify(document)).not.toMatch(/stray|owner-1/);
   });
 });

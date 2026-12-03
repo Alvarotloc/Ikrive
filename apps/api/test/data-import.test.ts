@@ -644,6 +644,96 @@ describe('data import', () => {
       ]);
     });
 
+    it('rejects a value past its create limit in any entity', async () => {
+      const { app, db, dataDir, b, exported } = await setup();
+      const at = exported.document.exportedAt;
+      type Mutable = DataExport & Record<string, unknown>;
+      const seat = (document: DataExport) => {
+        const vehicle = document.vehicles[0];
+        if (vehicle?.make !== 'Seat') throw new Error('seed without the Seat first');
+        return vehicle;
+      };
+      const tooLongName = `${'🚗'.repeat(252)}.pdf`;
+      // One out-of-limit field per entity; the zip keeps its valid photo and attachments.
+      const cases: { path: string; change: (document: Mutable) => void }[] = [
+        { path: 'vehicles.0.make', change: (d) => Object.assign(seat(d), { make: 'a'.repeat(61) }) },
+        {
+          path: 'vehicles.0.odometerReadings.0.value',
+          change: (d) => Object.assign(seat(d).odometerReadings[0] ?? {}, { value: 10_000_000 }),
+        },
+        {
+          path: 'vehicles.0.maintenanceSchedules.0.warnDays',
+          change: (d) => Object.assign(seat(d).maintenanceSchedules[0] ?? {}, { warnDays: 366 }),
+        },
+        {
+          path: 'vehicles.0.maintenanceRecords.0.title',
+          change: (d) => Object.assign(seat(d).maintenanceRecords[0] ?? {}, { title: 'a'.repeat(121) }),
+        },
+        {
+          path: 'vehicles.0.maintenanceRecords.0.attachments.0.originalName',
+          change: (d) =>
+            Object.assign(seat(d).maintenanceRecords[0]?.attachments[0] ?? {}, { originalName: tooLongName }),
+        },
+        {
+          path: 'vehicles.0.fuelLogs.0.quantity',
+          change: (d) => Object.assign(seat(d).fuelLogs[0] ?? {}, { quantity: 0 }),
+        },
+        {
+          path: 'vehicles.0.expenses.0.cost',
+          change: (d) => Object.assign(seat(d).expenses[0] ?? {}, { cost: 0 }),
+        },
+        {
+          path: 'vehicles.0.documents.0.notes',
+          change: (d) => {
+            seat(d).documents = [
+              {
+                id: 'd-1',
+                type: 'insurance',
+                title: 'Póliza',
+                expiryDate: null,
+                warnDays: 30,
+                notes: 'a'.repeat(2001),
+                createdAt: at,
+                updatedAt: at,
+                attachments: [],
+              },
+            ];
+          },
+        },
+        { path: 'settings.reminderHour', change: (d) => Object.assign(d.settings, { reminderHour: 24 }) },
+        {
+          path: 'notificationChannels.0.config.serverUrl',
+          change: (d) => {
+            d.notificationChannels = [
+              {
+                type: 'ntfy',
+                enabled: true,
+                hasToken: false,
+                config: { serverUrl: 'file:///etc/passwd', topic: 'ikrive' },
+                createdAt: at,
+                updatedAt: at,
+              },
+            ];
+          },
+        },
+      ];
+      const before = snapshot(db, dataDir);
+
+      for (const { path, change } of cases) {
+        const document = clone(exported.document) as Mutable;
+        change(document);
+
+        const response = await upload(app, b.cookie, await rezip(exported.entries, { document }));
+
+        expectRejected(response, 400, before, snapshot(db, dataDir));
+        const body = response.json() as { errors: { path: string }[] };
+        expect(
+          body.errors.map((error) => error.path),
+          path,
+        ).toContain(path);
+      }
+    });
+
     it('rejects duplicate expense ids', async () => {
       const { app, db, dataDir, b, exported } = await setup();
       const before = snapshot(db, dataDir);
@@ -1042,7 +1132,7 @@ describe('data import', () => {
         expect(reexported.entries.get(after[i] ?? '')?.equals(original ?? Buffer.alloc(0))).toBe(true);
       });
     });
-    it('skips channels whose config is no longer valid', async () => {
+    it('rejects channels whose config fails the create schema', async () => {
       const { app, db, dataDir, b, exported } = await setup();
       const at = exported.document.exportedAt;
       const channel = (type: string, config: Record<string, unknown>) => ({
@@ -1061,7 +1151,41 @@ describe('data import', () => {
           channel('webhook', { url: 'http://user:pw@evil.example.com/hook' }),
           channel('ntfy', { serverUrl: 'gopher://ntfy.example.com', topic: 'ikrive' }),
           channel('ntfy', { serverUrl: 'https://ntfy.example.com', topic: '../x' }),
-          // The export schema drops the smuggled token and the strict one requires it.
+          channel('webhook', { url: 'https://hooks.example.com/ikrive' }),
+        ],
+      };
+      const before = snapshot(db, dataDir);
+
+      const response = await upload(app, b.cookie, await rezip(exported.entries, { document }));
+
+      expectRejected(response, 400, before, snapshot(db, dataDir));
+      const body = response.json() as { errors: { path: string }[] };
+      expect(body.errors.map((error) => error.path)).toEqual([
+        'notificationChannels.0.config.url',
+        'notificationChannels.1.config.url',
+        'notificationChannels.2.config.serverUrl',
+        'notificationChannels.3.config.topic',
+      ]);
+    });
+
+    it('skips channels that need a token', async () => {
+      const { app, db, dataDir, b, exported } = await setup();
+      const at = exported.document.exportedAt;
+      const channel = (type: string, config: Record<string, unknown>, hasToken = false) => ({
+        type,
+        enabled: true,
+        hasToken,
+        config,
+        createdAt: at,
+        updatedAt: at,
+      });
+      const document = {
+        ...exported.document,
+        vehicles: [],
+        notificationChannels: [
+          // Its token is not in the export.
+          channel('ntfy', { serverUrl: 'https://ntfy.example.com', topic: 'ikrive' }, true),
+          // The export schema drops the smuggled token and gotify requires one.
           channel('gotify', { serverUrl: 'https://gotify.example.com', token: 'smuggled' }),
           // Valid once the smuggled token is dropped.
           channel('webhook', { url: 'https://hooks.example.com/ikrive', token: 'smuggled' }),
@@ -1075,7 +1199,7 @@ describe('data import', () => {
       expect(response.json()).toMatchObject({
         vehicles: 0,
         notificationChannels: 1,
-        skipped: { notificationChannels: 5 },
+        skipped: { notificationChannels: 2 },
       });
       const rows = db
         .select()
@@ -1086,6 +1210,121 @@ describe('data import', () => {
         { type: 'webhook', config: { url: 'https://hooks.example.com/ikrive' } },
       ]);
       expect(snapshot(db, dataDir).notificationChannels).toBe(before.notificationChannels + 1);
+    });
+
+    it('round-trips an export with every field at its maximum', async () => {
+      const { app } = await createTestApp();
+      const a = await newUser(app, 'ada@example.com', 'Ada');
+      const b = await newUser(app, 'bob@example.com', 'Bob');
+      const text = (length: number, char = 'a') => char.repeat(length);
+      const url = (length: number) => `https://example.com/${text(length - 'https://example.com/'.length)}`;
+      const max = 9_999_999;
+      const money = 1_000_000_000;
+
+      const vehicle = await a.api.post('/api/vehicles', {
+        name: text(60),
+        make: text(60),
+        model: text(60),
+        version: text(80),
+        year: 2100,
+        plate: text(20, 'P'),
+        vin: text(17, 'V'),
+        type: 'motorcycle',
+        fuelType: 'diesel',
+        purchaseDate: '2020-01-01',
+        purchasePrice: money,
+        purchaseOdometer: max,
+        notes: text(2000),
+      });
+      const base = `/api/vehicles/${vehicle.id}`;
+      // Every odometer at the maximum: equal values never contradict each other.
+      await a.api.post(`${base}/odometer`, { date: '2025-01-01', value: max });
+      const schedule = await a.api.post(`${base}/schedules`, {
+        title: text(120),
+        category: 'oil_change',
+        intervalMonths: 240,
+        intervalDistance: 1_000_000,
+        warnDays: 365,
+        warnDistance: 100_000,
+        lastDoneDate: '2025-01-01',
+        lastDoneOdometer: max,
+      });
+      const record = await a.api.post(`${base}/maintenance`, {
+        date: '2025-02-01',
+        odometer: max,
+        category: 'oil_change',
+        title: text(120),
+        description: text(2000),
+        workshop: text(120),
+        cost: money,
+        includeInReport: false,
+        scheduleId: schedule.id,
+      });
+      // 255 code points (the multipart filename is ASCII: busboy reads it as latin1).
+      const longName = `${text(251, 'f')}.pdf`;
+      await a.api.upload(
+        `${base}/maintenance/${record.id}/attachments`,
+        'POST',
+        pdf('max'),
+        longName,
+        'application/pdf',
+      );
+      await a.api.post(`${base}/fuel-logs`, {
+        date: '2025-03-01',
+        odometer: max,
+        quantity: 10_000,
+        totalPrice: money,
+        pricePerUnit: money,
+        fullTank: false,
+        missedPrevious: true,
+      });
+      await a.api.post(`${base}/expenses`, {
+        date: '2025-04-01',
+        category: 'insurance',
+        title: text(120),
+        description: text(2000),
+        cost: money,
+      });
+      const document = await a.api.post(`${base}/documents`, {
+        type: 'insurance',
+        title: text(120),
+        expiryDate: '2030-01-01',
+        warnDays: 365,
+        notes: text(2000),
+      });
+      await a.api.upload(
+        `${base}/documents/${document.id}/attachments`,
+        'POST',
+        pdf('poliza'),
+        longName,
+        'application/pdf',
+      );
+      await a.api.post('/api/notification-channels', {
+        type: 'ntfy',
+        config: { serverUrl: url(2048), topic: text(64) },
+      });
+      await a.api.post('/api/notification-channels', {
+        type: 'apprise',
+        config: { serverUrl: url(2048), key: text(64), tag: text(128) },
+      });
+      await a.api.post('/api/notification-channels', { type: 'webhook', config: { url: url(2048) } });
+
+      const exported = await download(app, a.cookie);
+      const exportedVehicle = exported.document.vehicles[0];
+      expect(exportedVehicle?.maintenanceRecords[0]?.attachments[0]?.originalName).toBe(longName);
+      expect(exportedVehicle?.fuelLogs[0]).toMatchObject({
+        quantity: 10_000,
+        totalPrice: money,
+        pricePerUnit: money,
+      });
+      expect(dataExportSchema.safeParse(exported.document).error).toBeUndefined();
+
+      const response = await upload(app, b.cookie, exported.zip);
+
+      expect(response.statusCode, response.body).toBe(201);
+      expect(response.json()).toMatchObject({ vehicles: 1, attachments: 2, notificationChannels: 3 });
+      const reexported = await download(app, b.cookie);
+      expect(normalize(reexported.document)).toEqual(normalize(exported.document));
     });
   });
 
@@ -1582,7 +1821,8 @@ describe('data import', () => {
           .from(vehicles)
           .where(eq(vehicles.id, importedId('Seat') ?? ''))
           .get()?.plate,
-      ).toBe('1234 abc');
+        // Normalised like a created vehicle (upper case); the space is kept, the match ignores it.
+      ).toBe('1234 ABC');
 
       const carol = await newUser(app, 'carol@example.com', 'Carol');
       const withoutMatches = await upload(app, carol.cookie, exported.zip);
