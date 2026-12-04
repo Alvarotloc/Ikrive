@@ -45,6 +45,7 @@ Ikrive es una aplicación open source y autoalojada (Docker) para gestionar tus 
 | 7. Pulido y release v0.1.0 | ✅ Hecha |
 | 8. App móvil | ✅ Hecha |
 | 9. Adopción y gastos reales (v0.4.0) | ⏳ Pendiente |
+| 10. Después de v0.4.0 | ⏳ Pendiente |
 
 **Pendientes conocidos:**
 - Ninguno. La imagen se publica en `ghcr.io/alvarotloc/ikrive` al empujar un tag `v*` (`.github/workflows/release.yml`).
@@ -260,9 +261,16 @@ Objetivo: que quien viene de otra app traiga su historial, que el coste total re
 - **Límites y registro de la API:** el límite cuenta toda petición que llega a la API, se escriba como se escriba, y la consola de auth escapa lo que escribe. Features: `api-request-hardening` y `rate-limit-head-get`.
 - **Cobertura del login:** un test que falle si se acepta cualquier contraseña. Feature: `wrong-password-test`.
 - **Rutas de Better Auth sin usar:** cerrar `/verify-password`, que admite más intentos de contraseña que el resto. Feature: `verify-password-disabled`.
-- **Después de v0.4.0:** `web-tests-order-independent` y `report-font-inflate`.
 - **Mantenimiento de la suite:** `tests-near-timeout`, `slow-and-flaky-tests` y `slow-data-dir-test` arreglan el test lento del zip de exportación y el test intermitente de la cámara, que ponen la CI en rojo, y el test lento de `DATA_DIR` en la API.
 - **Cierre:** `release-v0-4-0`.
+
+### Fase 10: después de v0.4.0
+Lo detectado durante la fase 9 que no entra en la release.
+
+- **Suite de web:** tests independientes del orden. Feature: `web-tests-order-independent`.
+- **Informe en PDF:** generarlo sin descomprimir las fuentes por cada glifo. Feature: `report-font-inflate`.
+- **Historiales largos:** la ficha del vehículo sin pintar miles de repostajes de golpe. Feature: `vehicle-history-paginated`.
+- **Import CSV en el móvil:** más rápido en modo local. Feature: `local-csv-import-speed`.
 
 ## Diseño
 
