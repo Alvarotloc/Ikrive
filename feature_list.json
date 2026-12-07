@@ -1733,7 +1733,7 @@
         "Prueba manual en el APK de las migraciones de account (#108): al actualizar sobre una instalación de v0.3.0 con datos en modo local, la base se abre y los datos siguen intactos"
       ],
       "sdd": false,
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": 94,
@@ -1885,6 +1885,35 @@
         "Hay una medición reproducible del import local de 3000 filas antes y después del cambio, documentada en progress/",
         "El import local de 3000 filas tarda como mucho la mitad que antes, con el mismo resultado (mismas filas creadas, omitidas y con error)",
         "La pantalla sigue sin bloquearse durante el import",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 113,
+      "name": "release-notes-from-changelog",
+      "phase": "10",
+      "title": "Notas de la GitHub Release desde el CHANGELOG",
+      "description": "Detectado en la revisión de #93. El workflow de release (.github/workflows/release.yml) crea la GitHub Release con --generate-notes, así que las notas no incluyen los avisos de «Antes de actualizar» del CHANGELOG y hay que editarlas a mano después del tag. Usar como cuerpo de la release la sección del CHANGELOG de la versión del tag. Va después de release-v0-4-0.",
+      "acceptance": [
+        "Al publicar un tag vX.Y.Z, la GitHub Release usa como notas la sección [X.Y.Z] de CHANGELOG.md, incluido su apartado «Antes de actualizar» si lo tiene",
+        "Si el CHANGELOG no tiene sección para la versión del tag, el workflow falla con un mensaje claro en vez de publicar notas vacías",
+        "La extracción de la sección está cubierta por un test o se puede probar en local con un comando documentado",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 114,
+      "name": "csv-import-card-expenses",
+      "phase": "10",
+      "title": "La tarjeta del import CSV menciona los otros gastos",
+      "description": "Detectado en la revisión de #93. La tarjeta de Ajustes y la descripción de la pantalla del import CSV (i18n importCsv.description y su description interna, en es y en) solo hablan de repostajes, mantenimientos y lecturas de kilometraje, pero el import también crea otros gastos. Va después de release-v0-4-0.",
+      "acceptance": [
+        "Los textos de la tarjeta de Ajustes y de la pantalla del import CSV mencionan los otros gastos, en español y en inglés",
+        "Los tests de la página de ajustes y del import siguen en verde (actualizados si comprueban el texto)",
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
