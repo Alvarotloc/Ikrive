@@ -7,11 +7,13 @@
 - 🚗 **Vehículos**: marca, modelo, matrícula, VIN, foto y kilometraje.
 - 🔧 **Mantenimiento**: cambios de aceite, neumáticos, ITV, averías… con sus facturas adjuntas.
 - ⏰ **Recordatorios** por fecha o por kilometraje, con aviso semanal para actualizar los km (in-app y push vía ntfy, Gotify, Apprise o webhook) y feed de calendario.
-- ⛽ **Repostajes y estadísticas**: km al año, consumo, coste por km y coste total de propiedad.
+- ⛽ **Repostajes, otros gastos y estadísticas**: seguro, impuestos, peajes, parking y multas junto al combustible y el mantenimiento; km al año, consumo, coste por km y coste total de propiedad.
+- 📑 **Documentos con caducidad**: póliza, permiso de circulación, ITV… con sus archivos, aviso antes de que caduquen y evento en el calendario.
 - 📄 **Informe de venta**: un PDF (y un enlace público) con todo el historial y las facturas para vender mejor y más rápido.
-- 📦 **Tus datos son tuyos**: export e import en un zip, PWA instalable y varias cuentas en la misma instancia.
+- 📦 **Tus datos son tuyos**: trae tu historial desde Fuelio, Drivvo, LubeLogger o cualquier CSV, export e import en un zip, PWA instalable y varias cuentas en la misma instancia.
+- 🔑 **Inicio de sesión único (opcional)**: entra con tu proveedor de identidad OIDC (Authentik, Keycloak, Authelia…).
 
-> Estado: **v0.3.0**, con app de Android conectada a tu servidor o con los datos solo en el teléfono, y fotos con la cámara del móvil ([docs/mobile.md](docs/mobile.md)). Cambios en el [CHANGELOG](CHANGELOG.md).
+> Estado: **v0.4.0**, con importación de CSV desde otras apps, otros gastos, documentos con caducidad y login con OIDC, además de la app de Android conectada a tu servidor o con los datos solo en el teléfono ([docs/mobile.md](docs/mobile.md)). Cambios en el [CHANGELOG](CHANGELOG.md).
 
 ![Inicio con el garaje](docs/screenshots/dashboard.png)
 
@@ -47,6 +49,7 @@ La [guía de autoalojamiento](docs/self-hosting.md) cuenta el resto:
 - [Copias de seguridad: volumen `/data` y export por usuario](docs/self-hosting.md#copias-de-seguridad)
 - [Exposición a internet para los enlaces públicos](docs/self-hosting.md#exposición-a-internet)
 - [Lanzar los jobs de recordatorios a mano](docs/self-hosting.md#lanzar-los-jobs-a-mano)
+- [Inicio de sesión con OIDC (SSO)](docs/self-hosting.md#inicio-de-sesión-con-oidc-sso)
 - [App de Android (APK) y PWA en iPhone](docs/mobile.md)
 
 ## Desarrollo
@@ -76,7 +79,7 @@ Más detalles sobre la arquitectura y cómo contribuir en [CONTRIBUTING.md](CONT
 - [x] Informe de venta (PDF y enlace público)
 - [x] Exportar/importar, PWA y release v0.1.0
 - [x] App móvil: [app de Android](docs/mobile.md) con modo «Mi servidor» y modo «En este teléfono» sin servidor (v0.2.0), y fotos con la cámara (v0.3.0)
-- [ ] v0.4.0: importar desde Fuelio, Drivvo, LubeLogger y CSV genéricos, otros gastos (seguro, impuestos, peajes…), documentos con caducidad y login OIDC/SSO
+- [x] v0.4.0: importar desde Fuelio, Drivvo, LubeLogger y CSV genéricos, otros gastos (seguro, impuestos, peajes…), documentos con caducidad y login OIDC/SSO
 
 ## Licencia
 
