@@ -6,11 +6,63 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-07
+
+Importar el historial desde otras apps, otros gastos del vehículo, documentos con caducidad e inicio de sesión con OIDC (SSO). Cierra la fase de adopción y gastos reales.
+
+### Antes de actualizar
+
+- **Un zip exportado con v0.4.0 no vuelve a una versión anterior.** Si lo importas en una instancia con v0.3.0 o anterior, se pierden **sin ningún aviso** los otros gastos y los documentos, con sus archivos adjuntos; el resto se importa. No se soporta volver a una versión anterior: guarda la [copia del volumen](docs/self-hosting.md#copia-del-volumen-data) de antes de actualizar si quieres poder hacerlo.
+- **Si desplegaste `main` con OIDC configurado antes de esta versión:** al arrancar, una migración crea un índice único para las identidades de OIDC y, si la misma identidad del proveedor estaba vinculada a **usuarios distintos**, **borra todas esas vinculaciones** (los usuarios y sus datos se conservan, pero dejan de poder entrar con esa identidad). No se puede deshacer: **haz una [copia del volumen `/data`](docs/self-hosting.md#copia-del-volumen-data) antes de actualizar**. Si solo has usado versiones publicadas, no te afecta: el login con OIDC llega en esta versión.
+
+### Added
+
+#### Importar desde otras apps
+
+- **Importar desde otra app** (tarjeta en *Ajustes*): trae a un vehículo los repostajes, mantenimientos, otros gastos y lecturas de km de un CSV de Fuelio, Drivvo o LubeLogger, que se detectan solos, o de cualquier CSV, eligiendo qué columna es cada campo. Pide el formato de fecha o el separador decimal solo si no se pueden deducir.
+- Vista previa antes de guardar nada, con las filas válidas, duplicadas y con error (y el motivo de las 50 primeras). Repetir la importación no duplica nada; las filas que contradicen el kilometraje del vehículo o tienen fecha futura se omiten y se explican. Avisa si las notas o la gasolinera de los repostajes no se importan, si el fichero puede no estar en UTF-8 y si sus unidades no coinciden con las de *Ajustes*.
+- Ficheros de hasta 5 MiB. Funciona con servidor y en el modo «En este teléfono».
+
+#### Otros gastos
+
+- Sección **Otros gastos** en la ficha del vehículo: seguro, impuestos, peajes, parking, multas y varios, con fecha, importe, título y descripción opcionales; filtro por categoría, edición y borrado.
+- Las estadísticas los incluyen: en el **coste total** (con su desglose), en la métrica nueva **Otros gastos por km** y en las gráficas **Gasto por mes** y **Gasto por categoría**.
+
+#### Documentos con caducidad
+
+- Sección **Documentos** en la ficha del vehículo: seguro, permiso de circulación, ITV u otros, con fecha de vencimiento opcional, días de aviso (30 por defecto), notas y archivos adjuntos (varios por documento, con los mismos formatos y límites que las facturas). Cada uno muestra si está vigente, próximo a caducar o caducado.
+- **Renovar** cambia solo la fecha de vencimiento y conserva los archivos anteriores; se pueden añadir los nuevos en el mismo paso.
+- Aviso en la campana (y por los canales de notificación, con servidor) cuando un documento está a punto de caducar y cuando caduca; al renovarlo vuelve a avisar con la fecha nueva.
+- **Añadir al calendario** crea un evento de día completo en la fecha de vencimiento (Google Calendar, Outlook, `.ics` en la web o el calendario del teléfono en la app).
+- **Hacer foto** en el alta, en la renovación y en «Archivos», también con la recuperación de la foto si Android cierra la app con la cámara abierta.
+- Funciona con servidor y en el modo «En este teléfono».
+
+#### Inicio de sesión con OIDC (SSO)
+
+- Inicio de sesión opcional con tu proveedor de identidad (Authentik, Keycloak, Authelia, Zitadel…), configurado con las variables `OIDC_*` ([guía](docs/self-hosting.md#inicio-de-sesión-con-oidc-sso)). El login de la web y el de la app de Android en «Mi servidor» muestran **Entrar con** y el nombre del proveedor; el inicio de sesión con contraseña sigue disponible.
+- En la app de Android, el login se abre en el navegador del sistema y se vuelve a la app con **Abrir la app**.
+- Una cuenta existente se vincula sola si el email está verificado en el proveedor y en Ikrive, o desde *Ajustes* en la web. Respeta `DISABLE_SIGNUP` y las cuentas desactivadas. Ikrive no guarda los tokens del proveedor.
+
+#### Proyecto
+
+- README en inglés (con la versión en español en `README.es.md`), política de seguridad (`SECURITY.md`), código de conducta y plantillas de issues y pull requests.
+
+### Changed
+
+- Los otros gastos y los documentos (con sus archivos) entran en el zip de «Descargar mis datos» y en su import, con servidor y en el teléfono. Un zip de una versión anterior se sigue importando igual.
+- El import de un zip aplica los mismos límites que al crear cada dato: un valor fuera de rango se rechaza (`400`, con dónde está) antes de guardar nada, y un canal de notificación con la configuración no válida rechaza el import en lugar de omitirse. La matrícula y el VIN se guardan en mayúsculas, como al crearlos.
+- Se cierra la ruta `/api/auth/verify-password` de Better Auth, que la app no usa y permitía probar contraseñas más deprisa que el login.
+- Dependencias con vulnerabilidades conocidas actualizadas a versiones corregidas.
+
 ### Fixed
 
+- El límite de peticiones de la API ya no se puede esquivar escribiendo la ruta de otra forma (por ejemplo `/%61pi/…`), tampoco el de 10 descargas por minuto de los informes de venta; los registros de autenticación que escribe Ikrive salen escapados y en una línea.
 - El límite de 10 descargas por minuto de los informes de venta en PDF (el enlace público y la descarga con sesión) ya no se duplica con peticiones HEAD: un HEAD a esas rutas responde 405 con `Allow: GET` sin generar el PDF y cuenta en el límite general de la API.
+- Una petición a `/api/auth/*` con un host o protocolo no válido responde 400 en lugar de 500.
+- En los campos de números enteros (kilometraje, año del vehículo, intervalos y días de aviso de las reglas de mantenimiento…) un decimal como «1.5» se marca como error en lugar de guardarse como 15. Se siguen admitiendo los separadores de miles («12.345»).
 - Un repostaje con un solo precio ya no guarda un precio calculado por encima del máximo (1 000 000 000): al crearlo o editarlo, con servidor y en el modo «En este teléfono», se rechaza con el error en el campo enviado (el otro precio, o la cantidad si solo se cambia esta), y el import CSV lo reporta como fila fuera de rango sin importarla. Así la copia de «Descargar mis datos» vuelve a importarse sin errores.
 - Un repostaje con un solo precio ya no guarda un precio calculado que se redondea a 0 (por ejemplo, 10 000 litros por 0,01 €): al crearlo o editarlo, con servidor y en el modo «En este teléfono», se rechaza con el error en el campo enviado (o en la cantidad si solo se cambia esta), y el import CSV lo reporta como fila fuera de rango sin importarla. Así la copia de «Descargar mis datos» vuelve a hacer ida y vuelta sin errores.
+- En escritorio, los títulos de los listados de mantenimientos, repostajes, otros gastos y lecturas de km quedan alineados aunque las etiquetas tengan distinto ancho.
 
 ## [0.3.0] - 2026-11-20
 
@@ -137,7 +189,8 @@ Primera versión pública.
 - Guía de autoalojamiento ([docs/self-hosting.md](docs/self-hosting.md)): instalación, variables de entorno, copias de seguridad y exposición a internet.
 - Capturas del README generadas con Playwright (`pnpm screenshots`) y tests E2E contra el build de producción.
 
-[Unreleased]: https://github.com/alvarotloc/ikrive/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/alvarotloc/ikrive/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/alvarotloc/ikrive/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/alvarotloc/ikrive/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/alvarotloc/ikrive/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/alvarotloc/ikrive/releases/tag/v0.1.0
