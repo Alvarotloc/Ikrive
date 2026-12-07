@@ -1719,7 +1719,7 @@
       "name": "release-v0-4-0",
       "phase": "9",
       "title": "Release v0.4.0 y cierre de la fase 9",
-      "description": "CHANGELOG, versión de los package.json, estado de la fase en docs/PLAN.md y README. El tag v0.4.0 solo se sube con confirmación explícita del humano tras el merge. Va después de data-import-strict-schemas (#98), que entra en esta versión. También va después de api-request-hardening (#101), tests-near-timeout (#102), rate-limit-head-get (#103) y wrong-password-test (#104). Y después de oidc-account-unique (#108).",
+      "description": "CHANGELOG, versión de los package.json, estado de la fase en docs/PLAN.md y README. El tag v0.4.0 solo se sube con confirmación explícita del humano tras el merge. Va después de data-import-strict-schemas (#98), que entra en esta versión. También va después de api-request-hardening (#101), tests-near-timeout (#102), rate-limit-head-get (#103) y wrong-password-test (#104). Y después de oidc-account-unique (#108), fuel-computed-price-cap (#109) y fuel-computed-price-zero (#110). Las pruebas manuales en el APK de #86, #90 y #108 se hicieron por adb el 2026-12-04 sobre main (118353c), ver progress/current.md; queda la de OIDC.",
       "acceptance": [
         "CHANGELOG.md tiene la sección [0.4.0] con fecha y [Unreleased] queda vacío",
         "La versión de todos los package.json del monorepo es 0.4.0",
@@ -1733,7 +1733,7 @@
         "Prueba manual en el APK de las migraciones de account (#108): al actualizar sobre una instalación de v0.3.0 con datos en modo local, la base se abre y los datos siguen intactos"
       ],
       "sdd": false,
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 94,
@@ -1800,9 +1800,9 @@
     {
       "id": 105,
       "name": "web-tests-order-independent",
-      "phase": "9",
+      "phase": "10",
       "title": "Tests de web independientes del orden",
-      "description": "Detectado en la revisión de #102. Con vitest --sequence.shuffle fallan entre 4 y 9 tests de web, los mismos en main antes de #102: dependen del estado que dejan otros tests de su fichero. Va después de release-v0-4-0.",
+      "description": "Detectado en la revisión de #102. Con vitest --sequence.shuffle fallan entre 4 y 9 tests de web, los mismos en main antes de #102: dependen del estado que dejan otros tests de su fichero. Va después de release-v0-4-0 (fase 10).",
       "acceptance": [
         "El informe lista los tests que fallan en orden aleatorio y el estado compartido que lo causa",
         "Los tests de apps/web pasan con --sequence.shuffle con 10 semillas distintas, anotadas en el informe, sin saltar tests ni quitar aserciones",
@@ -1815,9 +1815,9 @@
     {
       "id": 106,
       "name": "report-font-inflate",
-      "phase": "9",
+      "phase": "10",
       "title": "Generar el informe sin descomprimir las fuentes por cada glifo",
-      "description": "Detectado en #102. fontkit descomprime la tabla de glifos entera de las fuentes WOFF por cada glifo, con tiny-inflate en JavaScript: unos dos tercios del tiempo de generar un informe, en la API y en el modo local del móvil. Los tests de la API lo evitan con zlib (apps/api/test/setup.ts); producción no se ha tocado. Va después de release-v0-4-0.",
+      "description": "Detectado en #102. fontkit descomprime la tabla de glifos entera de las fuentes WOFF por cada glifo, con tiny-inflate en JavaScript: unos dos tercios del tiempo de generar un informe, en la API y en el modo local del móvil. Los tests de la API lo evitan con zlib (apps/api/test/setup.ts); producción no se ha tocado. Va después de release-v0-4-0 (fase 10).",
       "acceptance": [
         "El informe mide el tiempo de generar un informe de venta antes y después con el código de producción (sin el sustituto de los tests), y baja al menos a la mitad en la API",
         "El PDF conserva el texto extraído, el número de páginas y las fuentes incrustadas, en la API y en el modo local",
@@ -1859,6 +1859,65 @@
       ],
       "sdd": true,
       "status": "done"
+    },
+    {
+      "id": 111,
+      "name": "vehicle-history-paginated",
+      "phase": "10",
+      "title": "Ficha del vehículo con historiales largos",
+      "description": "Detectado en las pruebas manuales de #93. La ficha del vehículo pinta todos los repostajes de golpe (fuel-logs-section.tsx hace .map sobre la lista entera): con 3000 repostajes importados de otra app tarda unos 4 s en abrir en el móvil, la página se hace interminable y la accesibilidad de Android no llega a leerla. Revisar también mantenimientos y gastos. Va después de release-v0-4-0.",
+      "acceptance": [
+        "La ficha del vehículo muestra un número acotado de repostajes (y de mantenimientos y gastos si les pasa lo mismo) y permite ver el resto sin cargar la lista entera en el DOM",
+        "Con 3000 repostajes la ficha abre sin pintar las 3000 filas; hay un test que lo comprueba",
+        "El orden y los totales del vehículo no cambian",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 112,
+      "name": "local-csv-import-speed",
+      "phase": "10",
+      "title": "Import CSV más rápido en modo local",
+      "description": "Detectado en las pruebas manuales de #93. En el móvil, en modo «En este teléfono», importar 3000 repostajes de un CSV tardó unos 65 s (la pantalla no se bloquea, pero es lento). Medir dónde se va el tiempo (validación por fila, transacciones, lecturas de odómetro) antes de proponer el cambio. Va después de release-v0-4-0.",
+      "acceptance": [
+        "Hay una medición reproducible del import local de 3000 filas antes y después del cambio, documentada en progress/",
+        "El import local de 3000 filas tarda como mucho la mitad que antes, con el mismo resultado (mismas filas creadas, omitidas y con error)",
+        "La pantalla sigue sin bloquearse durante el import",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 113,
+      "name": "release-notes-from-changelog",
+      "phase": "10",
+      "title": "Notas de la GitHub Release desde el CHANGELOG",
+      "description": "Detectado en la revisión de #93. El workflow de release (.github/workflows/release.yml) crea la GitHub Release con --generate-notes, así que las notas no incluyen los avisos de «Antes de actualizar» del CHANGELOG y hay que editarlas a mano después del tag. Usar como cuerpo de la release la sección del CHANGELOG de la versión del tag. Va después de release-v0-4-0.",
+      "acceptance": [
+        "Al publicar un tag vX.Y.Z, la GitHub Release usa como notas la sección [X.Y.Z] de CHANGELOG.md, incluido su apartado «Antes de actualizar» si lo tiene",
+        "Si el CHANGELOG no tiene sección para la versión del tag, el workflow falla con un mensaje claro en vez de publicar notas vacías",
+        "La extracción de la sección está cubierta por un test o se puede probar en local con un comando documentado",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 114,
+      "name": "csv-import-card-expenses",
+      "phase": "10",
+      "title": "La tarjeta del import CSV menciona los otros gastos",
+      "description": "Detectado en la revisión de #93. La tarjeta de Ajustes y la descripción de la pantalla del import CSV (i18n importCsv.description y su description interna, en es y en) solo hablan de repostajes, mantenimientos y lecturas de kilometraje, pero el import también crea otros gastos. Va después de release-v0-4-0.",
+      "acceptance": [
+        "Los textos de la tarjeta de Ajustes y de la pantalla del import CSV mencionan los otros gastos, en español y en inglés",
+        "Los tests de la página de ajustes y del import siguen en verde (actualizados si comprueban el texto)",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
     }
   ]
 }

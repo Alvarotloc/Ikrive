@@ -44,10 +44,11 @@ Ikrive es una aplicación open source y autoalojada (Docker) para gestionar tus 
 | 6. Informe de venta | ✅ Hecha |
 | 7. Pulido y release v0.1.0 | ✅ Hecha |
 | 8. App móvil | ✅ Hecha |
-| 9. Adopción y gastos reales (v0.4.0) | ⏳ Pendiente |
+| 9. Adopción y gastos reales (v0.4.0) | ✅ Hecha |
+| 10. Después de v0.4.0 | ⏳ Pendiente |
 
 **Pendientes conocidos:**
-- Ninguno. La imagen se publica en `ghcr.io/alvarotloc/ikrive` al empujar un tag `v*` (`.github/workflows/release.yml`).
+- Ninguno. La imagen se publica en `ghcr.io/alvarotloc/ikrive` y la APK firmada en la GitHub Release al empujar un tag `v*` (`.github/workflows/release.yml`).
 
 ---
 
@@ -58,7 +59,7 @@ Ikrive es una aplicación open source y autoalojada (Docker) para gestionar tus 
 | Monorepo | pnpm workspaces (pnpm 11: builds nativos permitidos con `allowBuilds` en `pnpm-workspace.yaml`) |
 | Backend | Fastify 5 + `fastify-type-provider-zod` (zod 4) |
 | ORM / BD | Drizzle ORM + better-sqlite3 (WAL, foreign keys); migraciones generadas con drizzle-kit (`casing: snake_case`) |
-| Auth | Better Auth (email y contraseña, sesiones en cookie; OIDC como plugin futuro) |
+| Auth | Better Auth (email y contraseña, sesiones en cookie y token para la app; OIDC opcional con un proveedor propio en `apps/api/src/oidc/`, fase 9) |
 | Jobs | `croner`, dentro del mismo proceso (fase 4) |
 | PDF | `@react-pdf/renderer` + `pdf-lib` para anexar facturas (fase 6) |
 | Ficheros | Disco local en `/data/uploads` (`lib/storage.ts`) + `@fastify/multipart` + `sharp` |
@@ -126,7 +127,7 @@ Ya existen:
   - Es la fuente única del kilometraje y se valida que sea monótono respecto a las lecturas vecinas (`findOdometerConflict` en `packages/shared`). Las lecturas del mismo día pueden ir en cualquier orden.
   - Solo las lecturas `manual` se borran directamente; las demás se gestionarán desde su registro de origen.
 
-Pendientes:
+Añadidas en las fases siguientes:
 
 - **maintenance_records**: vehicle_id, fecha, km, categoría, título, descripción, taller, coste, `schedule_id?` e `include_in_report`.
   - Al crearlo se genera una lectura de odómetro.
@@ -134,11 +135,13 @@ Pendientes:
   - Al registrar un mantenimiento vinculado se recalcula el siguiente vencimiento.
 - **fuel_logs**: fecha, km, cantidad (L o kWh), precio total, precio por unidad, `full_tank` y `missed_previous`.
   - También genera una lectura de odómetro.
-- **attachments**: owner, `entity_type`/`entity_id`, nombre original, mime, tamaño, sha256, ruta en disco con nombre aleatorio y tipo.
+- **attachments**: owner, `entity_type` (`maintenance` | `document`)/`entity_id`, nombre original, mime, tamaño, sha256, ruta en disco con nombre aleatorio y tipo.
   - Se descargan solo a través de la API y con control de acceso.
 - **notifications**: user_id, tipo, título, cuerpo, enlace, `dedupe_key` único y `read_at`.
 - **notification_channels**: `ntfy|gotify|apprise|webhook`, config JSON, activo y último error.
 - **report_shares**: token, opciones de privacidad, `expires_at` y `revoked_at`.
+- **expenses** (fase 9): vehicle_id, fecha, categoría (`EXPENSE_CATEGORIES`), `title?`, `description?` y coste. Sin km ni adjuntos; se borran con el vehículo.
+- **vehicle_documents** (fase 9): vehicle_id, tipo (`DOCUMENT_TYPES`), título, `expiry_date?`, `warn_days` y `notes?`, con adjuntos. El estado (vigente, próximo, caducado) no se guarda: se calcula al leer en la zona horaria del usuario.
 - **data_imports**: user_id, `data_sha256` (SHA-256 del `data.json` importado) y fecha, con índice único `(user_id, data_sha256)`: el mismo export no se importa dos veces en una cuenta. Se borra en cascada con la cuenta y no se exporta.
 
 Los enums ya están definidos en `packages/shared/src/enums.ts`.
@@ -260,9 +263,20 @@ Objetivo: que quien viene de otra app traiga su historial, que el coste total re
 - **Límites y registro de la API:** el límite cuenta toda petición que llega a la API, se escriba como se escriba, y la consola de auth escapa lo que escribe. Features: `api-request-hardening` y `rate-limit-head-get`.
 - **Cobertura del login:** un test que falle si se acepta cualquier contraseña. Feature: `wrong-password-test`.
 - **Rutas de Better Auth sin usar:** cerrar `/verify-password`, que admite más intentos de contraseña que el resto. Feature: `verify-password-disabled`.
-- **Después de v0.4.0:** `web-tests-order-independent` y `report-font-inflate`.
-- **Mantenimiento de la suite:** `tests-near-timeout`, `slow-and-flaky-tests` y `slow-data-dir-test` arreglan el test lento del zip de exportación y el test intermitente de la cámara, que ponen la CI en rojo, y el test lento de `DATA_DIR` en la API.
-- **Cierre:** `release-v0-4-0`.
+- **Mantenimiento de la suite:** `tests-near-timeout`, `slow-and-flaky-tests` y `slow-data-dir-test` arreglan el test lento del zip de exportación y el test intermitente de la cámara, que ponen la CI en rojo, y el test lento de `DATA_DIR` en la API. `vitest-cache-new-migrations` evita que la caché de Vitest oculte migraciones nuevas.
+- **Repostajes con un solo precio:** el precio calculado no puede superar el máximo ni redondearse a 0, para que el export vuelva a importarse. Features: `fuel-computed-price-cap` y `fuel-computed-price-zero`.
+- **Listados alineados:** títulos en la misma columna en escritorio aunque las etiquetas tengan distinto ancho. Feature: `list-badge-column-alignment`.
+- **Cierre:** `release-v0-4-0`. Con v0.4.0 la fase 9 queda cerrada; lo pendiente que se detectó durante ella está en la fase 10.
+
+### Fase 10: después de v0.4.0
+Lo detectado durante la fase 9 que no entra en la release.
+
+- **Suite de web:** tests independientes del orden. Feature: `web-tests-order-independent`.
+- **Informe en PDF:** generarlo sin descomprimir las fuentes por cada glifo. Feature: `report-font-inflate`.
+- **Historiales largos:** la ficha del vehículo sin pintar miles de repostajes de golpe. Feature: `vehicle-history-paginated`.
+- **Import CSV en el móvil:** más rápido en modo local. Feature: `local-csv-import-speed`.
+- **Notas de la release:** la GitHub Release toma sus notas del CHANGELOG. Feature: `release-notes-from-changelog`.
+- **Import CSV:** la tarjeta de Ajustes menciona los otros gastos. Feature: `csv-import-card-expenses`.
 
 ## Diseño
 

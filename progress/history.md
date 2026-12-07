@@ -1082,3 +1082,14 @@
 - **Avisos pendientes:** el test del modo local no cubre el caso con `pricePerUnit` enviado (mismo helper, cubierto en shared y API).
 - **Gate 1:** «aprobado». Tras Gate 1, el implementer se bloqueó en T5: dos tests de #109 partían de `quantity 10000 / totalPrice 1` (pricePerUnit 0); el humano aceptó cambiar ese dato a `totalPrice: 10` sin tocar aserciones (T5 y T9 actualizadas).
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-07 — #93 release-v0-4-0
+
+- **Rama:** `feat/release-v0-4-0` (`sdd: false`, guiada por los `acceptance`). Replanificación previa: #105 y #106 pasan a la fase 10 con #111 y #112 (hallazgos de las pruebas manuales) y #113 y #114 (de la revisión).
+- **Cambios:** `CHANGELOG.md` `[0.4.0] - 2026-12-07` con «Antes de actualizar» (zip de v0.4.0 en versiones anteriores; la migración OIDC borra identidades repetidas, copia antes), Added, Changed y Fixed (incluidas #109 y #110); `0.4.0` en los 7 `package.json`; `docs/PLAN.md` fase 9 ✅ y fase 10 nueva; README en/es, `docs/mobile.md`, `docs/self-hosting.md` (con el aviso de que cerrar sesión no cierra la del proveedor); placeholder `0.4.0` en `bug_report.yml`.
+- **Pruebas manuales:** en el APK por adb (2026-12-04, `main` `118353c` sobre una debug con datos locales): #108 migraciones OK, #86 import CSV OK (3000 filas en ~65 s, #112), #90 documentos OK (cámara, recuperación tras matar el proceso, calendario). OIDC (#91, #92, #100) OK el 2026-12-07 por el humano con Keycloak 26 e Ikrive por HTTPS con `tailscale serve`, en navegador y APK.
+- **Revisión:** APPROVED a la primera (`progress/review_release-v0-4-0.md`).
+- **Tests:** api 870, web 1014, shared 362, db 3, e2e unitarios 6. `pnpm harness --full` en verde.
+- **Sin probar:** la CI y los E2E de Playwright, antes del PR.
+- **Avisos pendientes:** las notas de la GitHub Release salen de `--generate-notes`; tras el tag hay que poner a mano la sección `[0.4.0]` con `gh release edit` (#113 lo automatiza).
+- **Gate 2:** «merge» → PR.

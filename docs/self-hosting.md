@@ -47,7 +47,7 @@ Requisitos: Docker con el plugin `docker compose`.
 docker compose pull && docker compose up -d
 ```
 
-Descarga la última imagen y recrea el contenedor; las migraciones nuevas se aplican al arrancar. Haz antes una [copia del volumen](#copia-del-volumen-data). Para fijar una versión concreta en lugar de `latest`, cambia la etiqueta de `image` en `docker-compose.yml` (por ejemplo `ghcr.io/alvarotloc/ikrive:0.3.0` o `:0.3`).
+Descarga la última imagen y recrea el contenedor; las migraciones nuevas se aplican al arrancar. Haz antes una [copia del volumen](#copia-del-volumen-data). Para fijar una versión concreta en lugar de `latest`, cambia la etiqueta de `image` en `docker-compose.yml` (por ejemplo `ghcr.io/alvarotloc/ikrive:0.4.0` o `:0.4`).
 
 ## Variables de entorno
 
@@ -74,7 +74,7 @@ Se leen del `.env` (`env_file` en `docker-compose.yml`). Los booleanos admiten `
 | `HOST` | `0.0.0.0` | Interfaz en la que escucha el servidor. **Lo fija la imagen**: no lo cambies |
 | `DATA_DIR` | `./data` (`/data` en la imagen) | Carpeta de la base de datos y de los ficheros subidos. **Lo fija la imagen**: monta el volumen en `/data` en lugar de cambiarlo |
 | `WEB_DIST_DIR` | — (`/app/public` en la imagen) | Carpeta con la web compilada que sirve la API. **Lo fija la imagen**: no lo cambies |
-| `IKRIVE_VERSION` | `0.0.0-dev` (`0.0.0` en una imagen construida sin `--build-arg VERSION`) | Versión que muestra la instancia y que se guarda en los exports. **La fija la imagen** al construirse a partir del tag (por ejemplo `v0.3.0`); un `docker build` local sin `--build-arg VERSION=…` la deja en `0.0.0` |
+| `IKRIVE_VERSION` | `0.0.0-dev` (`0.0.0` en una imagen construida sin `--build-arg VERSION`) | Versión que muestra la instancia y que se guarda en los exports. **La fija la imagen** al construirse a partir del tag (por ejemplo `v0.4.0`); un `docker build` local sin `--build-arg VERSION=…` la deja en `0.0.0` |
 
 ## Inicio de sesión con OIDC (SSO)
 
@@ -117,6 +117,7 @@ La barra final de `OIDC_ISSUER_URL` forma parte del `issuer` de Authentik: compr
 
 - **Primer inicio de sesión con el proveedor:** si no hay ninguna cuenta con ese email, se crea una, salvo con `DISABLE_SIGNUP=true` (entonces el login vuelve con un aviso de que el registro está cerrado; la primera cuenta de la instancia siempre se puede crear).
 - **Usuarios que ya tienen contraseña:** al entrar con el proveedor reciben «Ya hay una cuenta con ese email». Tienen que entrar con su contraseña y, **desde la web**, vincular la cuenta en *Ajustes › Inicio de sesión con …*. Para vincular, el email del proveedor tiene que ser el de la cuenta y el proveedor tiene que marcarlo como verificado (`email_verified`). La contraseña se conserva y se puede volver a vincular cuando quieras.
+- **Cerrar sesión:** cierra la sesión de Ikrive, no la del proveedor. Si el proveedor sigue con la sesión abierta en ese navegador, «Entrar con …» vuelve a entrar sin pedir la contraseña. En un ordenador compartido, cierra también la sesión del proveedor.
 - **Aviso: emails reciclados.** Ikrive identifica a cada persona por la cuenta del proveedor y, al vincular, por su email. Si tu proveedor permite que una dirección de email que ya usó alguien pase a otra persona (cuentas borradas cuyo email se reutiliza), quien herede esa dirección podría vincularse a la cuenta de Ikrive que la usaba. Usa un proveedor que no recicle emails o no reasignes direcciones de usuarios que tienen cuenta en Ikrive.
 
 ### En la app de Android
@@ -161,7 +162,7 @@ El contenedor se ejecuta como el usuario `node` (uid 1000) y es el dueño de los
 
 ### Export e import por usuario
 
-Cada usuario puede descargar sus datos en *Ajustes › Descargar mis datos* (`GET /api/me/export`): un zip con `data.json` (ajustes, vehículos, lecturas del odómetro, mantenimientos, programaciones, repostajes y canales de notificación) y los ficheros de las facturas y las fotos.
+Cada usuario puede descargar sus datos en *Ajustes › Descargar mis datos* (`GET /api/me/export`): un zip con `data.json` (ajustes, vehículos, lecturas del odómetro, mantenimientos, programaciones, repostajes, otros gastos, documentos y canales de notificación) y los ficheros de las facturas, de los documentos y las fotos.
 
 Para restaurarlo, en otra cuenta o en otra instancia, usa *Ajustes › Importar datos*:
 
@@ -169,6 +170,10 @@ Para restaurarlo, en otra cuenta o en otra instancia, usa *Ajustes › Importar 
 - La moneda y las unidades del export deben coincidir con las de los ajustes de la cuenta.
 - El zip no puede superar `IMPORT_MAX_MB` (ni su contenido descomprimido) y cada fichero sigue limitado por `MAX_UPLOAD_MB`.
 - Un mismo export no se importa dos veces en la misma cuenta: el segundo intento se rechaza (`409`) con el aviso «Este export ya se importó en tu cuenta».
+- Cada dato debe cumplir los mismos límites que al crearlo: si alguno no los cumple, se rechaza el import entero (`400`) sin guardar nada.
+- Importa el zip en la misma versión de Ikrive o en una posterior. En una anterior a v0.4.0 se pierden sin aviso los otros gastos y los documentos con sus archivos.
+
+Para traer el historial de otra app (Fuelio, Drivvo, LubeLogger o un CSV cualquiera) a un vehículo, usa *Ajustes › Importar desde otra app*, con vista previa antes de guardar.
 
 El export **no sustituye** a la copia del volumen: no incluye la cuenta ni su contraseña, las sesiones, las notificaciones recibidas, los enlaces públicos de los informes ni la URL del calendario. Los tokens de los canales de notificación no se exportan, así que los canales que tenían token no se importan: vuelve a crearlos en Ajustes.
 
