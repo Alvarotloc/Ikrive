@@ -3,18 +3,18 @@ import { screen, waitFor } from '@testing-library/react';
 import { Toaster, toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setLocalMode } from '@/lib/app-mode';
+import { trackImports } from '@/test/module-imports';
 import { mockApi, renderWithProviders, setServerMode } from '@/test/render';
 import { AddToCalendarMenu } from './add-to-calendar';
 
-/**
- * The phone calendar: only `features/calendar/actions.ts` loads it, and only in the native app. `loaded`
- * turns true the first time it is imported (then it stays in the module cache: web tests go first).
- */
-const nativeCalendar = vi.hoisted(() => ({ loaded: false, createDeviceEvent: vi.fn() }));
-vi.mock('@/lib/native-calendar', () => {
-  nativeCalendar.loaded = true;
-  return { createDeviceEvent: nativeCalendar.createDeviceEvent };
+/** The phone calendar: only `features/calendar/actions.ts` loads it, and only in the native app. */
+const nativeCalendar = vi.hoisted(() => {
+  const createDeviceEvent = vi.fn();
+  return { createDeviceEvent, module: () => ({ createDeviceEvent }) };
 });
+vi.mock('@/lib/native-calendar', () => nativeCalendar.module());
+/** Whether the current test imported the phone calendar module. */
+const nativeCalendarModule = trackImports('@/lib/native-calendar', nativeCalendar.module);
 
 const schedule = (overrides: Partial<MaintenanceSchedule> = {}): MaintenanceSchedule => ({
   id: 's1',
@@ -69,7 +69,7 @@ describe('AddToCalendarMenu', () => {
 
     const items = await screen.findAllByRole('menuitem');
     expect(items.map((item) => item.textContent)).toEqual(['Google Calendar', 'Outlook', 'Descargar .ics']);
-    expect(nativeCalendar.loaded).toBe(false);
+    expect(nativeCalendarModule.loaded).toBe(false);
   });
 
   it('links Google and Outlook in a new tab', async () => {

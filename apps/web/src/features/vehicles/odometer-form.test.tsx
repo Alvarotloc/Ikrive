@@ -1,6 +1,6 @@
 import { DEFAULT_USER_SETTINGS } from '@ikrive/shared';
 import { act, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import i18n from '@/i18n';
 import { mockApi, renderWithProviders } from '@/test/render';
 import { OdometerForm } from './odometer-form';
@@ -8,10 +8,6 @@ import { OdometerForm } from './odometer-form';
 const vehicle = { id: 'v1', odometer: { value: 50_000, date: '2026-01-10' } };
 
 describe('OdometerForm', () => {
-  afterEach(async () => {
-    await i18n.changeLanguage('es');
-  });
-
   it('shows the backwards-odometer error on the field when the API answers 409', async () => {
     const fetchMock = mockApi({
       'GET /settings': { body: DEFAULT_USER_SETTINGS },

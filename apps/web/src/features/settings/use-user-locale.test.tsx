@@ -1,6 +1,6 @@
 import { DEFAULT_USER_SETTINGS, type Me, type UserSettings } from '@ikrive/shared';
 import { screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import i18n from '@/i18n';
 import { type MockRoutes, mockApi, mockMediaQuery } from '@/test/render';
 import { renderApp } from '@/test/render-app';
@@ -22,11 +22,6 @@ function renderSignedIn(path: string, routes: MockRoutes) {
 }
 
 describe('user locale', () => {
-  afterEach(async () => {
-    await i18n.changeLanguage('es');
-    localStorage.clear();
-  });
-
   it('shows the authenticated app in the locale saved in the settings', async () => {
     expect(i18n.language).toBe('es');
     const settings: UserSettings = { ...DEFAULT_USER_SETTINGS, locale: 'en' };

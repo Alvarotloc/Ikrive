@@ -2,6 +2,7 @@ import { DEFAULT_USER_SETTINGS, type Me, type NotificationList } from '@ikrive/s
 import { useQuery } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { trackImports } from '@/test/module-imports';
 import { mockApi, mockMediaQuery, renderWithProviders, setServerMode } from '@/test/render';
 import { renderApp } from '@/test/render-app';
 import { LocalRemindersRefresh } from './local-reminders-refresh';
@@ -9,32 +10,26 @@ import { notificationsQuery } from './queries';
 
 /**
  * The plugin side: `onAppResume` keeps the listener so the test can bring the app back. `gate`, when set,
- * holds the subscription until it settles. `loaded` turns true the first time the module is imported (then
- * it stays in the module cache: the web and server mode test goes first).
+ * holds the subscription until it settles.
  */
 const native = vi.hoisted(() => {
   const state = {
     listener: null as (() => void) | null,
-    loaded: false,
     gate: null as Promise<void> | null,
   };
   const stop = vi.fn(async () => {
     state.listener = null;
   });
-  return {
-    state,
-    stop,
-    onAppResume: vi.fn(async (listener: () => void) => {
-      if (state.gate) await state.gate;
-      state.listener = listener;
-      return stop;
-    }),
-  };
+  const onAppResume = vi.fn(async (listener: () => void) => {
+    if (state.gate) await state.gate;
+    state.listener = listener;
+    return stop;
+  });
+  return { state, stop, onAppResume, module: () => ({ onAppResume }) };
 });
-vi.mock('@/lib/native-app-state', () => {
-  native.state.loaded = true;
-  return { onAppResume: native.onAppResume };
-});
+vi.mock('@/lib/native-app-state', () => native.module());
+/** Whether the current test imported the native app state module. */
+const nativeAppState = trackImports('@/lib/native-app-state', native.module);
 
 /** The phone notifications of the server mode's layouts. */
 vi.mock('@/lib/native-notifications', () => ({
@@ -80,7 +75,6 @@ afterEach(() => {
 });
 
 describe('LocalRemindersRefresh', () => {
-  // First: once a test imports the module, it stays in the module cache.
   it('server mode and web never listen for resume', async () => {
     mockMediaQuery(true);
     mockApi({
@@ -102,7 +96,7 @@ describe('LocalRemindersRefresh', () => {
     await renderApp('/settings');
     expect(await screen.findByRole('heading', { name: 'Notificaciones del teléfono' })).toBeInTheDocument();
 
-    expect(native.state.loaded).toBe(false);
+    expect(nativeAppState.loaded).toBe(false);
     expect(native.onAppResume).not.toHaveBeenCalled();
   });
 
@@ -115,7 +109,7 @@ describe('LocalRemindersRefresh', () => {
 
     expect(await screen.findByText('2 sin leer')).toBeInTheDocument();
     expect(requests()).toBe(2);
-    expect(native.state.loaded).toBe(true);
+    expect(nativeAppState.loaded).toBe(true);
   });
 
   it('removes the listener on unmount', async () => {

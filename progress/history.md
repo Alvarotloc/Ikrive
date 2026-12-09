@@ -1093,3 +1093,15 @@
 - **Sin probar:** la CI y los E2E de Playwright, antes del PR.
 - **Avisos pendientes:** las notas de la GitHub Release salen de `--generate-notes`; tras el tag hay que poner a mano la sección `[0.4.0]` con `gh release edit` (#113 lo automatiza).
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-09 — #105 web-tests-order-independent
+
+- **Rama:** `feat/web-tests-order-independent` (`sdd: false`, guiada por los `acceptance`). Antes, en `main`: plan de las fases 10 y 11 (#115–#128) en `feature_list.json` y `docs/PLAN.md` (`329ed22`).
+- **Causas (las tres en código común):** el flag `loaded` de los mocks de `lib/native-*` sobrevivía entre tests porque Vitest cachea el módulo mockeado todo el fichero (6 ficheros); el store de módulo de Sonner repetía los toasts activos en cada `Toaster` nuevo; `use-user-locale.test.tsx` volvía i18n a `es` antes del `cleanup()`, con la app aún montada.
+- **Cambios:** helper `apps/web/src/test/module-imports.ts` (`trackImports`, reinicia el flag y vuelve a registrar el mock con `vi.doMock` antes de cada test) con su test; `src/test/setup.ts` hace `toast.dismiss()` y vuelve a `es` tras `cleanup()` y antes de `localStorage.clear()`; 8 ficheros de test adaptados; `CONTRIBUTING.md` › Tests documenta el orden independiente y `trackImports`.
+- **Verificación:** 10 semillas del implementer (1, 2, 3, 42, 123, 777, 2026, 9999, 31337, 65535) y 2 del reviewer (4242, 8675309), todas 1020/1020. Suites con `--maxWorkers=14` y de una en una (aprobado por el humano: ~5 min de CPU).
+- **Revisión:** APPROVED a la primera (`progress/review_web-tests-order-independent.md`), con pruebas de mutación del helper y del setup.
+- **Tests:** web 1020 (antes 1014). `pnpm harness --full` en verde.
+- **Sin probar:** la CI y los E2E de Playwright, antes del PR.
+- **Avisos pendientes:** un rodeo para toasts antiguos en `settings-page.test.tsx` y los `toast.dismiss()` de 28 ficheros sobran ahora; inocuo, limpiable en otra feature.
+- **Gate 2:** «merge» → PR.

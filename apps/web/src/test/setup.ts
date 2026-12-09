@@ -26,7 +26,7 @@ window.scrollTo = () => {};
 // element they look at: with those rules a call costs 3.5 times more, which was half of the time of the
 // slowest tests. The app's own CSS is not loaded in tests either, so nothing here depends on it: it is imported
 // now, before any test, and its stylesheet removed.
-await import('sonner');
+const { toast } = await import('sonner');
 for (const style of document.head.querySelectorAll('style')) {
   if (style.textContent.includes('[data-sonner-toaster]')) style.remove();
 }
@@ -51,10 +51,17 @@ beforeEach(() => {
   takeUnmockedRequests();
 });
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  // Sonner keeps its toasts in a module-level store and replays the active ones to every new `Toaster`: a
+  // toast of this test would show up again in the next one. Dismissed once the `Toaster` is unmounted.
+  toast.dismiss();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  // Back to Spanish if the test switched the language (the user's settings, a choice in Settings). Here,
+  // after `cleanup`: a hook of the test file runs before it, while the app is still mounted and can switch
+  // it again. And before clearing `localStorage`, where `languageChanged` remembers the language.
+  if (i18n.language !== 'es') await i18n.changeLanguage('es');
   // Back to same-origin mode (no server URL nor token, no local mode flag) for the next test, with the
   // HTTP `DataSource` and without the local database a test may have opened.
   localStorage.clear();

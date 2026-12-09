@@ -45,7 +45,8 @@ Ikrive es una aplicación open source y autoalojada (Docker) para gestionar tus 
 | 7. Pulido y release v0.1.0 | ✅ Hecha |
 | 8. App móvil | ✅ Hecha |
 | 9. Adopción y gastos reales (v0.4.0) | ✅ Hecha |
-| 10. Después de v0.4.0 | ⏳ Pendiente |
+| 10. Fiabilidad e integración (v0.5.0) | ⏳ Pendiente |
+| 11. Costes, correo e idiomas (v0.6.0) | ⏳ Pendiente |
 
 **Pendientes conocidos:**
 - Ninguno. La imagen se publica en `ghcr.io/alvarotloc/ikrive` y la APK firmada en la GitHub Release al empujar un tag `v*` (`.github/workflows/release.yml`).
@@ -268,8 +269,10 @@ Objetivo: que quien viene de otra app traiga su historial, que el coste total re
 - **Listados alineados:** títulos en la misma columna en escritorio aunque las etiquetas tengan distinto ancho. Feature: `list-badge-column-alignment`.
 - **Cierre:** `release-v0-4-0`. Con v0.4.0 la fase 9 queda cerrada; lo pendiente que se detectó durante ella está en la fase 10.
 
-### Fase 10: después de v0.4.0
-Lo detectado durante la fase 9 que no entra en la release.
+### Fase 10: fiabilidad e integración
+Objetivo: que los datos estén a salvo sin intervención, que Ikrive se pueda integrar con scripts y Home Assistant, y que los avisos y gastos se adelanten al usuario. Cierra con la release v0.5.0.
+
+Lo detectado durante la fase 9 que no entró en v0.4.0:
 
 - **Suite de web:** tests independientes del orden. Feature: `web-tests-order-independent`.
 - **Informe en PDF:** generarlo sin descomprimir las fuentes por cada glifo. Feature: `report-font-inflate`.
@@ -277,6 +280,23 @@ Lo detectado durante la fase 9 que no entra en la release.
 - **Import CSV en el móvil:** más rápido en modo local. Feature: `local-csv-import-speed`.
 - **Notas de la release:** la GitHub Release toma sus notas del CHANGELOG. Feature: `release-notes-from-changelog`.
 - **Import CSV:** la tarjeta de Ajustes menciona los otros gastos. Feature: `csv-import-card-expenses`.
+
+Nuevo (2026-12-09):
+
+- **Backups automáticos:** copia coherente de la base y de los adjuntos en `/data/backups`, con horario y retención por entorno, desactivada salvo que se configure. Solo con servidor. Feature: `server-backups`.
+- **Tokens de API y OpenAPI:** tokens personales para scripts e integraciones (sin acceso a admin ni a la gestión de la cuenta) y especificación OpenAPI generada desde los esquemas zod, con un ejemplo de Home Assistant que envía el kilometraje. Solo con servidor. Features: `api-tokens-api`, `api-tokens-web` y `api-openapi-docs`.
+- **Aviso por fecha estimada:** un plan por km avisa también cuando, al ritmo actual, vencerá dentro de su plazo en días. En servidor y en local. Feature: `schedule-estimated-date-alert`.
+- **Gastos recurrentes:** un gasto con intervalo en meses se crea solo cuando toca, y renovar un documento puede registrar a la vez su coste como gasto. En servidor y en local. Features: `recurring-expenses-api` y `recurring-expenses-web`.
+- **Cierre:** `release-v0-5-0`.
+
+### Fase 11: costes, correo e idiomas
+Para la release v0.6.0.
+
+- **Previsión de costes:** lo que costará cada vehículo en los próximos 12 meses, a partir de planes, gastos recurrentes y ritmo de km. Feature: `cost-forecast`.
+- **Correo:** SMTP opcional como canal de notificación y, con él, recuperar la contraseña. Features: `smtp-email-channel` y `password-reset-email`.
+- **Idiomas:** preparar las traducciones de la comunidad y añadir al menos un idioma. Feature: `community-translations`.
+- **Híbridos enchufables:** repostajes de combustible y de carga en el mismo vehículo, con consumos separados. Features: `plug-in-hybrid-api` y `plug-in-hybrid-web`.
+- **Fuera por ahora:** compartir vehículos entre usuarios (cambia la autorización por propiedad en toda la API), el paso servidor → teléfono y el OCR de facturas.
 
 ## Diseño
 

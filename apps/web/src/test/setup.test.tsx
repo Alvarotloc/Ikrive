@@ -1,5 +1,7 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { Toaster, toast } from 'sonner';
 import { describe, expect, it } from 'vitest';
+import i18n from '@/i18n';
 import { authClient } from '@/lib/auth-client';
 import { mockApi } from './render';
 import { takeUnmockedRequests } from './unmocked-requests';
@@ -36,10 +38,46 @@ describe('component test setup', () => {
   });
 
   it('has removed the stylesheet Sonner adds when it is imported', async () => {
-    const { Toaster } = await import('sonner');
-
     render(<Toaster />);
 
     expect(document.styleSheets).toHaveLength(0);
+  });
+
+  // Both tests show a toast: whichever runs second proves `setup.ts` dismissed the one of the other.
+  it('shows no toast of an earlier test (first toast)', async () => {
+    render(<Toaster />);
+
+    toast('Toast de prueba 1');
+
+    // The `Toaster` replays the active toasts after a tick, before showing the new one.
+    expect(await screen.findByText('Toast de prueba 1')).toBeInTheDocument();
+    expect(screen.getAllByText(/^Toast de prueba/)).toHaveLength(1);
+  });
+
+  it('shows no toast of an earlier test (second toast)', async () => {
+    render(<Toaster />);
+
+    toast('Toast de prueba 2');
+
+    // The `Toaster` replays the active toasts after a tick, before showing the new one.
+    expect(await screen.findByText('Toast de prueba 2')).toBeInTheDocument();
+    expect(screen.getAllByText(/^Toast de prueba/)).toHaveLength(1);
+  });
+
+  // Both tests switch to English: whichever runs second proves `setup.ts` went back to Spanish.
+  it('starts in Spanish even if an earlier test switched the language (first switch)', async () => {
+    expect(i18n.language).toBe('es');
+
+    await i18n.changeLanguage('en');
+
+    expect(localStorage.getItem('ikrive.locale')).toBe('en');
+  });
+
+  it('starts in Spanish even if an earlier test switched the language (second switch)', async () => {
+    expect(i18n.language).toBe('es');
+
+    await i18n.changeLanguage('en');
+
+    expect(localStorage.getItem('ikrive.locale')).toBe('en');
   });
 });

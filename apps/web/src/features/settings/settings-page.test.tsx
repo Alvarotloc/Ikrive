@@ -1,30 +1,32 @@
 import { DEFAULT_USER_SETTINGS, type Me, type UserSettings } from '@ikrive/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { trackImports } from '@/test/module-imports';
 import { mockApi, mockMediaQuery, setServerMode } from '@/test/render';
 import { renderApp } from '@/test/render-app';
 
-/**
- * The phone notifications: only the root and app layouts and the settings card load it, and only in the
- * native app.
- * `loaded` turns true the first time it is imported (then it stays in the module cache: web tests go first).
- */
-const native = vi.hoisted(() => ({
-  loaded: false,
-  getNotificationPermission: vi.fn(),
-  requestNotificationPermission: vi.fn(),
-  showNotifications: vi.fn(),
-  onNotificationTap: vi.fn(async () => async () => {}),
-}));
-vi.mock('@/lib/native-notifications', () => {
-  native.loaded = true;
+/** The phone notifications: only the root and app layouts and the settings card load it, and only in the native app. */
+const native = vi.hoisted(() => {
+  const getNotificationPermission = vi.fn();
+  const requestNotificationPermission = vi.fn();
+  const showNotifications = vi.fn();
+  const onNotificationTap = vi.fn(async () => async () => {});
   return {
-    getNotificationPermission: native.getNotificationPermission,
-    requestNotificationPermission: native.requestNotificationPermission,
-    showNotifications: native.showNotifications,
-    onNotificationTap: native.onNotificationTap,
+    getNotificationPermission,
+    requestNotificationPermission,
+    showNotifications,
+    onNotificationTap,
+    module: () => ({
+      getNotificationPermission,
+      requestNotificationPermission,
+      showNotifications,
+      onNotificationTap,
+    }),
   };
 });
+vi.mock('@/lib/native-notifications', () => native.module());
+/** Whether the current test imported the phone notifications module. */
+const nativeNotifications = trackImports('@/lib/native-notifications', native.module);
 
 const me: Me = { id: 'u1', name: 'Ana', email: 'ana@example.com', role: 'user' };
 
@@ -166,7 +168,7 @@ describe('settings page', () => {
 
     expect(await screen.findByRole('heading', { name: 'Tus datos' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Notificaciones del teléfono' })).not.toBeInTheDocument();
-    expect(native.loaded).toBe(false);
+    expect(nativeNotifications.loaded).toBe(false);
   });
 
   it('native: shows the phone notifications card', async () => {
@@ -179,7 +181,7 @@ describe('settings page', () => {
 
     expect(await screen.findByRole('heading', { name: 'Notificaciones del teléfono' })).toBeInTheDocument();
     expect(await screen.findByText(/^Activadas/)).toBeInTheDocument();
-    expect(native.loaded).toBe(true);
+    expect(nativeNotifications.loaded).toBe(true);
     expect(native.requestNotificationPermission).not.toHaveBeenCalled();
   });
 });
