@@ -1918,6 +1918,248 @@
       ],
       "sdd": true,
       "status": "pending"
+    },
+    {
+      "id": 115,
+      "name": "server-backups",
+      "phase": "10",
+      "title": "Copias de seguridad automáticas del servidor",
+      "description": "Hoy el backup consiste en copiar /data, que con el contenedor en marcha y SQLite en WAL no es del todo seguro. Un job de croner hace una copia coherente de la base de datos (VACUUM INTO o la API de backup de better-sqlite3) y de los adjuntos en /data/backups, con horario y retención configurables por entorno. Desactivado salvo que se configure. Solo con servidor.",
+      "acceptance": [
+        "Con BACKUP_CRON (o el nombre que fije el spec) configurado, el job crea en /data/backups una copia fechada con la base de datos y los adjuntos; sin configurarlo no se crea nada",
+        "La copia de la base se hace con el servidor escribiendo y se abre sin errores (test que escribe durante la copia y luego abre la copia y comprueba integrity_check)",
+        "Se conservan solo las N copias más recientes que indica la retención; las demás se borran",
+        "Si una copia falla, los administradores reciben una notificación in-app y por sus canales, y el siguiente intento se ejecuta con normalidad",
+        "El admin puede lanzar el backup a mano desde la ejecución de jobs existente (admin-run-jobs)",
+        "docs/self-hosting.md documenta la configuración y cómo restaurar una copia",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 116,
+      "name": "api-tokens-api",
+      "phase": "10",
+      "title": "Tokens de API personales en la API",
+      "description": "Tokens de larga duración para scripts e integraciones (p. ej. Home Assistant enviando el kilometraje real), con el plugin apiKey de Better Auth o equivalente. Un token actúa como su usuario en las rutas /api de sus datos, nunca en las de administración ni en las de gestionar tokens o la cuenta. Solo con servidor.",
+      "acceptance": [
+        "Endpoints para crear, listar y revocar tokens propios; el valor del token solo se devuelve al crearlo y en la base se guarda su hash",
+        "Una petición con un token válido accede a los datos de su usuario (p. ej. POST de una lectura de odómetro) y a nada de otro usuario (404)",
+        "Un token revocado, caducado o de un usuario desactivado responde 401",
+        "Con un token no se puede usar ninguna ruta de admin ni crear o revocar tokens, ni cambiar la contraseña o la cuenta (403)",
+        "Las peticiones con token cuentan para el rate limit de la API",
+        "Se guarda la fecha de último uso de cada token",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 117,
+      "name": "api-tokens-web",
+      "phase": "10",
+      "title": "Tokens de API en Ajustes",
+      "description": "Sección de Ajustes para crear, ver y revocar los tokens de api-tokens-api (#116). Oculta en el modo «En este teléfono». Va después de #116.",
+      "acceptance": [
+        "Desde Ajustes se crea un token con nombre y caducidad opcional, y el valor se muestra una sola vez con un botón de copiar",
+        "La lista muestra nombre, fecha de creación, último uso y caducidad, y revocar pide confirmación",
+        "La sección no aparece en el modo local",
+        "Tests de componente cubren crear, mostrar una vez y revocar",
+        "Todos los textos existen en es y en",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 118,
+      "name": "api-openapi-docs",
+      "phase": "10",
+      "title": "Documentación OpenAPI de la API",
+      "description": "Especificación OpenAPI generada a partir de los esquemas zod de fastify-type-provider-zod, servida por la API y con una página de referencia, para que los tokens de #116 sirvan de algo sin leer el código. Incluye un ejemplo de Home Assistant que envía el kilometraje. Va después de #116.",
+      "acceptance": [
+        "GET /api/openapi.json (o la ruta que fije el spec) devuelve una especificación OpenAPI 3 válida (test que la valida) con las rutas públicas de datos y el esquema de autenticación por token",
+        "Las rutas de admin y las internas de Better Auth no aparecen en la especificación",
+        "Hay una página de referencia navegable servida por la propia instancia, sin recursos de CDN externos",
+        "docs/ documenta cómo crear un token y un ejemplo de Home Assistant (rest_command o similar) que registra una lectura de odómetro",
+        "Un test falla si una ruta nueva de datos queda fuera de la especificación",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 119,
+      "name": "schedule-estimated-date-alert",
+      "phase": "10",
+      "title": "Avisar por la fecha estimada de los planes por km",
+      "description": "Idea a futuro de maintenance-schedules-api: el estado de un plan solo usa la fecha por meses y los km reales, y la fecha estimada se informa pero no avisa. Con esta feature, si al ritmo de km actual el plan vencerá dentro de su plazo de aviso en días, pasa a «próximo» y avisa, en servidor y en local con las mismas funciones puras de packages/shared.",
+      "acceptance": [
+        "Un plan por km cuya fecha estimada cae dentro de warn_days pasa a «próximo» aunque falten más km que warn_distance (tests unitarios en packages/shared)",
+        "Sin datos suficientes para estimar el ritmo, el comportamiento es el de hoy",
+        "Genera una única notificación (dedupe) y no repite el aviso cuando después llega el de km del mismo vencimiento",
+        "El modo local genera el mismo aviso",
+        "La UI indica cuándo el aviso se debe a la fecha estimada, en es y en",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 120,
+      "name": "recurring-expenses-api",
+      "phase": "10",
+      "title": "Gastos recurrentes en la API y en local",
+      "description": "El seguro, el impuesto o una plaza de garaje se repiten. Un gasto puede marcarse como recurrente con un intervalo en meses; cuando llega la fecha de la siguiente vez, se crea solo y se avisa al usuario. En servidor con el job diario y en local al abrir la app, con las mismas funciones puras. Entra en export/import.",
+      "acceptance": [
+        "Un gasto puede llevar un intervalo en meses (y fecha de fin opcional) y la API devuelve la fecha de la siguiente vez",
+        "Al llegar esa fecha se crea un gasto igual con la fecha nueva, una sola vez aunque el job corra varias veces o haya pasado tiempo sin ejecutarse (crea las que falten)",
+        "Se notifica al usuario cada gasto creado automáticamente, por la app y sus canales",
+        "Quitar la recurrencia o borrar el gasto deja de generar más; los ya creados se conservan",
+        "El DataSource local ofrece lo mismo y genera los gastos al abrir la app o volver a primer plano",
+        "El zip de export/import conserva la recurrencia y un zip antiguo se sigue importando",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 121,
+      "name": "recurring-expenses-web",
+      "phase": "10",
+      "title": "Gastos recurrentes y renovación con gasto en la web",
+      "description": "En el formulario de gastos, marcar uno como recurrente y ver su siguiente fecha (#120). Al renovar un documento (vehicle-documents-web), opción de registrar a la vez su coste como gasto (p. ej. renovar la póliza crea el gasto de seguro), recurrente o no. Va después de #120.",
+      "acceptance": [
+        "El formulario de gastos permite indicar el intervalo y la fecha de fin, y la lista distingue los gastos recurrentes y muestra su siguiente fecha",
+        "Al renovar un documento se puede indicar un coste y se crea un gasto con la categoría propuesta según el tipo de documento (editable) y la fecha de la renovación",
+        "Renovar sin coste se comporta como hoy",
+        "Funciona en servidor y en modo local",
+        "Tests de componente cubren el formulario recurrente y la renovación con y sin coste",
+        "Todos los textos existen en es y en",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 122,
+      "name": "release-v0-5-0",
+      "phase": "10",
+      "title": "Release v0.5.0 y cierre de la fase 10",
+      "description": "CHANGELOG, versión de los package.json, estado de la fase en docs/PLAN.md y README. El tag v0.5.0 solo se sube con confirmación explícita del humano tras el merge. Va después del resto de features de la fase 10.",
+      "acceptance": [
+        "CHANGELOG.md tiene la sección [0.5.0] con fecha y [Unreleased] queda vacío",
+        "La versión de todos los package.json del monorepo es 0.5.0",
+        "docs/PLAN.md marca la fase 10 como hecha y el README refleja las funciones nuevas",
+        "Las notas de la release incluyen un apartado «Antes de actualizar» si alguna migración o cambio de configuración lo requiere",
+        "pnpm harness --full pasa en verde",
+        "Prueba manual en el APK de los gastos recurrentes y del aviso por fecha estimada en modo local"
+      ],
+      "sdd": false,
+      "status": "pending"
+    },
+    {
+      "id": 123,
+      "name": "cost-forecast",
+      "phase": "11",
+      "title": "Previsión de costes de los próximos 12 meses",
+      "description": "Estimación de lo que costará cada vehículo en los próximos 12 meses a partir de los planes de mantenimiento (con su coste medio histórico), los gastos recurrentes (#120) y el ritmo de km y consumo. Funciones puras en packages/shared, en servidor y en local. Va después de #120.",
+      "acceptance": [
+        "Funciones puras en packages/shared calculan la previsión por mes y por concepto (combustible, mantenimiento, gastos) con tests unitarios",
+        "La ficha o las estadísticas del vehículo muestran la previsión y de qué sale cada parte",
+        "Sin historial suficiente se indica que no hay datos en vez de mostrar 0",
+        "Funciona en servidor y en modo local",
+        "Todos los textos existen en es y en",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 124,
+      "name": "smtp-email-channel",
+      "phase": "11",
+      "title": "Correo por SMTP como canal de notificación",
+      "description": "Configuración SMTP opcional por entorno y canal de notificación por correo junto a ntfy, Gotify, Apprise y webhook. Sin SMTP configurado, todo sigue igual. Solo con servidor.",
+      "acceptance": [
+        "Con las variables SMTP_* configuradas, el usuario puede añadir un canal de correo, probarlo y recibir por él los avisos",
+        "Sin SMTP configurado, el canal de correo no se ofrece",
+        "Un fallo de envío se guarda como último error del canal, como en los demás",
+        "Tests con un servidor SMTP falso cubren envío y error",
+        "docs/self-hosting.md documenta la configuración",
+        "Todos los textos existen en es y en",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 125,
+      "name": "password-reset-email",
+      "phase": "11",
+      "title": "Recuperar la contraseña por correo",
+      "description": "«He olvidado mi contraseña» con el flujo de Better Auth, solo cuando hay SMTP configurado (#124). Hoy solo el admin puede ayudar a quien pierde la contraseña. Va después de #124.",
+      "acceptance": [
+        "Con SMTP, el login ofrece «He olvidado mi contraseña» y el usuario recibe un enlace de un solo uso y con caducidad para fijar una nueva",
+        "La respuesta es la misma exista o no el correo, y la ruta tiene rate limit",
+        "Sin SMTP el enlace no aparece y la ruta no está disponible",
+        "Un usuario desactivado no puede restablecer la contraseña",
+        "Al restablecerla se cierran las sesiones abiertas",
+        "Todos los textos existen en es y en",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 126,
+      "name": "community-translations",
+      "phase": "11",
+      "title": "Traducciones de la comunidad y un idioma nuevo",
+      "description": "Preparar el proyecto para que la comunidad añada idiomas (guía en CONTRIBUTING y, si encaja, Weblate) y añadir al menos un idioma nuevo (alemán, francés o portugués, a elegir en el spec). Incluye la web, los mensajes de zod, las notificaciones y el PDF del informe.",
+      "acceptance": [
+        "Un test falla si a un idioma le faltan claves respecto al español o el inglés",
+        "El idioma nuevo se puede elegir en Ajustes y cubre web, validaciones, notificaciones e informe de venta",
+        "Fechas, números y moneda se formatean según el idioma",
+        "CONTRIBUTING.md explica cómo añadir o completar un idioma",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 127,
+      "name": "plug-in-hybrid-api",
+      "phase": "11",
+      "title": "Híbridos enchufables en la API y en local",
+      "description": "FUEL_TYPES no distingue un híbrido enchufable, y cada repostaje usa una sola unidad. Un PHEV registra combustible (L) y carga eléctrica (kWh) en el mismo vehículo, con consumos y costes separados en las estadísticas. En servidor, en local, en export/import y en el import CSV.",
+      "acceptance": [
+        "Existe el tipo de combustible de híbrido enchufable y sus repostajes indican si son de combustible o de carga",
+        "Las estadísticas calculan consumo por separado (L/100 km y kWh/100 km) y el coste por km con ambos (tests en packages/shared)",
+        "Los vehículos y repostajes existentes no cambian",
+        "El DataSource local y el zip de export/import lo soportan, y un zip antiguo se sigue importando",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 128,
+      "name": "plug-in-hybrid-web",
+      "phase": "11",
+      "title": "Híbridos enchufables en la web",
+      "description": "Formulario de repostaje con elección entre combustible y carga para un PHEV, y estadísticas con los dos consumos. Va después de #127.",
+      "acceptance": [
+        "Para un PHEV, el formulario de repostaje pregunta si es combustible o carga y usa la unidad correspondiente",
+        "Las estadísticas y gráficos muestran los dos consumos por separado",
+        "El resto de tipos de vehículo no cambia",
+        "Tests de componente cubren el formulario y las estadísticas de un PHEV",
+        "Todos los textos existen en es y en",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
     }
   ]
 }
