@@ -3,27 +3,25 @@ import { Toaster, toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CaptureTarget } from '@/features/mobile/camera-restore';
 import { setLocalMode } from '@/lib/app-mode';
+import { trackImports } from '@/test/module-imports';
 import { renderWithProviders } from '@/test/render';
 import { CameraCaptureButton } from './camera-capture-button';
 
-/**
- * The native side: the camera permission and the pending capture. `loaded` turns true the first time the
- * module is imported (then it stays in the module cache: the web test goes first).
- */
-const native = vi.hoisted(() => ({
-  state: { loaded: false },
-  isCameraGranted: vi.fn(async () => true),
-  savePendingCapture: vi.fn(async (_json: string) => {}),
-  clearPendingCapture: vi.fn(async () => {}),
-}));
-vi.mock('@/lib/native-camera', () => {
-  native.state.loaded = true;
+/** The native side: the camera permission and the pending capture. */
+const native = vi.hoisted(() => {
+  const isCameraGranted = vi.fn(async () => true);
+  const savePendingCapture = vi.fn(async (_json: string) => {});
+  const clearPendingCapture = vi.fn(async () => {});
   return {
-    isCameraGranted: native.isCameraGranted,
-    savePendingCapture: native.savePendingCapture,
-    clearPendingCapture: native.clearPendingCapture,
+    isCameraGranted,
+    savePendingCapture,
+    clearPendingCapture,
+    module: () => ({ isCameraGranted, savePendingCapture, clearPendingCapture }),
   };
 });
+vi.mock('@/lib/native-camera', () => native.module());
+/** Whether the current test imported the native camera module. */
+const nativeCamera = trackImports('@/lib/native-camera', native.module);
 
 const TARGET: CaptureTarget = { kind: 'invoice', vehicleId: 'v1', recordId: 'r1' };
 const OPENED_AT = Date.UTC(2026, 10, 19, 10, 15, 30, 500);
@@ -59,7 +57,6 @@ afterEach(() => {
 });
 
 describe('CameraCaptureButton', () => {
-  // First: once a test imports the module, it stays in the module cache.
   it('web: opens the camera without saving anything nor loading native code', async () => {
     const { user, openCamera, onFile } = setup();
 
@@ -70,7 +67,7 @@ describe('CameraCaptureButton', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(onFile).toHaveBeenCalledTimes(1);
-    expect(native.state.loaded).toBe(false);
+    expect(nativeCamera.loaded).toBe(false);
     expect(native.savePendingCapture).not.toHaveBeenCalled();
     expect(native.clearPendingCapture).not.toHaveBeenCalled();
   });

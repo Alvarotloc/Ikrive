@@ -1,21 +1,25 @@
 // @vitest-environment jsdom
 // The web path clicks a temporary `<a>`: it needs a DOM, unlike the rest of the pure-logic tests.
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { trackImports } from '@/test/module-imports';
 import { mockObjectUrls } from '@/test/render';
 import { downloadBlob, openBlob, saveExportedFile } from './download';
 
-/** `loaded` turns true when `download.ts` imports `./native-files` for the first time. */
-const native = vi.hoisted(() => ({ loaded: false, saveFile: vi.fn(), openFile: vi.fn() }));
-vi.mock('./native-files', () => {
-  native.loaded = true;
-  return { saveFile: native.saveFile, openFile: native.openFile };
+const native = vi.hoisted(() => {
+  const saveFile = vi.fn();
+  const openFile = vi.fn();
+  return { saveFile, openFile, module: () => ({ saveFile, openFile }) };
 });
-/** `loaded` turns true when `download.ts` imports `./native-export` for the first time. */
-const nativeExport = vi.hoisted(() => ({ loaded: false, shareExportFile: vi.fn() }));
-vi.mock('./native-export', () => {
-  nativeExport.loaded = true;
-  return { shareExportFile: nativeExport.shareExportFile };
+vi.mock('./native-files', () => native.module());
+/** Whether `download.ts` imported `./native-files` in the current test. */
+const nativeFiles = trackImports('@/lib/native-files', native.module);
+const nativeExport = vi.hoisted(() => {
+  const shareExportFile = vi.fn();
+  return { shareExportFile, module: () => ({ shareExportFile }) };
 });
+vi.mock('./native-export', () => nativeExport.module());
+/** Whether `download.ts` imported `./native-export` in the current test. */
+const nativeExportModule = trackImports('@/lib/native-export', nativeExport.module);
 
 /** Captures the temporary links that are clicked, with their attributes at click time. */
 function captureClicks() {
@@ -42,7 +46,6 @@ afterEach(() => {
   nativeExport.shareExportFile.mockReset();
 });
 
-// The web tests go first: once loaded, the mocked module stays in the module cache.
 describe('downloadBlob / openBlob on the web', () => {
   it('web: downloads through a temporary <a download> without loading the native module', async () => {
     const { createObjectURL } = mockObjectUrls();
@@ -53,7 +56,7 @@ describe('downloadBlob / openBlob on the web', () => {
     expect(createObjectURL).toHaveBeenCalledWith(pdf);
     expect(clicked).toEqual([{ href: 'blob:1', download: 'invoice.pdf', target: '', rel: '' }]);
     expect(document.querySelector('a')).toBeNull();
-    expect(native.loaded).toBe(false);
+    expect(nativeFiles.loaded).toBe(false);
   });
 
   it('web: opens in a new tab without loading the native module', async () => {
@@ -64,7 +67,7 @@ describe('downloadBlob / openBlob on the web', () => {
 
     expect(clicked).toEqual([{ href: 'blob:1', download: '', target: '_blank', rel: 'noopener' }]);
     expect(document.querySelector('a')).toBeNull();
-    expect(native.loaded).toBe(false);
+    expect(nativeFiles.loaded).toBe(false);
   });
 
   it('web: saves an exported blob with downloadBlob', async () => {
@@ -80,8 +83,8 @@ describe('downloadBlob / openBlob on the web', () => {
       'ikrive-export-2026-03-01.zip',
       'ikrive-export.zip',
     ]);
-    expect(native.loaded).toBe(false);
-    expect(nativeExport.loaded).toBe(false);
+    expect(nativeFiles.loaded).toBe(false);
+    expect(nativeExportModule.loaded).toBe(false);
   });
 });
 

@@ -17,33 +17,27 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { MODE_KEY } from '@/lib/app-mode';
+import { trackImports } from '@/test/module-imports';
 import { mockApi, renderWithProviders } from '@/test/render';
 import { renderApp } from '@/test/render-app';
 import { BackButtonHandler } from './back-button-handler';
 
-/**
- * The plugin side: `onBackButton` keeps the listener so the test can press back. `loaded` turns true the
- * first time the module is imported (then it stays in the module cache: the web test goes first).
- */
+/** The plugin side: `onBackButton` keeps the listener so the test can press back. */
 const native = vi.hoisted(() => {
-  const state: { listener: (() => void) | null; loaded: boolean } = { listener: null, loaded: false };
+  const state: { listener: (() => void) | null } = { listener: null };
   const stop = vi.fn(async () => {
     state.listener = null;
   });
-  return {
-    state,
-    stop,
-    minimizeApp: vi.fn(async () => {}),
-    onBackButton: vi.fn(async (listener: () => void) => {
-      state.listener = listener;
-      return stop;
-    }),
-  };
+  const minimizeApp = vi.fn(async () => {});
+  const onBackButton = vi.fn(async (listener: () => void) => {
+    state.listener = listener;
+    return stop;
+  });
+  return { state, stop, minimizeApp, onBackButton, module: () => ({ onBackButton, minimizeApp }) };
 });
-vi.mock('@/lib/native-back-button', () => {
-  native.state.loaded = true;
-  return { onBackButton: native.onBackButton, minimizeApp: native.minimizeApp };
-});
+vi.mock('@/lib/native-back-button', () => native.module());
+/** Whether the current test imported the native back button module. */
+const nativeBackButton = trackImports('@/lib/native-back-button', native.module);
 
 /** A screen with a dialog, a menu and a dialog that refuses Escape (a form that is saving). */
 function VehiclePage() {
@@ -123,7 +117,6 @@ afterEach(() => {
 });
 
 describe('BackButtonHandler', () => {
-  // First: once a native test imports the module, it stays in the module cache.
   it('web: never loads the native back button module', async () => {
     mockApi({
       'GET /me': { status: 401, body: { type: 'about:blank', title: 'Unauthorized', status: 401 } },
@@ -132,7 +125,7 @@ describe('BackButtonHandler', () => {
     await renderApp('/login');
 
     expect(await screen.findByRole('button', { name: 'Iniciar sesión' })).toBeInTheDocument();
-    expect(native.state.loaded).toBe(false);
+    expect(nativeBackButton.loaded).toBe(false);
     expect(native.onBackButton).not.toHaveBeenCalled();
   });
 
@@ -146,7 +139,7 @@ describe('BackButtonHandler', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(router.state.location.pathname).toBe('/vehicles/v1');
     expect(native.minimizeApp).not.toHaveBeenCalled();
-    expect(native.state.loaded).toBe(true);
+    expect(nativeBackButton.loaded).toBe(true);
   });
 
   it('closes an open menu without changing the route', async () => {
