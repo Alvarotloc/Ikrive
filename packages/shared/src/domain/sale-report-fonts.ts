@@ -1,7 +1,8 @@
 /**
- * `.woff` files of `@fontsource/*` embedded in the sale report (react-pdf cannot read woff2). Plain data,
- * exported from the package index so the API's `tsup.config.ts` and the web read them without loading
- * react-pdf.
+ * `.woff` files of `@fontsource/*` embedded in the sale report (react-pdf cannot read woff2). They are what the
+ * API bundle and the web build ship; react-pdf gets them converted to sfnt (`reportFontDataUrl` of
+ * `@ikrive/shared/sale-report-pdf`). Plain data, exported from the package index so the API's
+ * `tsup.config.ts` and the web read them without loading react-pdf.
  */
 export const REPORT_FONT_FILES = [
   { family: 'outfit', weight: 600, file: 'outfit-latin-600-normal.woff' },
