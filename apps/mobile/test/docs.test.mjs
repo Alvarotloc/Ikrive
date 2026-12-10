@@ -93,3 +93,14 @@ test('documents the camera photo recovery and the adb test', () => {
   assert.match(doc, /\*\*cancela\*\* la cámara/);
   assert.match(doc, /adb shell dumpsys activity exit-info com\.ikrive\.app/);
 });
+
+test('documents how release notes come from the changelog', () => {
+  const doc = read('docs/mobile.md');
+  const publish = doc.slice(doc.indexOf('## Publicar una versión'), doc.indexOf('### Clave de firma'));
+  assert.doesNotMatch(publish, /notas generadas/);
+  assert.match(publish, /### Notas de la release/);
+  assert.match(publish, /sección `## \[X\.Y\.Z\]` de `CHANGELOG\.md`/);
+  assert.match(publish, /Antes de actualizar/);
+  assert.match(publish, /el workflow falla antes de publicar/);
+  assert.match(publish, /node apps\/mobile\/scripts\/release-notes\.mjs vX\.Y\.Z/);
+});
