@@ -147,6 +147,13 @@
     "copy": "Copiar",
     "fileError": "No se ha podido abrir el archivo"
   },
+  "pager": {
+    "first": "Primera",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "last": "Última",
+    "range": "{{from}}–{{to}} de {{total}}"
+  },
   "files": {
     "shareTitle": "Guardar o compartir"
   },
@@ -340,6 +347,7 @@
     "edit": "Editar mantenimiento",
     "empty": "Todavía no hay mantenimientos registrados.",
     "filterLabel": "Filtrar por categoría",
+    "pagesLabel": "Páginas de mantenimientos",
     "all": "Todas",
     "created": "Mantenimiento añadido",
     "updated": "Mantenimiento actualizado",
@@ -392,6 +400,7 @@
   },
   "fuel": {
     "title": "Repostajes",
+    "pagesLabel": "Páginas de repostajes",
     "add": "Añadir repostaje",
     "edit": "Editar repostaje",
     "empty": "Todavía no hay repostajes registrados.",
@@ -435,6 +444,7 @@
     "edit": "Editar gasto",
     "empty": "Todavía no hay gastos registrados.",
     "filterLabel": "Filtrar por categoría",
+    "pagesLabel": "Páginas de gastos",
     "all": "Todas",
     "created": "Gasto añadido",
     "updated": "Gasto actualizado",
