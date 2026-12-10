@@ -1128,3 +1128,31 @@
 - **Sin probar:** la CI y los E2E de Playwright, antes del PR; TalkBack.
 - **Avisos pendientes:** el gráfico «Consumo por tramo» pinta un `<circle>` por tramo (~3000) y es lo que más pesa ahora → nueva feature #129 `stats-charts-long-history` (alta en esta rama). Tras «Última», el encabezado quedó una vez a 280 px en lugar de ~100 (algo por encima cambia de altura tras el scroll); no bloquea.
 - **Gate 1:** «aprobado con tus dos cambios». **Gate 2:** «merge» → PR.
+
+## 2026-12-10 — #112 local-csv-import-speed
+
+- **Rama:** `feat/local-csv-import-speed`. Spec en `specs/local-csv-import-speed/`: 12 requirements y 12 tasks. En Gate 1 entraron dos ajustes del leader: la prueba en el móvil pasa a recomendada en Gate 2, con su cifra en el CHANGELOG, y las dos mediciones de CPU quedan autorizadas de antemano.
+- **Medición primero:** `pnpm --filter @ikrive/web perf:csv-import` queda fuera de `pnpm test`.
+  - Motor puenteado: cada llamada resuelve en una macrotarea y queda contada.
+  - CSV Fuelio de 3000 filas, determinista.
+  - Tiempo modelado = mediana en Node + llamadas × `L`, con `L = 9,94 ms` calibrado con los 65 s de #93.
+  - Hubo tres ejecuciones en lugar de dos: la primera no imprimió la línea por el reporter `minimal` de Vitest cuando lo lanza un agente. Arreglado con `reporters: ['default']`. El humano autorizó la ejecución extra.
+- **Cambios:**
+  - `local/csv-import.ts`: las escrituras van en lotes. Hay un `INSERT` de varias filas por tabla, con como mucho 999 parámetros por sentencia, ids generados en JS, sin `RETURNING` y todo en la misma transacción.
+  - `planCsvImport` (`packages/shared`): detecta los conflictos de odómetro con dos árboles de Fenwick (máximo por prefijo y mínimo por sufijo). Solo cuando hay conflicto llama a `validateOdometerWrite`, así que el conflicto que devuelve es el mismo de antes.
+  - Tests: snapshot de equivalencia versionado, generado antes del cambio; vista previa y rollback; y un test que compara el plan nuevo con el anterior sobre datos generados.
+- **Resultado (Node):**
+  - Llamadas al motor: 5828 → 62.
+  - Tiempo modelado: 65 029 → 772 ms (1,2 %).
+  - `maxBlockMs`: 64 → 10 ms.
+  - Huella idéntica.
+- **Prueba en móvil real:**
+  - Montaje: HONOR, Android 16, APK debug, modo local y un vehículo nuevo vacío. La hizo el leader por CDP a petición del humano.
+  - Datos del usuario: respaldados en `~/ikrive-backups/2026-12-10-pre-112/` y restaurados con sha256 idéntico.
+  - Tiempos: import de 3000 repostajes en **~3,0 s** (antes ~65 s en #93, con otro CSV) y vista previa en ~1,1 s.
+- **Revisión:** APPROVED a la primera (`progress/review_local-csv-import-speed.md`).
+- **Tests:** shared 368, api 872 y web 1060. `pnpm harness --full` en verde.
+- **Avisos pendientes:**
+  - Las filas de un lote comparten `createdAt`, así que `listFuelLogs` puede devolver en cualquier orden dos repostajes importados con la misma fecha y el mismo odómetro. El impacto es mínimo.
+  - El «antes» en el móvil no se repitió con el mismo CSV.
+- **Gate 1:** «aprobado con tus cambios» y autorización de las 2 mediciones (más 1 extra). **Gate 2:** «merge» → PR.
