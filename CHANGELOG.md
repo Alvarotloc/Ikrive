@@ -9,6 +9,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 ### Changed
 
 - La ficha del vehículo muestra los repostajes, mantenimientos y otros gastos de 20 en 20, con botones para ir a la primera, anterior, siguiente y última página. Con historiales largos (p. ej. 3000 repostajes importados de otra app) la ficha abre rápido y los lectores de pantalla pueden recorrerla; el orden y los totales no cambian.
+- Importar un CSV en el modo «En este teléfono» es mucho más rápido: los registros se guardan por lotes en vez de uno a uno. Con 3000 repostajes de Fuelio, en un móvil Android el import pasa de unos 65 s a unos 3 s, con el mismo resultado.
 - El informe de venta se genera más rápido, en el servidor y en el modo «En este teléfono»: las fuentes ya no se descomprimen otra vez por cada letra. Con un historial corto, el informe tarda en el servidor una cuarta parte que antes.
 
 ## [0.4.0] - 2026-12-07
