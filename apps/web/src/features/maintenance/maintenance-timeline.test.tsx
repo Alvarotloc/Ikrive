@@ -1,8 +1,8 @@
-import { DEFAULT_USER_SETTINGS, type MaintenanceRecord, type VehicleStatus } from '@ikrive/shared';
+import { addDays, DEFAULT_USER_SETTINGS, type MaintenanceRecord, type VehicleStatus } from '@ikrive/shared';
 import { screen, within } from '@testing-library/react';
 import { Suspense } from 'react';
 import { Toaster, toast } from 'sonner';
-import { afterEach, beforeEach, describe, expect, it, type Mock } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { type MockRoutes, mockApi, mockMediaQuery, renderWithProviders } from '@/test/render';
 import { MaintenanceSection } from './maintenance-timeline';
 
@@ -263,5 +263,84 @@ describe('MaintenanceSection', () => {
     expect(calls(fetchMock, 'DELETE', '/vehicles/v1/maintenance/oil')).toHaveLength(1);
     expect(screen.getByText('Cambio de aceite')).toBeInTheDocument();
     expect(screen.queryByText('Mantenimiento eliminado')).not.toBeInTheDocument();
+  });
+});
+
+describe('MaintenanceSection pages', () => {
+  // `matchMedia` for the invoice pickers and the pager; jsdom lacks `scrollIntoView` too.
+  beforeEach(() => {
+    mockMediaQuery(false);
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+    toast.dismiss();
+  });
+
+  // 25 oil changes in 2025 and 20 tire changes in 2024, a week apart; titles numbered newest first.
+  const newer = Array.from({ length: 25 }, (_, index) =>
+    record({ id: `oil${index}`, date: addDays('2025-06-30', -7 * index), title: `Registro ${index + 1}` }),
+  );
+  const older = Array.from({ length: 20 }, (_, index) =>
+    record({
+      id: `tires${index}`,
+      date: addDays('2024-12-01', -7 * index),
+      category: 'tires',
+      title: `Registro ${index + 26}`,
+    }),
+  );
+  // Received in any order: the section sorts them.
+  const records = [...older, ...newer].reverse();
+  const titles = (first: number, last: number) =>
+    Array.from({ length: last - first + 1 }, (_, index) => `Registro ${first + index}`);
+  const years = () => screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
+  const pageButton = (name: string) =>
+    within(screen.getByRole('navigation', { name: 'Páginas de mantenimientos' })).getByRole('button', {
+      name,
+    });
+
+  it('paints 20 records per page grouped by year', async () => {
+    const { user } = setup({ 'GET /vehicles/v1/maintenance': { body: records } });
+
+    expect(await screen.findByText('1–20 de 45')).toBeInTheDocument();
+    expect(years()).toEqual(['2025']);
+    expect(listedTitles()).toEqual(titles(1, 20));
+
+    await user.click(pageButton('Siguiente'));
+    expect(screen.getByText('21–40 de 45')).toBeInTheDocument();
+    expect(years()).toEqual(['2025', '2024']);
+    expect(listedTitles()).toEqual(titles(21, 40));
+    const yearGroup = (year: string) =>
+      screen.getByRole('heading', { name: year }).closest('section') as HTMLElement;
+    expect(within(yearGroup('2025')).getAllByRole('listitem')).toHaveLength(5);
+    expect(within(yearGroup('2024')).getAllByRole('listitem')).toHaveLength(15);
+
+    await user.click(pageButton('Última'));
+    expect(screen.getByText('41–45 de 45')).toBeInTheDocument();
+    expect(years()).toEqual(['2024']);
+    expect(listedTitles()).toEqual(titles(41, 45));
+  });
+
+  it('changing the category goes back to the first page', async () => {
+    const { user } = setup({ 'GET /vehicles/v1/maintenance': { body: records } });
+    await screen.findByText('1–20 de 45');
+    await user.click(pageButton('Siguiente'));
+    expect(screen.getByText('21–40 de 45')).toBeInTheDocument();
+
+    await user.click(chip('Aceite'));
+    expect(screen.getByText('1–20 de 25')).toBeInTheDocument();
+    expect(listedTitles()).toEqual(titles(1, 20));
+
+    await user.click(pageButton('Siguiente'));
+    expect(listedTitles()).toEqual(titles(21, 25));
+    await user.click(chip('Neumáticos'));
+    // 20 tire changes fit in one page: no pager.
+    expect(listedTitles()).toEqual(titles(26, 45));
+    expect(screen.queryByRole('navigation', { name: 'Páginas de mantenimientos' })).not.toBeInTheDocument();
+
+    await user.click(chip('Todas'));
+    expect(screen.getByText('1–20 de 45')).toBeInTheDocument();
+    expect(listedTitles()).toEqual(titles(1, 20));
   });
 });

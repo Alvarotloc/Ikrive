@@ -1,12 +1,12 @@
-import { DEFAULT_USER_SETTINGS, type Expense, type Vehicle } from '@ikrive/shared';
+import { addDays, DEFAULT_USER_SETTINGS, type Expense, type Vehicle } from '@ikrive/shared';
 import { useQuery } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import { Suspense } from 'react';
 import { Toaster, toast } from 'sonner';
-import { afterEach, describe, expect, it, type Mock } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { statsQuery } from '@/features/stats/queries';
 import i18n from '@/i18n';
-import { type MockRoutes, mockApi, renderWithProviders } from '@/test/render';
+import { type MockRoutes, mockApi, mockMediaQuery, renderWithProviders } from '@/test/render';
 import { ExpensesSection } from './expenses-section';
 
 type ExpenseVehicle = Pick<Vehicle, 'id' | 'status'>;
@@ -269,5 +269,66 @@ describe('ExpensesSection', () => {
     expect(await screen.findByText('Peajes', { selector: 'strong' })).toBeInTheDocument();
     expect(calls(fetchMock, 'GET', '/vehicles/v1/expenses')).toHaveLength(2);
     await waitFor(() => expect(calls(fetchMock, 'GET', '/vehicles/v1/stats')).toHaveLength(2));
+  });
+});
+
+describe('ExpensesSection pages', () => {
+  // jsdom lacks `scrollIntoView` and `matchMedia` (read by the pager when changing page).
+  beforeEach(() => {
+    mockMediaQuery(false);
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+    toast.dismiss();
+  });
+
+  // 45 expenses a week apart, titles numbered newest first: insurance the 25 newest, tolls the 20 oldest.
+  const expenses = Array.from({ length: 45 }, (_, index) =>
+    expense({
+      id: `e${index}`,
+      date: addDays('2025-06-30', -7 * index),
+      category: index < 25 ? 'insurance' : 'tolls',
+      title: `Gasto ${index + 1}`,
+    }),
+  ).reverse();
+  const titles = (first: number, last: number) =>
+    Array.from({ length: last - first + 1 }, (_, index) => `Gasto ${first + index}`);
+  const pageButton = (name: string) =>
+    within(screen.getByRole('navigation', { name: 'Páginas de gastos' })).getByRole('button', { name });
+
+  it('paints 20 expenses per page in order', async () => {
+    const { user } = setup({ 'GET /vehicles/v1/expenses': { body: expenses } });
+
+    expect(await screen.findByText('1–20 de 45')).toBeInTheDocument();
+    expect(names()).toEqual(titles(1, 20));
+
+    await user.click(pageButton('Siguiente'));
+    expect(screen.getByText('21–40 de 45')).toBeInTheDocument();
+    expect(names()).toEqual(titles(21, 40));
+
+    await user.click(pageButton('Última'));
+    expect(screen.getByText('41–45 de 45')).toBeInTheDocument();
+    expect(names()).toEqual(titles(41, 45));
+
+    await user.click(pageButton('Primera'));
+    expect(screen.getByText('1–20 de 45')).toBeInTheDocument();
+    expect(names()).toEqual(titles(1, 20));
+  });
+
+  it('changing the category goes back to the first page', async () => {
+    const { user } = setup({ 'GET /vehicles/v1/expenses': { body: expenses } });
+    await screen.findByText('1–20 de 45');
+    await user.click(pageButton('Siguiente'));
+    expect(screen.getByText('21–40 de 45')).toBeInTheDocument();
+
+    await user.click(chip('Seguro'));
+    expect(screen.getByText('1–20 de 25')).toBeInTheDocument();
+    expect(names()).toEqual(titles(1, 20));
+
+    await user.click(chip('Todas'));
+    expect(screen.getByText('1–20 de 45')).toBeInTheDocument();
+    expect(names()).toEqual(titles(1, 20));
   });
 });

@@ -1,11 +1,17 @@
-import { DEFAULT_USER_SETTINGS, type FuelLog, type Vehicle } from '@ikrive/shared';
+import { fuelLogs } from '@ikrive/db/schema';
+import { addDays, DEFAULT_USER_SETTINGS, type FuelLog, type Vehicle } from '@ikrive/shared';
 import { screen, within } from '@testing-library/react';
 import { Suspense } from 'react';
 import { Toaster, toast } from 'sonner';
-import { afterEach, describe, expect, it, type Mock } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import i18n from '@/i18n';
+import { setDataSource } from '@/lib/data-source';
+import { createLocalDataSource, openLocalDatabase } from '@/lib/data-source/local';
 import { queryKeys } from '@/lib/query-keys';
-import { type MockRoutes, mockApi, renderWithProviders } from '@/test/render';
+import { fakeImages } from '@/test/fake-images';
+import { createMemoryFileStore } from '@/test/memory-file-store';
+import { createMemorySqlite } from '@/test/memory-sqlite';
+import { type MockRoutes, mockApi, mockMediaQuery, renderWithProviders } from '@/test/render';
 import { FuelLogsSection } from './fuel-logs-section';
 
 type FuelVehicle = Pick<Vehicle, 'id' | 'status' | 'fuelType' | 'odometer'>;
@@ -211,5 +217,151 @@ describe('FuelLogsSection', () => {
 
     expect(await screen.findByText(i18n.t('common.error'))).toBeInTheDocument();
     expect(rows()).toHaveLength(1);
+  });
+});
+
+/** `count` refuels, one a day from 2017-01-01: the last one is the newest. */
+const history = (count: number): FuelLog[] =>
+  Array.from({ length: count }, (_, index) =>
+    fuelLog({ id: `f${index}`, date: addDays('2017-01-01', index), odometer: 10_000 + index * 100 }),
+  );
+
+/** Date of each listed refuel, in display order. */
+const listedDates = () =>
+  rows().map((row) => within(row).getByText(/·/, { selector: 'span' }).textContent?.split(' · ')[0]);
+
+const pages = () => screen.getByRole('navigation', { name: 'Páginas de repostajes' });
+const pageButton = (name: string) => within(pages()).getByRole('button', { name });
+
+describe('FuelLogsSection pages', () => {
+  const scrollIntoView = vi.fn();
+
+  // jsdom lacks `scrollIntoView` and `matchMedia` (read by the pager when changing page).
+  beforeEach(() => {
+    scrollIntoView.mockClear();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView,
+    });
+    mockMediaQuery(false);
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+    toast.dismiss();
+  });
+
+  const logs = history(3000);
+  // Newest first: the refuel shown at position `n` (0-based) of the whole history.
+  const nth = (n: number) => date((logs[logs.length - 1 - n] as FuelLog).date);
+  const expectedDates = (first: number, count: number) =>
+    Array.from({ length: count }, (_, index) => nth(first + index));
+
+  it('paints only the newest 20 of 3000 refuels', async () => {
+    setup({ 'GET /vehicles/v1/fuel-logs': { body: logs } });
+
+    expect(await screen.findByText('1–20 de 3000')).toBeInTheDocument();
+    expect(rows()).toHaveLength(20);
+    expect(listedDates()).toEqual(expectedDates(0, 20));
+    expect(screen.getAllByRole('button', { name: /^Editar el repostaje/ })).toHaveLength(20);
+  });
+
+  it('next and previous pages show the following refuels in order', async () => {
+    const { user } = setup({ 'GET /vehicles/v1/fuel-logs': { body: logs } });
+    await screen.findByText('1–20 de 3000');
+
+    await user.click(pageButton('Siguiente'));
+    expect(screen.getByText('21–40 de 3000')).toBeInTheDocument();
+    expect(listedDates()).toEqual(expectedDates(20, 20));
+
+    await user.click(pageButton('Siguiente'));
+    expect(screen.getByText('41–60 de 3000')).toBeInTheDocument();
+    expect(listedDates()).toEqual(expectedDates(40, 20));
+
+    await user.click(pageButton('Anterior'));
+    expect(screen.getByText('21–40 de 3000')).toBeInTheDocument();
+    expect(listedDates()).toEqual(expectedDates(20, 20));
+    expect(rows()).toHaveLength(20);
+  });
+
+  it('changing page scrolls to the top of the refuels', async () => {
+    const { user } = setup({ 'GET /vehicles/v1/fuel-logs': { body: logs } });
+    await screen.findByText('1–20 de 3000');
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    await user.click(pageButton('Siguiente'));
+
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' });
+    const target = scrollIntoView.mock.contexts[0] as HTMLElement;
+    expect(within(target).getByRole('heading', { name: 'Repostajes' })).toBeInTheDocument();
+  });
+
+  it('last page shows the oldest refuels', async () => {
+    const { user } = setup({ 'GET /vehicles/v1/fuel-logs': { body: logs } });
+    await screen.findByText('1–20 de 3000');
+
+    await user.click(pageButton('Última'));
+
+    expect(screen.getByText('2981–3000 de 3000')).toBeInTheDocument();
+    expect(listedDates()).toEqual(expectedDates(2980, 20));
+    expect(listedDates().at(-1)).toBe(date('2017-01-01'));
+    expect(pageButton('Siguiente')).toBeDisabled();
+  });
+
+  it('falls back to the previous page when its last refuel is deleted', async () => {
+    let current = history(41);
+    const oldest = current[0] as FuelLog;
+    const { user, queryClient } = setup({
+      'GET /vehicles/v1/fuel-logs': () => ({ body: current }),
+      [`DELETE /vehicles/v1/fuel-logs/${oldest.id}`]: () => {
+        current = current.slice(1);
+        return { status: 204 };
+      },
+    });
+    queryClient.setQueryData(queryKeys.vehicles.detail('v1'), { id: 'v1' });
+    await screen.findByText('1–20 de 41');
+    await user.click(pageButton('Última'));
+    expect(screen.getByText('41–41 de 41')).toBeInTheDocument();
+    expect(rows()).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: `Eliminar el repostaje del ${date(oldest.date)}` }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Eliminar' }));
+
+    expect(await screen.findByText('21–40 de 40')).toBeInTheDocument();
+    expect(rows()).toHaveLength(20);
+    expect(listedDates().at(-1)).toBe(date(addDays('2017-01-01', 1)));
+    expect(pageButton('Siguiente')).toBeDisabled();
+    expect(pageButton('Anterior')).toBeEnabled();
+    // From the page shown, "previous" goes to the first one.
+    await user.click(pageButton('Anterior'));
+    expect(screen.getByText('1–20 de 40')).toBeInTheDocument();
+  });
+
+  it('paints the newest 20 refuels of the local database', async () => {
+    const db = await openLocalDatabase(createMemorySqlite());
+    const local = createLocalDataSource(db, { files: createMemoryFileStore(), images: fakeImages() });
+    setDataSource(local);
+    // Nothing goes to the network in local mode.
+    mockApi({});
+    const vehicle = await local.vehicles.create({ make: 'Seat', model: 'Ibiza', fuelType: 'gasoline' });
+    const rowsToInsert = logs.map(({ id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...log }) => ({
+      ...log,
+      vehicleId: vehicle.id,
+    }));
+    // In batches: one statement per refuel would take seconds.
+    for (let index = 0; index < rowsToInsert.length; index += 500) {
+      await db.insert(fuelLogs).values(rowsToInsert.slice(index, index + 500));
+    }
+
+    renderWithProviders(
+      <Suspense fallback={null}>
+        <FuelLogsSection vehicle={vehicle} />
+      </Suspense>,
+    );
+
+    expect(await screen.findByText('1–20 de 3000')).toBeInTheDocument();
+    expect(rows()).toHaveLength(20);
+    expect(listedDates()).toEqual(expectedDates(0, 20));
   });
 });
