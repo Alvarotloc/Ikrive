@@ -9,7 +9,19 @@ permissions:
   packages: write
 
 jobs:
+  # Fails before publishing anything unless CHANGELOG.md has a section for the tag (docs/mobile.md).
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Check the CHANGELOG section of the tag
+        run: node apps/mobile/scripts/release-notes.mjs "$GITHUB_REF_NAME" > /dev/null
+
   image:
+    needs: notes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,6 +55,7 @@ jobs:
   # Signed APK of the Android app (apps/mobile) attached to the GitHub Release of the tag.
   # Secrets and keystore: docs/mobile.md › Publicar una versión.
   android:
+    needs: notes
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -104,6 +117,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$TAG" > /dev/null 2>&1 \
-            || gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
+          # Notes: the CHANGELOG section of the tag; they replace those of an existing release.
+          node apps/mobile/scripts/release-notes.mjs "$TAG" > "$RUNNER_TEMP/notes.md"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
           gh release upload "$TAG" "ikrive-$TAG.apk" "ikrive-$TAG.apk.sha256" --clobber
