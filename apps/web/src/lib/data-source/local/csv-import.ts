@@ -8,6 +8,7 @@ import {
   parseCsvImport,
   planCsvImport,
 } from '@ikrive/shared/csv-import';
+import { getTableColumns, type Table } from 'drizzle-orm';
 import type { DataSource } from '../types';
 import type { LocalDb, LocalTx } from './database';
 import { listExpenses } from './expenses';
@@ -18,34 +19,55 @@ import { parseInput, problem } from './problems';
 import { settingsRow } from './settings';
 import { listReadings, requireVehicle } from './vehicles';
 
-/** The same writes as the API's `csv-import/repository.ts`, inside the import's transaction. */
+/** `SQLITE_MAX_VARIABLE_NUMBER` of older SQLite builds: no multi-row insert may bind more parameters. */
+const MAX_PARAMS = 999;
+
+/** `rows` inserted in as few statements as `table` allows within `MAX_PARAMS`, in order. */
+async function insertInBatches<T>(
+  table: Table,
+  rows: readonly T[],
+  insert: (batch: T[]) => Promise<unknown>,
+): Promise<void> {
+  const size = Math.floor(MAX_PARAMS / Object.keys(getTableColumns(table)).length);
+  for (let start = 0; start < rows.length; start += size) await insert(rows.slice(start, start + size));
+}
+
+/**
+ * The same rows as the API's `csv-import/repository.ts`, inside the import's transaction. Every call to the
+ * device's plugin is a trip over the Capacitor bridge, so the rows go in multi-row inserts per table (the
+ * readings first, for the foreign keys of the refuels and maintenance records), with their ids generated
+ * here instead of read back with `RETURNING`.
+ */
 async function applyRows(tx: LocalTx, vehicleId: string, rows: readonly CsvRow[]): Promise<void> {
-  const insertReading = async (date: string, value: number, source: 'manual' | 'fuel' | 'maintenance') =>
-    (
-      await tx
-        .insert(odometerReadings)
-        .values({ vehicleId, date, value, source })
-        .returning({ id: odometerReadings.id })
-        .get()
-    ).id;
+  const readings: (typeof odometerReadings.$inferInsert)[] = [];
+  const logs: (typeof fuelLogs.$inferInsert)[] = [];
+  const records: (typeof maintenanceRecords.$inferInsert)[] = [];
+  const costs: (typeof expenses.$inferInsert)[] = [];
+  const reading = (date: string, value: number, source: 'manual' | 'fuel' | 'maintenance') => {
+    const id = crypto.randomUUID();
+    readings.push({ id, vehicleId, date, value, source });
+    return id;
+  };
 
   for (const row of rows) {
     if (row.kind === 'odometer') {
-      await insertReading(row.data.date, row.data.value, 'manual');
+      reading(row.data.date, row.data.value, 'manual');
     } else if (row.kind === 'fuel') {
-      const odometerReadingId = await insertReading(row.data.date, row.data.odometer, 'fuel');
-      await tx.insert(fuelLogs).values({ ...row.data, vehicleId, odometerReadingId });
+      const odometerReadingId = reading(row.data.date, row.data.odometer, 'fuel');
+      logs.push({ ...row.data, vehicleId, odometerReadingId });
     } else if (row.kind === 'expense') {
-      await tx.insert(expenses).values({ ...row.data, vehicleId });
+      costs.push({ ...row.data, vehicleId });
     } else {
       const { odometer } = row.data;
-      const odometerReadingId =
-        odometer == null ? null : await insertReading(row.data.date, odometer, 'maintenance');
-      await tx
-        .insert(maintenanceRecords)
-        .values({ ...row.data, vehicleId, odometerReadingId, scheduleId: null });
+      const odometerReadingId = odometer == null ? null : reading(row.data.date, odometer, 'maintenance');
+      records.push({ ...row.data, vehicleId, odometerReadingId, scheduleId: null });
     }
   }
+
+  await insertInBatches(odometerReadings, readings, (batch) => tx.insert(odometerReadings).values(batch));
+  await insertInBatches(fuelLogs, logs, (batch) => tx.insert(fuelLogs).values(batch));
+  await insertInBatches(maintenanceRecords, records, (batch) => tx.insert(maintenanceRecords).values(batch));
+  await insertInBatches(expenses, costs, (batch) => tx.insert(expenses).values(batch));
 }
 
 /**

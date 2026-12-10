@@ -60,6 +60,51 @@ function storedKeys(existing: CsvImportExisting): Set<string> {
 }
 
 /**
+ * Whether some reading contradicts a candidate (`findOdometerConflict` finds one), in O(log n) instead of
+ * a scan of every reading: two Fenwick trees over `dates` (every date that can be added or asked), one
+ * with the highest value before each date and one with the lowest value after it. Same strict comparisons
+ * as `findOdometerConflict`, so both always agree; a value that is not a number never conflicts, there too.
+ */
+function odometerIndex(dates: Iterable<string>) {
+  const sorted = [...new Set(dates)].sort();
+  const size = sorted.length;
+  const maxBefore = new Array<number>(size + 1).fill(Number.NEGATIVE_INFINITY);
+  const minAfter = new Array<number>(size + 1).fill(Number.POSITIVE_INFINITY);
+  const position = (date: string) => {
+    let low = 0;
+    let high = size - 1;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if ((sorted[middle] as string) < date) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
+  return {
+    add(date: string, value: number) {
+      const index = position(date);
+      // `maxBefore` by position from the start, `minAfter` by position from the end (both 1-based).
+      for (let node = index + 1; node <= size; node += node & -node) {
+        if (value > (maxBefore[node] as number)) maxBefore[node] = value;
+      }
+      for (let node = size - index; node <= size; node += node & -node) {
+        if (value < (minAfter[node] as number)) minAfter[node] = value;
+      }
+    },
+    conflicts(date: string, value: number) {
+      const index = position(date);
+      for (let node = index; node > 0; node -= node & -node) {
+        if ((maxBefore[node] as number) > value) return true;
+      }
+      for (let node = size - index - 1; node > 0; node -= node & -node) {
+        if ((minAfter[node] as number) < value) return true;
+      }
+      return false;
+    },
+  };
+}
+
+/**
  * Decides which parsed rows are written: a row whose key is already stored or was already seen in the
  * file is a duplicate; a row whose date is in the future or whose odometer contradicts the stored
  * readings, or those of the rows accepted before it, is rejected; the rest are accepted.
@@ -71,6 +116,8 @@ export function planCsvImport(
 ): CsvImportPlan {
   const seen = storedKeys(existing);
   const readings = [...existing.readings];
+  const index = odometerIndex([...readings.map(({ date }) => date), ...rows.map((row) => row.data.date)]);
+  for (const { date, value } of readings) index.add(date, value);
   const plan: CsvImportPlan = { accepted: [], duplicates: 0, rejected: [] };
   for (const row of [...rows].sort(processingOrder)) {
     if (seen.has(row.key)) {
@@ -80,7 +127,10 @@ export function planCsvImport(
     seen.add(row.key);
     const { date } = row.data;
     const odometer = rowOdometer(row);
-    const error = validateOdometerWrite({ readings, date, odometer, today });
+    // Only a row that fails scans the readings, to report the same conflict as a single write: the first
+    // one in `readings` (the stored ones in their order, then the accepted rows in processing order).
+    const fails = date > today || (odometer != null && index.conflicts(date, odometer));
+    const error = fails ? validateOdometerWrite({ readings, date, odometer, today }) : null;
     if (error) {
       plan.rejected.push({
         row: row.sourceRow,
@@ -94,6 +144,7 @@ export function planCsvImport(
     plan.accepted.push(row);
     if (odometer != null) {
       readings.push({ id: `csv:${row.sourceRow}`, date, value: odometer });
+      index.add(date, odometer);
       seen.add(csvRowKey({ kind: 'odometer', data: { date, value: odometer } }));
     }
   }
