@@ -1117,3 +1117,14 @@
 - **Sin probar:** la CI y los E2E de Playwright, antes del PR; el informe en un teléfono real.
 - **Avisos pendientes:** `unzlibSync` no comprueba el Adler-32 (cubierto por el test tabla a tabla); `checkSumAdjustment` de `head` no se recalcula (fontkit no lo valida).
 - **Gate 1:** «aprobado». **Gate 2:** «merge» → PR.
+
+## 2026-12-10 — #111 vehicle-history-paginated
+
+- **Rama:** `feat/vehicle-history-paginated` (spec `specs/vehicle-history-paginated/`, 17 requirements, 15 tasks; R16 foco y R17 scroll añadidos en Gate 1 a propuesta del leader).
+- **Cambios:** la ficha del vehículo pinta repostajes, mantenimientos y gastos de 20 en 20 solo en la vista (API, `DataSource`, `packages/` y BD sin cambios). `lib/pagination.ts` (`paginate`, `HISTORY_PAGE_SIZE`), `lib/use-page.ts` (vuelta a la 1 al cambiar el filtro, acota al borrar), `components/pager.tsx` (`nav` con nombre, rango `aria-live`, foco al botón contrario con `preventScroll`, scroll al principio del historial tras pulsar). Mantenimientos agrupa por año solo la página. Textos es/en y CHANGELOG.
+- **Prueba en móvil real (HONOR, Android 16, APK debug, modo local, 3000 repostajes; BD del usuario respaldada y restaurada con sha256 idéntico):** 20 filas, orden y foco correctos. Apertura en frío ~1,8–2,2 s (1 repostaje: ~0,7 s; antes ~4 s); en caliente 0,7–0,85 s. Encontró un salto de ~2000 px al pulsar «Última»/«Primera» (`focus()` sin `preventScroll`): vuelta al implementer (caso E), arreglado y verificado de nuevo en el móvil.
+- **Revisión:** APPROVED dos veces (`progress/review_vehicle-history-paginated.md`).
+- **Tests:** web 1053 (antes 1023). `pnpm harness --full` en verde.
+- **Sin probar:** la CI y los E2E de Playwright, antes del PR; TalkBack.
+- **Avisos pendientes:** el gráfico «Consumo por tramo» pinta un `<circle>` por tramo (~3000) y es lo que más pesa ahora → nueva feature #129 `stats-charts-long-history` (alta en esta rama). Tras «Última», el encabezado quedó una vez a 280 px en lugar de ~100 (algo por encima cambia de altura tras el scroll); no bloquea.
+- **Gate 1:** «aprobado con tus dos cambios». **Gate 2:** «merge» → PR.

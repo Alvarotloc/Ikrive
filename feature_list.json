@@ -1873,7 +1873,7 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": 112,
@@ -2156,6 +2156,22 @@
         "El resto de tipos de vehículo no cambia",
         "Tests de componente cubren el formulario y las estadísticas de un PHEV",
         "Todos los textos existen en es y en",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 129,
+      "name": "stats-charts-long-history",
+      "phase": "10",
+      "title": "Gráficos de estadísticas con historiales largos",
+      "description": "Detectado al probar #111 en un móvil real: con 3000 repostajes, el gráfico «Consumo por tramo» de la ficha (stats-charts.tsx, Line con dot por punto) pinta más de 3000 círculos SVG y Recharts se lleva la mayor parte del JS de la apertura (~2,2 s en frío frente a ~0,7 s con un repostaje). Acotar el número de elementos que pintan los gráficos de estadísticas sin cambiar las cifras.",
+      "acceptance": [
+        "Con 3000 repostajes, el gráfico de consumo por tramo no pinta un elemento SVG por tramo (sin puntos a partir de un umbral, o tramos agrupados); hay un test que lo comprueba",
+        "Con pocos tramos el gráfico se ve como ahora",
+        "Los valores de las estadísticas y los tooltips no cambian para los datos que se muestran",
+        "Revisar también el resto de gráficos de stats-charts.tsx con historiales largos",
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
