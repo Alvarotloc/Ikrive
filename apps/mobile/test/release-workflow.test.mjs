@@ -55,12 +55,52 @@ test('signs the APK with apksigner', () => {
 test('uploads the APK and its sha256 to the tag release', () => {
   assert.match(android, /permissions:\n {6}contents: write/);
   assert.match(android, /sha256sum "ikrive-\$TAG\.apk" > "ikrive-\$TAG\.apk\.sha256"/);
-  assert.match(android, /gh release view "\$TAG"[\s\S]*\|\| gh release create "\$TAG" --verify-tag/);
+  assert.match(
+    android,
+    /if gh release view "\$TAG"[\s\S]*else\n\s*gh release create "\$TAG" --verify-tag[\s\S]*fi\n/,
+  );
   assert.match(
     android,
     /gh release upload "\$TAG" "ikrive-\$TAG\.apk" "ikrive-\$TAG\.apk\.sha256" --clobber/,
   );
   assert.match(android, /TAG: \$\{\{ github\.ref_name \}\}/);
+});
+
+test('checks the changelog section before publishing anything', () => {
+  const { notes, image } = release.jobs;
+  assert.ok(notes, 'release.yml has a notes job');
+  assert.match(notes, /uses: actions\/checkout@[0-9a-f]{40} # v/);
+  assert.match(notes, /uses: actions\/setup-node@[0-9a-f]{40} # v[\s\S]*node-version-file: \.nvmrc/);
+  assert.match(
+    notes,
+    /run: node apps\/mobile\/scripts\/release-notes\.mjs "\$GITHUB_REF_NAME" > \/dev\/null/,
+  );
+  // Without a section, neither the image nor the APK is published.
+  for (const [name, job] of Object.entries({ image, android })) {
+    assert.match(job, /\n {4}needs: notes\n/, name);
+  }
+});
+
+test('uses the changelog section as release notes', () => {
+  const upload = android.slice(android.indexOf('name: Upload to the GitHub Release'));
+  assert.match(upload, /node apps\/mobile\/scripts\/release-notes\.mjs "\$TAG" > "\$RUNNER_TEMP\/notes\.md"/);
+  assert.match(
+    upload,
+    /gh release create "\$TAG" --verify-tag --title "\$TAG" --notes-file "\$RUNNER_TEMP\/notes\.md"/,
+  );
+  assert.doesNotMatch(release.text, /--generate-notes/);
+  // The notes are written before the release is created or edited.
+  assert.ok(upload.indexOf('release-notes.mjs') < upload.indexOf('gh release view'));
+});
+
+test('replaces the notes of an existing release', () => {
+  const upload = android.slice(android.indexOf('name: Upload to the GitHub Release'));
+  assert.match(
+    upload,
+    /if gh release view "\$TAG" > \/dev\/null 2>&1; then\n\s*gh release edit "\$TAG" --notes-file "\$RUNNER_TEMP\/notes\.md"\n/,
+  );
+  // Before the APK is uploaded.
+  assert.ok(upload.indexOf('gh release edit') < upload.indexOf('gh release upload'));
 });
 
 test('passes the version from the tag to Gradle', () => {
