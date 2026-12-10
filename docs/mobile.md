@@ -89,7 +89,16 @@ La app no pide permisos de almacenamiento: los ficheros se preparan en su caché
 
 ## Publicar una versión (mantenedores)
 
-El workflow `Release` (`.github/workflows/release.yml`), al empujar un tag `vX.Y.Z`, compila la APK de release, la firma con `apksigner` y sube `ikrive-vX.Y.Z.apk` y su `.sha256` a la GitHub Release del tag (la crea con notas generadas si no existe). `versionName` es el tag sin `v` y `versionCode` `X·10000 + Y·100 + Z` (minor y patch menores de 100). Si falta algún secreto de firma, el job falla antes de compilar.
+El workflow `Release` (`.github/workflows/release.yml`), al empujar un tag `vX.Y.Z`, compila la APK de release, la firma con `apksigner` y sube `ikrive-vX.Y.Z.apk` y su `.sha256` a la GitHub Release del tag (la crea si no existe). `versionName` es el tag sin `v` y `versionCode` `X·10000 + Y·100 + Z` (minor y patch menores de 100). Si falta algún secreto de firma, el job falla antes de compilar.
+
+### Notas de la release
+
+Las notas de la GitHub Release son la sección `## [X.Y.Z]` de `CHANGELOG.md`, sin la cabecera e incluido su apartado «Antes de actualizar» si lo tiene; los enlaces relativos apuntan a los ficheros del tag en GitHub. Si la release ya existe, sus notas se sustituyen por las del CHANGELOG: para cambiarlas, edita el CHANGELOG. **Si el CHANGELOG no tiene sección para la versión del tag (o está vacía), el workflow falla antes de publicar la imagen y la APK.** Para ver en local las notas que se publicarán:
+
+```bash
+node apps/mobile/scripts/release-notes.mjs vX.Y.Z
+GITHUB_REPOSITORY=alvarotloc/ikrive node apps/mobile/scripts/release-notes.mjs vX.Y.Z   # con los enlaces absolutos
+```
 
 ### Clave de firma (una vez)
 
