@@ -151,6 +151,26 @@ async function attach(vehicleId: string, recordId: string, data: Uint8Array, nam
   return row;
 }
 
+/** Seeds the cross-mode scenario at `CROSS_NOW` and renders its report with `CROSS_OPTIONS`. */
+async function crossReport() {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(CROSS_NOW);
+  await local.settings.update(CROSS_SETTINGS);
+  const vehicle = await local.vehicles.create(CROSS_VEHICLE);
+  for (const reading of CROSS_READINGS) await local.odometer.add(vehicle.id, reading);
+  const records = new Map<string, string>();
+  for (const { key, ...record } of CROSS_MAINTENANCE) {
+    records.set(key, (await local.maintenance.create(vehicle.id, record)).id);
+  }
+  for (const crossFile of await crossScenarioFiles()) {
+    const row = await attach(vehicle.id, records.get(crossFile.record) ?? '', crossFile.data, crossFile.name);
+    if (crossFile.storedSize !== undefined) {
+      await db.update(attachments).set({ size: crossFile.storedSize }).where(eq(attachments.id, row.id));
+    }
+  }
+  return (await download(vehicle.id, CROSS_OPTIONS)).pdf;
+}
+
 describe('local sale report', () => {
   it('downloads the sale report as a pdf named after today in the settings time zone', async () => {
     const { vehicle } = await seed();
@@ -315,31 +335,17 @@ describe('local sale report', () => {
   });
 
   it('matches the cross-mode sale report', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(CROSS_NOW);
-    await local.settings.update(CROSS_SETTINGS);
-    const vehicle = await local.vehicles.create(CROSS_VEHICLE);
-    for (const reading of CROSS_READINGS) await local.odometer.add(vehicle.id, reading);
-    const records = new Map<string, string>();
-    for (const { key, ...record } of CROSS_MAINTENANCE) {
-      records.set(key, (await local.maintenance.create(vehicle.id, record)).id);
-    }
-    for (const crossFile of await crossScenarioFiles()) {
-      const row = await attach(
-        vehicle.id,
-        records.get(crossFile.record) ?? '',
-        crossFile.data,
-        crossFile.name,
-      );
-      if (crossFile.storedSize !== undefined) {
-        await db.update(attachments).set({ size: crossFile.storedSize }).where(eq(attachments.id, row.id));
-      }
-    }
-
-    const { pdf } = await download(vehicle.id, CROSS_OPTIONS);
+    const pdf = await crossReport();
 
     await expect(await pdfText(pdf)).toMatchFileSnapshot(
       '../../../../../../packages/shared/src/sale-report-pdf/__snapshots__/cross-report.txt',
     );
+  });
+
+  it('keeps the page count of the cross-mode sale report', async () => {
+    const pdf = await crossReport();
+
+    // One page of report and the one invoice appended.
+    expect((await getDocumentProxy(pdf.slice())).numPages).toBe(2);
   });
 });

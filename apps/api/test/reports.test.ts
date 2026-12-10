@@ -15,7 +15,7 @@ import { eq } from 'drizzle-orm';
 import { PageSizes, PDFDocument } from 'pdf-lib';
 import sharp from 'sharp';
 import { extractText } from 'unpdf';
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { loadConfig } from '../src/config';
 import { attachments } from '../src/db/schema';
 import { createTestApp, listenRaw, signUp } from './helpers';
@@ -715,51 +715,68 @@ describe('sale report invoices', () => {
   });
 });
 
+/**
+ * Seeds the cross-mode scenario with the local annex budget (`LOCAL_MAX_ANNEX_MB`; the API's default stays
+ * at 100) and renders its report with `CROSS_OPTIONS`. Call it with `Date` faked at `CROSS_NOW`.
+ */
+async function crossReport() {
+  const { app, db, cookie } = await setupWithLogs({ REPORT_MAX_ANNEX_MB: '25' });
+  const settings = await app.inject({
+    method: 'PATCH',
+    url: '/api/settings',
+    headers: { cookie },
+    payload: CROSS_SETTINGS,
+  });
+  expect(settings.statusCode).toBe(200);
+  const vehicle = await createVehicle(app, cookie, CROSS_VEHICLE);
+  const api = vehicleApi(app, cookie, vehicle.id);
+  for (const reading of CROSS_READINGS) {
+    const response = await app.inject({
+      method: 'POST',
+      url: `/api/vehicles/${vehicle.id}/odometer`,
+      headers: { cookie },
+      payload: reading,
+    });
+    expect(response.statusCode).toBe(201);
+  }
+  const records = new Map<string, string>();
+  for (const { key, ...record } of CROSS_MAINTENANCE) records.set(key, await api.addMaintenance(record));
+  for (const file of await crossScenarioFiles()) {
+    const id = await api.attach(records.get(file.record) ?? '', Buffer.from(file.data), file.name);
+    if (file.storedSize !== undefined) {
+      db.update(attachments).set({ size: file.storedSize }).where(eq(attachments.id, id)).run();
+    }
+  }
+
+  const query = new URLSearchParams(
+    Object.entries(CROSS_OPTIONS).map(([key, value]) => [key, String(value)]),
+  ).toString();
+  return api.report(`?${query}`);
+}
+
 describe('cross-mode sale report', () => {
-  it('matches the cross-mode sale report', async () => {
+  beforeEach(() => {
     // Only `Date` is faked: Fastify and Better Auth keep their real timers.
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(CROSS_NOW);
-    try {
-      // The local annex budget (`LOCAL_MAX_ANNEX_MB`); the API's default stays at 100.
-      const { app, db, cookie } = await setupWithLogs({ REPORT_MAX_ANNEX_MB: '25' });
-      const settings = await app.inject({
-        method: 'PATCH',
-        url: '/api/settings',
-        headers: { cookie },
-        payload: CROSS_SETTINGS,
-      });
-      expect(settings.statusCode).toBe(200);
-      const vehicle = await createVehicle(app, cookie, CROSS_VEHICLE);
-      const api = vehicleApi(app, cookie, vehicle.id);
-      for (const reading of CROSS_READINGS) {
-        const response = await app.inject({
-          method: 'POST',
-          url: `/api/vehicles/${vehicle.id}/odometer`,
-          headers: { cookie },
-          payload: reading,
-        });
-        expect(response.statusCode).toBe(201);
-      }
-      const records = new Map<string, string>();
-      for (const { key, ...record } of CROSS_MAINTENANCE) records.set(key, await api.addMaintenance(record));
-      for (const file of await crossScenarioFiles()) {
-        const id = await api.attach(records.get(file.record) ?? '', Buffer.from(file.data), file.name);
-        if (file.storedSize !== undefined) {
-          db.update(attachments).set({ size: file.storedSize }).where(eq(attachments.id, id)).run();
-        }
-      }
+  });
 
-      const query = new URLSearchParams(
-        Object.entries(CROSS_OPTIONS).map(([key, value]) => [key, String(value)]),
-      ).toString();
-      const text = await pdfText(await api.report(`?${query}`));
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
-      await expect(text).toMatchFileSnapshot(
-        '../../../packages/shared/src/sale-report-pdf/__snapshots__/cross-report.txt',
-      );
-    } finally {
-      vi.useRealTimers();
-    }
+  it('matches the cross-mode sale report', async () => {
+    const text = await pdfText(await crossReport());
+
+    await expect(text).toMatchFileSnapshot(
+      '../../../packages/shared/src/sale-report-pdf/__snapshots__/cross-report.txt',
+    );
+  });
+
+  it('keeps the page count of the cross-mode sale report', async () => {
+    const pdf = await crossReport();
+
+    // One page of report and the one invoice appended.
+    expect(await pageCount(pdf)).toBe(2);
   });
 });

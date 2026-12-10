@@ -1105,3 +1105,15 @@
 - **Sin probar:** la CI y los E2E de Playwright, antes del PR.
 - **Avisos pendientes:** un rodeo para toasts antiguos en `settings-page.test.tsx` y los `toast.dismiss()` de 28 ficheros sobran ahora; inocuo, limpiable en otra feature.
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-10 — #106 report-font-inflate
+
+- **Rama:** `feat/report-font-inflate` (spec `specs/report-font-inflate/`, 17 requirements, 16 tasks).
+- **Causa:** fontkit descomprimía la tabla `glyf` entera del `.woff` con `tiny-inflate` en cada lectura de glifo.
+- **Cambios:** `woffToSfnt` y `reportFontDataUrl` en `packages/shared/src/sale-report-pdf/woff.ts` (fflate, sin `node:*`); react-pdf recibe la fuente sfnt como data URL. `ReportFontSource` asíncrono y registro de fuentes que se reintenta si alguna falla. API: `createReportFontSource` con caché por proceso. Modo local: `fetch` del asset y conversión. Fuera el sustituto de `tiny-inflate` de `apps/api/test/setup.ts`. Script `scripts/bench/sale-report.mjs`. CONTRIBUTING y CHANGELOG.
+- **Medición (misma máquina, Node v24.19.0):** mediana de la API 91 → 23 ms (frío 209 → 112); chunk `sale-report-pdf` +1 853 B (+775 gzip); `.woff` sin cambios; imagen 236,3 MB antes y después. En informes de cientos de mantenimientos la mejora es menor (domina la maquetación de react-pdf).
+- **Revisión:** APPROVED a la primera (`progress/review_report-font-inflate.md`).
+- **Tests:** api 872, web 1023. `pnpm harness --full` en verde.
+- **Sin probar:** la CI y los E2E de Playwright, antes del PR; el informe en un teléfono real.
+- **Avisos pendientes:** `unzlibSync` no comprueba el Adler-32 (cubierto por el test tabla a tabla); `checkSumAdjustment` de `head` no se recalcula (fontkit no lo valida).
+- **Gate 1:** «aprobado». **Gate 2:** «merge» → PR.

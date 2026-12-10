@@ -9,7 +9,7 @@ import type { AttachmentsRepository } from '../attachments/repository';
 import type { MaintenanceRepository } from '../maintenance/repository';
 import type { SettingsService } from '../settings/service';
 import type { VehiclesRepository } from '../vehicles/repository';
-import { resolveReportFont } from './pdf/fonts';
+import { createReportFontSource } from './pdf/fonts';
 
 interface ReportsServiceDeps {
   vehicles: VehiclesRepository;
@@ -29,6 +29,8 @@ export function createReportsService({
   storage,
   maxAnnexBytes,
 }: ReportsServiceDeps) {
+  // One per service, so per process: each font is read and converted with the first report.
+  const fonts = createReportFontSource();
   return {
     /**
      * Sale report of an owned vehicle in the owner's language, currency and units, issued today in the
@@ -69,7 +71,7 @@ export function createReportsService({
           issuedOn: todayIn(ownerSettings.timezone),
         },
         {
-          fonts: (font) => resolveReportFont(font.family, font.file),
+          fonts,
           maxAnnexBytes,
           attachmentsOf: (recordId) =>
             attachments.listByEntity('maintenance', recordId).map((row) => ({

@@ -6,6 +6,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+### Changed
+
+- El informe de venta se genera más rápido, en el servidor y en el modo «En este teléfono»: las fuentes ya no se descomprimen otra vez por cada letra. Con un historial corto, el informe tarda en el servidor una cuarta parte que antes.
+
 ## [0.4.0] - 2026-12-07
 
 Importar el historial desde otras apps, otros gastos del vehículo, documentos con caducidad e inicio de sesión con OIDC (SSO). Cierra la fase de adopción y gastos reales.

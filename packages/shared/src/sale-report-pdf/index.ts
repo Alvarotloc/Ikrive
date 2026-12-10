@@ -19,3 +19,4 @@ export {
   type SaleReportPdfInput,
 } from './generate';
 export { type ReportFontSource, registerReportFonts, renderSaleReportPdf } from './render';
+export { reportFontDataUrl, woffToSfnt } from './woff';
