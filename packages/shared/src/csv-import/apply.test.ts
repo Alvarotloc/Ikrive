@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { validateOdometerWrite } from '../domain/odometer-writes';
 import { csvImportSummarySchema } from '../schemas/csv-import';
-import { csvImportProblemErrors, csvImportSummary, decodeCsv, planCsvImport } from './apply';
+import type { CreateFuelLog } from '../schemas/fuel-logs';
+import {
+  type CsvImportExisting,
+  type CsvImportPlan,
+  csvImportProblemErrors,
+  csvImportSummary,
+  decodeCsv,
+  planCsvImport,
+} from './apply';
 import { csvRowKey } from './keys';
 import { parseCsvImport } from './parse';
 import type { CsvImportResult, CsvRow } from './types';
@@ -196,7 +205,135 @@ describe('planCsvImport', () => {
       { row: 4, kind: 'odometer', reason: 'future_date', conflict: null },
     ]);
   });
+
+  it('matches the reference planner on generated imports', () => {
+    const reasons = new Map<string, number>();
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const { rows, existing } = generatedImport(seed);
+      const plan = planCsvImport(rows, existing, TODAY);
+      const reference = referencePlan(rows, existing, TODAY);
+
+      expect(plan.accepted, `seed ${seed}`).toEqual(reference.accepted);
+      expect(plan.duplicates, `seed ${seed}`).toBe(reference.duplicates);
+      expect(plan.rejected, `seed ${seed}`).toEqual(reference.rejected);
+      const count = (key: string, by = 1) => reasons.set(key, (reasons.get(key) ?? 0) + by);
+      for (const { conflict } of plan.rejected) {
+        if (!conflict) count('future date');
+        else if (
+          existing.readings.some((stored) => stored.date === conflict.date && stored.value === conflict.value)
+        )
+          count('conflict with a stored reading');
+        else count('conflict with an accepted row');
+      }
+      count('duplicates', plan.duplicates);
+    }
+    // The generated cases do exercise every branch.
+    for (const key of [
+      'future date',
+      'conflict with a stored reading',
+      'conflict with an accepted row',
+      'duplicates',
+    ]) {
+      expect(reasons.get(key), key).toBeGreaterThan(10);
+    }
+  });
 });
+
+/** `planCsvImport` as it was before its odometer check became incremental: a scan per row. */
+function referencePlan(rows: readonly CsvRow[], existing: CsvImportExisting, today: string): CsvImportPlan {
+  const seen = new Set([
+    ...existing.readings.map(({ date, value }) => csvRowKey({ kind: 'odometer', data: { date, value } })),
+    ...existing.fuelLogs.map((log) => csvRowKey({ kind: 'fuel', data: log as CreateFuelLog })),
+  ]);
+  const readings = [...existing.readings];
+  const plan: CsvImportPlan = { accepted: [], duplicates: 0, rejected: [] };
+  const order = (a: CsvRow, b: CsvRow) =>
+    Number(a.kind === 'odometer') - Number(b.kind === 'odometer') || a.sourceRow - b.sourceRow;
+  for (const row of [...rows].sort(order)) {
+    if (seen.has(row.key)) {
+      plan.duplicates += 1;
+      continue;
+    }
+    seen.add(row.key);
+    const { date } = row.data;
+    const odometer =
+      row.kind === 'odometer' ? row.data.value : row.kind === 'expense' ? null : row.data.odometer;
+    const error = validateOdometerWrite({ readings, date, odometer, today });
+    if (error) {
+      plan.rejected.push({
+        row: row.sourceRow,
+        kind: row.kind,
+        reason: error.kind === 'future_date' ? 'future_date' : 'odometer_conflict',
+        conflict:
+          error.kind === 'conflict' ? { date: error.conflict.date, value: error.conflict.value } : null,
+      });
+      continue;
+    }
+    plan.accepted.push(row);
+    if (odometer != null) {
+      readings.push({ id: `csv:${row.sourceRow}`, date, value: odometer });
+      seen.add(csvRowKey({ kind: 'odometer', data: { date, value: odometer } }));
+    }
+  }
+  return plan;
+}
+
+/** Deterministic pseudo-random numbers in [0, 1) (mulberry32). */
+function random(seed: number) {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let value = Math.imul(state ^ (state >>> 15), 1 | state);
+    value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Stored readings and refuels plus up to 120 rows of every kind, on few days (so many share a day), with an
+ * odometer that mostly grows but jumps back and forth, repeated rows and some dates after `TODAY`.
+ */
+function generatedImport(seed: number): { rows: CsvRow[]; existing: CsvImportExisting } {
+  const next = random(seed);
+  const pick = (count: number) => Math.floor(next() * count);
+  const day = () =>
+    next() < 0.05
+      ? `2025-07-${String(1 + pick(28)).padStart(2, '0')}`
+      : `2025-0${1 + pick(6)}-${String(1 + pick(28)).padStart(2, '0')}`;
+  const odometer = (date: string) => {
+    const [, month = 0, dayOfMonth = 0] = date.split('-').map(Number);
+    const trend = 10_000 + (month * 31 + dayOfMonth) * 2;
+    return next() < 0.15 ? trend + pick(400) - 200 : trend + pick(3);
+  };
+  const existing: CsvImportExisting = {
+    readings: Array.from({ length: pick(12) }, (_, index) => {
+      const date = day();
+      return { id: `r${index}`, date, value: odometer(date) };
+    }),
+    fuelLogs: [],
+    maintenance: [],
+    expenses: [],
+  };
+  const rows: CsvRow[] = [];
+  const count = 20 + pick(100);
+  for (let sourceRow = 2; sourceRow < count + 2; sourceRow += 1) {
+    const previous = rows[rows.length - 1];
+    if (previous && next() < 0.08) {
+      rows.push({ ...previous, sourceRow });
+      continue;
+    }
+    const date = day();
+    const kind = pick(4);
+    if (kind === 0) rows.push(fuel(sourceRow, date, odometer(date)));
+    else if (kind === 1) rows.push(service(sourceRow, date, next() < 0.3 ? null : odometer(date)));
+    else if (kind === 2) rows.push(reading(sourceRow, date, odometer(date)));
+    else rows.push(expense(sourceRow, date));
+  }
+  // A stored refuel repeated in the file.
+  const repeated = rows.find((row) => row.kind === 'fuel');
+  if (repeated?.kind === 'fuel') existing.fuelLogs = [repeated.data];
+  return { rows, existing };
+}
 
 describe('csvImportSummary', () => {
   it('summarizes created rows by kind', () => {

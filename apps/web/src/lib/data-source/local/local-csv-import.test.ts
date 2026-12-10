@@ -1,11 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { expenses, fuelLogs, maintenanceRecords, odometerReadings } from '@ikrive/db/schema';
-import { CSV_IMPORT_MAX_BYTES, csvImportSummarySchema, type Problem } from '@ikrive/shared';
+import {
+  CSV_IMPORT_MAX_BYTES,
+  type CsvImportSummary,
+  csvImportSummarySchema,
+  type Problem,
+} from '@ikrive/shared';
 import { parseCsvImport } from '@ikrive/shared/csv-import';
 import { asc, count, eq, sql } from 'drizzle-orm';
 import type { AsyncRemoteCallback } from 'drizzle-orm/sqlite-proxy';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-client';
+import { equivalenceDataset, storedImportRows } from '@/test/csv-import-dataset';
 import { fakeImages } from '@/test/fake-images';
 import { createMemoryFileStore } from '@/test/memory-file-store';
 import { createMemorySqlite } from '@/test/memory-sqlite';
@@ -364,6 +370,63 @@ describe('local CSV import', () => {
     const utf8 = csvFile(`﻿${new TextDecoder().decode(fixture('lubelogger-service.csv'))}`);
     expect(await local.csvImport.import(vehicleId, utf8, { dryRun: true })).toMatchObject({
       encodingReplaced: false,
+    });
+  });
+
+  describe('same result after the speed-up', () => {
+    const SNAPSHOT = '__snapshots__/csv-import-equivalence.json';
+    const dataset = equivalenceDataset();
+    /** The snapshot written by the import before the speed-up (`specs/local-csv-import-speed`). */
+    const recorded = () =>
+      JSON.parse(readFileSync(new URL(SNAPSHOT, import.meta.url), 'utf8')) as {
+        fuelio: CsvImportSummary;
+        odometer: CsvImportSummary;
+        rows: Awaited<ReturnType<typeof storedImportRows>>;
+      };
+
+    it('matches the summaries and rows of the equivalence dataset', async () => {
+      await dataset.seed(local, vehicleId);
+
+      const fuelio = await local.csvImport.import(vehicleId, csvFile(dataset.fuelio));
+      const odometer = await local.csvImport.import(vehicleId, csvFile(dataset.odometer));
+
+      const rows = await storedImportRows(db);
+      // Every refuel and maintenance record with an odometer is linked to a reading of its date and value.
+      for (const record of [...rows.fuelLogs, ...rows.maintenance]) {
+        if (record.odometer === null) expect(record.reading).toBeNull();
+        else expect(record.reading).toMatchObject({ date: record.date, value: record.odometer });
+      }
+      await expect(`${JSON.stringify({ fuelio, odometer, rows }, null, 2)}\n`).toMatchFileSnapshot(SNAPSHOT);
+    });
+
+    it('previews the equivalence dataset with the same summary', async () => {
+      await dataset.seed(local, vehicleId);
+      const seeded = await storedImportRows(db);
+      statements = [];
+
+      const preview = await local.csvImport.import(vehicleId, csvFile(dataset.fuelio), { dryRun: true });
+
+      expect(preview).toEqual({ ...recorded().fuelio, dryRun: true });
+      expect(writes()).toEqual([]);
+      expect(await storedImportRows(db)).toEqual(seeded);
+    });
+
+    it('rolls back the equivalence dataset when its last write fails', async () => {
+      await dataset.seed(local, vehicleId);
+      const seeded = await storedImportRows(db);
+      // The last accepted row of the file is its last expense.
+      const last = recorded().rows.expenses.reduce((latest, expense) =>
+        expense.date > latest.date ? expense : latest,
+      );
+      await db.run(
+        sql.raw(
+          `CREATE TRIGGER fail_last_expense BEFORE INSERT ON expenses WHEN NEW.date = '${last.date}' BEGIN SELECT RAISE(ABORT, 'boom'); END`,
+        ),
+      );
+
+      await expect(local.csvImport.import(vehicleId, csvFile(dataset.fuelio))).rejects.toThrow();
+
+      expect(await storedImportRows(db)).toEqual(seeded);
     });
   });
 });
