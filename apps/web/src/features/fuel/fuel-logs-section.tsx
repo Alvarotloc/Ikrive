@@ -1,9 +1,10 @@
 import type { FuelLog, Vehicle } from '@ikrive/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { Pager } from '@/components/pager';
 import { Badge } from '@/components/ui/badge';
 import { badgeListClassName, badgeListRowClassName } from '@/components/ui/badge-list';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { useFormat } from '@/lib/format';
+import { usePage } from '@/lib/use-page';
 import { cn } from '@/lib/utils';
 import { sortFuelLogs } from './fuel';
 import { FuelLogFormDialog } from './fuel-log-form';
@@ -27,12 +29,15 @@ import { useFuelFormat } from './use-fuel-format';
 
 type FuelVehicle = Pick<Vehicle, 'id' | 'status' | 'fuelType' | 'odometer'>;
 
-/** Refuels of a vehicle, newest first: create, edit and delete. */
+/** Refuels of a vehicle, newest first and 20 per page: create, edit and delete. */
 export function FuelLogsSection({ vehicle }: { vehicle: FuelVehicle }) {
   const { t } = useTranslation();
   const { data: logs } = useSuspenseQuery(fuelLogsQuery(vehicle.id));
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<FuelLog>();
+  const sorted = useMemo(() => sortFuelLogs(logs), [logs]);
+  const page = usePage(sorted);
+  const start = useRef<HTMLDivElement>(null);
 
   const openForm = (log?: FuelLog) => {
     setEditing(log);
@@ -41,7 +46,10 @@ export function FuelLogsSection({ vehicle }: { vehicle: FuelVehicle }) {
 
   return (
     <Card>
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+      <CardHeader
+        ref={start}
+        className="scroll-mt-16 flex-row flex-wrap items-center justify-between gap-3 md:scroll-mt-0"
+      >
         <CardTitle>{t('fuel.title')}</CardTitle>
         {vehicle.status === 'active' && (
           <Button variant="accent" size="sm" onClick={() => openForm()}>
@@ -50,15 +58,18 @@ export function FuelLogsSection({ vehicle }: { vehicle: FuelVehicle }) {
           </Button>
         )}
       </CardHeader>
-      <CardContent>
+      <CardContent className="grid gap-4">
         {logs.length === 0 ? (
           <p className="py-3 text-sm text-muted-foreground">{t('fuel.empty')}</p>
         ) : (
-          <ol className={cn('divide-y', badgeListClassName)}>
-            {sortFuelLogs(logs).map((log) => (
-              <FuelLogRow key={log.id} vehicle={vehicle} log={log} onEdit={() => openForm(log)} />
-            ))}
-          </ol>
+          <>
+            <ol className={cn('divide-y', badgeListClassName)}>
+              {page.items.map((log) => (
+                <FuelLogRow key={log.id} vehicle={vehicle} log={log} onEdit={() => openForm(log)} />
+              ))}
+            </ol>
+            <Pager label={t('fuel.pagesLabel')} {...page} onPageChange={page.setPage} scrollTarget={start} />
+          </>
         )}
       </CardContent>
       <FuelLogFormDialog vehicle={vehicle} log={editing} open={formOpen} onOpenChange={setFormOpen} />

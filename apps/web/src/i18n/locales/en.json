@@ -147,6 +147,13 @@
     "copy": "Copy",
     "fileError": "The file could not be opened"
   },
+  "pager": {
+    "first": "First",
+    "previous": "Previous",
+    "next": "Next",
+    "last": "Last",
+    "range": "{{from}}–{{to}} of {{total}}"
+  },
   "files": {
     "shareTitle": "Save or share"
   },
@@ -340,6 +347,7 @@
     "edit": "Edit maintenance",
     "empty": "No maintenance recorded yet.",
     "filterLabel": "Filter by category",
+    "pagesLabel": "Maintenance pages",
     "all": "All",
     "created": "Maintenance added",
     "updated": "Maintenance updated",
@@ -392,6 +400,7 @@
   },
   "fuel": {
     "title": "Refuels",
+    "pagesLabel": "Refuel pages",
     "add": "Add refuel",
     "edit": "Edit refuel",
     "empty": "No refuels logged yet.",
@@ -435,6 +444,7 @@
     "edit": "Edit expense",
     "empty": "No expenses recorded yet.",
     "filterLabel": "Filter by category",
+    "pagesLabel": "Expense pages",
     "all": "All",
     "created": "Expense added",
     "updated": "Expense updated",

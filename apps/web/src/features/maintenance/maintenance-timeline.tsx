@@ -1,9 +1,10 @@
 import type { MaintenanceRecord, Vehicle } from '@ikrive/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Paperclip, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { Pager } from '@/components/pager';
 import { Badge } from '@/components/ui/badge';
 import { badgeListClassName, badgeListRowClassName } from '@/components/ui/badge-list';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,7 @@ import {
 } from '@/components/ui/dialog';
 import { useRestoredCapture } from '@/features/mobile/camera-restore';
 import { useFormat } from '@/lib/format';
+import { usePage } from '@/lib/use-page';
 import { cn } from '@/lib/utils';
 import { MaintenanceAttachmentsDialog } from './maintenance-attachments';
 import { MaintenanceFormDialog, type RestoredDraft } from './maintenance-form';
@@ -31,13 +33,15 @@ import {
   groupByYear,
   recordDetails,
   resolveFilter,
+  sortRecords,
 } from './timeline';
 
 const chipClassName =
   'min-h-9 rounded-full border px-4 py-1.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-primary-foreground';
 
 /**
- * Maintenance timeline of a vehicle: category filter, records grouped by year, create, edit and delete.
+ * Maintenance timeline of a vehicle: category filter, 20 records per page grouped by year, create, edit
+ * and delete.
  * A camera photo recovered after Android killed the app (`camera-restore`) reopens the invoices of its
  * record, or the create form as it was, with the photo.
  */
@@ -57,7 +61,11 @@ export function MaintenanceSection({ vehicle }: { vehicle: Pick<Vehicle, 'id' | 
   const filter = resolveFilter(selected, categories);
   // The selected category lost its last record: go back to "all" for good.
   if (filter !== selected) setSelected(filter);
-  const groups = groupByYear(filterRecords(records, filter));
+  const sorted = useMemo(() => sortRecords(filterRecords(records, filter)), [records, filter]);
+  // A new filter starts again on the first page; only the records of the page are grouped by year.
+  const page = usePage(sorted, filter);
+  const groups = groupByYear(page.items);
+  const start = useRef<HTMLDivElement>(null);
 
   const openForm = (record?: MaintenanceRecord) => {
     setEditing(record);
@@ -89,7 +97,10 @@ export function MaintenanceSection({ vehicle }: { vehicle: Pick<Vehicle, 'id' | 
 
   return (
     <Card>
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+      <CardHeader
+        ref={start}
+        className="scroll-mt-16 flex-row flex-wrap items-center justify-between gap-3 md:scroll-mt-0"
+      >
         <CardTitle>{t('maintenance.title')}</CardTitle>
         {vehicle.status === 'active' && (
           <Button variant="accent" size="sm" onClick={() => openForm()}>
@@ -135,6 +146,12 @@ export function MaintenanceSection({ vehicle }: { vehicle: Pick<Vehicle, 'id' | 
                 </section>
               ))}
             </div>
+            <Pager
+              label={t('maintenance.pagesLabel')}
+              {...page}
+              onPageChange={page.setPage}
+              scrollTarget={start}
+            />
           </>
         )}
       </CardContent>
