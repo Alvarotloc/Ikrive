@@ -1156,3 +1156,18 @@
   - Las filas de un lote comparten `createdAt`, así que `listFuelLogs` puede devolver en cualquier orden dos repostajes importados con la misma fecha y el mismo odómetro. El impacto es mínimo.
   - El «antes» en el móvil no se repitió con el mismo CSV.
 - **Gate 1:** «aprobado con tus cambios» y autorización de las 2 mediciones (más 1 extra). **Gate 2:** «merge» → PR.
+
+## 2026-12-10 — #113 release-notes-from-changelog
+
+- **Rama:** `feat/release-notes-from-changelog`. Spec en `specs/release-notes-from-changelog/`: 13 requirements y 8 tasks. Gate 1 sin cambios.
+- **Cambios:**
+  - `apps/mobile/scripts/release-notes.mjs`: `releaseNotes(changelog, tag, { repository })` y CLI. Extrae la sección `[X.Y.Z]` del CHANGELOG (con «Antes de actualizar»), corta antes de la siguiente `##` o de las definiciones de enlaces, y falla con `::error::` si no hay sección, si está vacía o si el tag no es `vX.Y.Z`. Con `GITHUB_REPOSITORY`, los enlaces relativos apuntan al blob del tag.
+  - `release.yml`: job `notes` del que dependen `image` y `android`; la release se crea con `--notes-file` o, si ya existe, se actualiza con `gh release edit`. Sin `--generate-notes`.
+  - `docs/mobile.md` › «Publicar una versión»: de dónde salen las notas y el comando local.
+- **Revisión:** APPROVED a la primera (`progress/review_release-notes-from-changelog.md`).
+- **Tests:** api 872 y web 1060, más los de `apps/mobile`. `pnpm harness --full` en verde.
+- **Avisos pendientes:**
+  - Un tag de pre-release (`v1.0.0-rc.1`) casa con el trigger, pero ahora hace fallar `notes` y no publica ni la imagen.
+  - La reescritura de enlaces no trata enlaces con título ni bloques de código; el CHANGELOG actual no tiene ninguno.
+  - La primera ejecución real será el tag v0.5.0: ejecutar antes el comando en local.
+- **Gate 1:** «aprobado». **Gate 2:** «merge» → PR.
