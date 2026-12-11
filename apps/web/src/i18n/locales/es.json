@@ -799,10 +799,10 @@
   "csvImport": {
     "eyebrow": "Importar",
     "title": "Importar desde otra app",
-    "description": "Trae el historial de un vehículo desde Fuelio, Drivvo, LubeLogger o cualquier CSV. Antes de guardar nada verás qué se va a importar.",
+    "description": "Trae los repostajes, mantenimientos, otros gastos y lecturas de kilometraje de un vehículo desde Fuelio, Drivvo, LubeLogger o cualquier CSV. Antes de guardar nada verás qué se va a importar.",
     "settingsCard": {
       "title": "Importar desde otra app",
-      "description": "Añade a un vehículo los repostajes, mantenimientos y lecturas de kilometraje que exportaste en CSV desde Fuelio, Drivvo, LubeLogger u otra app.",
+      "description": "Añade a un vehículo los repostajes, mantenimientos, otros gastos y lecturas de kilometraje que exportaste en CSV desde Fuelio, Drivvo, LubeLogger u otra app.",
       "link": "Importar un CSV"
     },
     "steps": {

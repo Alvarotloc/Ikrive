@@ -139,6 +139,11 @@ describe('settings page', () => {
     const { user, router } = await renderSettings();
 
     expect(await screen.findByRole('heading', { name: 'Importar desde otra app' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Añade a un vehículo los repostajes, mantenimientos, otros gastos y lecturas de kilometraje que exportaste en CSV desde Fuelio, Drivvo, LubeLogger u otra app.',
+      ),
+    ).toBeInTheDocument();
     const link = screen.getByRole('link', { name: 'Importar un CSV' });
     expect(link).toHaveAttribute('href', '/import');
 
@@ -159,6 +164,11 @@ describe('settings page', () => {
       await screen.findByRole('heading', { level: 1, name: 'Importar desde otra app' }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/import');
+    expect(
+      screen.getByText(
+        'Trae los repostajes, mantenimientos, otros gastos y lecturas de kilometraje de un vehículo desde Fuelio, Drivvo, LubeLogger o cualquier CSV. Antes de guardar nada verás qué se va a importar.',
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText('Para importar un CSV necesitas al menos un vehículo.')).toBeInTheDocument();
     expect(statuses).toEqual(['all']);
   });

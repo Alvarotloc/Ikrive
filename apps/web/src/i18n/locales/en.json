@@ -799,10 +799,10 @@
   "csvImport": {
     "eyebrow": "Import",
     "title": "Import from another app",
-    "description": "Bring a vehicle's history from Fuelio, Drivvo, LubeLogger or any CSV. You will see what is going to be imported before anything is saved.",
+    "description": "Bring a vehicle's refuels, maintenance records, other expenses and odometer readings from Fuelio, Drivvo, LubeLogger or any CSV. You will see what is going to be imported before anything is saved.",
     "settingsCard": {
       "title": "Import from another app",
-      "description": "Add to a vehicle the refuels, maintenance records and odometer readings you exported as CSV from Fuelio, Drivvo, LubeLogger or another app.",
+      "description": "Add to a vehicle the refuels, maintenance records, other expenses and odometer readings you exported as CSV from Fuelio, Drivvo, LubeLogger or another app.",
       "link": "Import a CSV"
     },
     "steps": {

@@ -1171,3 +1171,15 @@
   - La reescritura de enlaces no trata enlaces con título ni bloques de código; el CHANGELOG actual no tiene ninguno.
   - La primera ejecución real será el tag v0.5.0: ejecutar antes el comando en local.
 - **Gate 1:** «aprobado». **Gate 2:** «merge» → PR.
+
+## 2026-12-11 — #114 csv-import-card-expenses
+
+- **Rama:** `feat/csv-import-card-expenses`. Spec en `specs/csv-import-card-expenses/`: 4 requirements y 6 tasks. Gate 1 sin cambios.
+- **Cambios:**
+  - `csvImport.settingsCard.description` (tarjeta de Ajustes) y `csvImport.description` (cabecera de `/import`) enumeran repostajes, mantenimientos, otros gastos y lecturas de kilometraje, en es y en.
+  - `settings-page.test.tsx` comprueba los dos textos exactos en español; `locales.test.ts` comprueba que en es y en contienen `expenses.title` en minúsculas.
+  - Sin entrada en `CHANGELOG.md` (retoque de texto).
+- **Revisión:** APPROVED a la primera (`progress/review_csv-import-card-expenses.md`).
+- **Tests:** shared 368, db 3, api 872 y web 1061. `pnpm harness --full` en verde.
+- **Avisos pendientes:** el test de locales no comprueba el texto exacto en inglés, solo que contiene «other expenses».
+- **Gate 1:** «aprobado». **Gate 2:** «merge» → PR.

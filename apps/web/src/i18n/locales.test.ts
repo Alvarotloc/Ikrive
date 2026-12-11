@@ -130,6 +130,14 @@ describe('locales', () => {
     expect(en.auth.oidcErrors.account_not_linked).toMatch(/web/);
   });
 
+  it('the CSV import texts mention the other expenses', () => {
+    for (const locale of [es, en]) {
+      const otherExpenses = locale.expenses.title.toLowerCase();
+      expect(locale.csvImport.settingsCard.description).toContain(otherExpenses);
+      expect(locale.csvImport.description).toContain(otherExpenses);
+    }
+  });
+
   it('en uses English quotation marks, not Spanish angle quotes', () => {
     expect(JSON.stringify(en)).not.toMatch(/[«»]/);
   });
