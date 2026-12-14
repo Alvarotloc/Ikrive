@@ -1183,3 +1183,24 @@
 - **Tests:** shared 368, db 3, api 872 y web 1061. `pnpm harness --full` en verde.
 - **Avisos pendientes:** el test de locales no comprueba el texto exacto en inglés, solo que contiene «other expenses».
 - **Gate 1:** «aprobado». **Gate 2:** «merge» → PR.
+
+## 2026-12-14 — #115 server-backups
+
+- **Rama:** `feat/server-backups`. Exploración en `progress/explore_server-backups_{jobs,storage}.md`. Spec en `specs/server-backups/`: 24 requirements y 27 tasks.
+- **Gate 1:** «aprobado con tu cambio». El leader añadió un candado en el proceso (409 en la copia manual si ya hay otra en marcha; la programada se salta) y la limpieza de temporales huérfanos al empezar (R22–R24).
+- **Cambios:**
+  - `apps/api/src/lib/backup.ts`: `createBackup` hace una instantánea con la API de backup online de SQLite (asíncrona) y escribe con yazl `DATA_DIR/backups/ikrive-backup-<UTC>.zip` (`ikrive.db` + `uploads/**`) vía `.partial` + `rename`. La retención solo se aplica tras un éxito; si falla, limpia los temporales de ese intento.
+  - `apps/api/src/jobs/backup.job.ts`: `runBackup` avisa a cada admin activo con `backup_failed` (dedupe por admin y día UTC; in-app y canales) y relanza el error. `startBackupJob` solo se programa con `BACKUP_CRON`.
+  - Config `BACKUP_CRON` (validada con croner) y `BACKUP_RETENTION` (≥ 1, 7 por defecto).
+  - `backup` en `JOB_NAMES`, el endpoint de admin y el CLI. `jobRunSummarySchema` pasa a ser una unión discriminada por `job`.
+  - `docs/self-hosting.md`: copias automáticas, restauración en una carpeta `data` vacía y lanzamiento manual (409/500).
+- **Revisión:** APPROVED a la primera (`progress/review_server-backups.md`).
+- **`pnpm harness --full`:** verde. Una pasada de Gate 2 falló en la web con la CPU al 100 % por otros procesos; la web aislada y la siguiente pasada completa salieron en verde.
+- **Avisos pendientes:**
+  - Si falla la retención tras un zip correcto, el zip se queda y el job avisa como fallido (aceptado frente a la letra de R10).
+  - Con SIGTERM no se espera a la copia en curso.
+  - Un adjunto borrado en plena copia la hace fallar (posible mejora: saltar los `ENOENT`).
+  - El reloj hacia atrás puede pisar una copia.
+  - El aviso lleva el error en crudo, con rutas.
+  - `job backup` por CLI durante una copia del servidor no está protegido; está documentado.
+- **Gate 2:** «merge» → PR.
