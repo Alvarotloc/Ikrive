@@ -118,3 +118,29 @@ describe('OIDC', () => {
     expect(both).toContain('OIDC_CLIENT_SECRET');
   });
 });
+
+describe('backups', () => {
+  it('accepts a valid BACKUP_CRON and treats a blank one as unset', () => {
+    expect(load().BACKUP_CRON).toBeUndefined();
+    expect(load({ BACKUP_CRON: '   ' }).BACKUP_CRON).toBeUndefined();
+    expect(load({ BACKUP_CRON: ' 0 3 * * * ' }).BACKUP_CRON).toBe('0 3 * * *');
+    expect(load({ BACKUP_CRON: '0 30 3 * * *' }).BACKUP_CRON).toBe('0 30 3 * * *');
+  });
+
+  it('rejects an invalid BACKUP_CRON naming the variable', () => {
+    for (const value of ['nope', '61 3 * * *', '0 3 * *']) {
+      expect(() => load({ BACKUP_CRON: value }), value).toThrow(/Invalid configuration[\s\S]*BACKUP_CRON/);
+    }
+  });
+
+  it('defaults BACKUP_RETENTION to 7 and rejects values below 1 or not integers', () => {
+    expect(load().BACKUP_RETENTION).toBe(7);
+    expect(load({ BACKUP_RETENTION: '1' }).BACKUP_RETENTION).toBe(1);
+    expect(load({ BACKUP_RETENTION: '30' }).BACKUP_RETENTION).toBe(30);
+    for (const value of ['0', '-1', '2.5', 'many']) {
+      expect(() => load({ BACKUP_RETENTION: value }), value).toThrow(
+        /Invalid configuration[\s\S]*BACKUP_RETENTION/,
+      );
+    }
+  });
+});

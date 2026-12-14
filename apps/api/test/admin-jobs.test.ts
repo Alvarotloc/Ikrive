@@ -1,8 +1,11 @@
+import { existsSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { todayIn, weekdayOf } from '@ikrive/shared';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import type { Db } from '../src/db/client';
 import { notifications, vehicles } from '../src/db/schema';
+import { BACKUP_FILE_PATTERN, createBackup } from '../src/lib/backup';
 import { createTestApp, signUp } from './helpers';
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>['app'];
@@ -142,17 +145,19 @@ describe('POST /api/admin/jobs/:name/run', () => {
   });
 
   it('returns 401 without a session', async () => {
-    const { app, db } = await createTestApp();
+    const { app, db, dataDir } = await createTestApp();
     const admin = await createUser(app, 'admin@example.com');
     await admin.createOverdueSchedule();
 
     expectProblem(await runJob(app, 'reminders'), 401);
+    expectProblem(await runJob(app, 'backup'), 401);
     expectProblem(await runJob(app, 'foo'), 401);
     expect(rows(db)).toEqual([]);
+    expect(existsSync(join(dataDir, 'backups'))).toBe(false);
   });
 
   it('returns 403 for a regular user', async () => {
-    const { app, db } = await createTestApp();
+    const { app, db, dataDir } = await createTestApp();
     const admin = await createUser(app, 'admin@example.com');
     const user = await createUser(app, 'bob@example.com');
     await admin.createOverdueSchedule();
@@ -160,9 +165,11 @@ describe('POST /api/admin/jobs/:name/run', () => {
 
     expectProblem(await runJob(app, 'reminders', user.cookie), 403);
     expectProblem(await runJob(app, 'odometer-nudge', user.cookie), 403);
+    expectProblem(await runJob(app, 'backup', user.cookie), 403);
     // Authorization comes first: a regular user cannot tell which jobs exist.
     expectProblem(await runJob(app, 'foo', user.cookie), 403);
     expect(rows(db)).toEqual([]);
+    expect(existsSync(join(dataDir, 'backups'))).toBe(false);
   });
 
   it('runs even when the scheduler is disabled', async () => {
@@ -175,5 +182,42 @@ describe('POST /api/admin/jobs/:name/run', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({ job: 'reminders', created: 1 });
     expect(rows(db)).toHaveLength(1);
+  });
+
+  it('runs the backup job', async () => {
+    // Without BACKUP_CRON: it only controls the scheduler.
+    const { app, dataDir } = await createTestApp();
+    const admin = await createUser(app, 'admin@example.com');
+
+    const response = await runJob(app, 'backup', admin.cookie);
+
+    expect(response.statusCode).toBe(200);
+    const summary = response.json() as { file: string };
+    expect(summary).toMatchObject({ job: 'backup', attachments: 0, deleted: 0 });
+    expect(summary.file).toMatch(BACKUP_FILE_PATTERN);
+    expect(readdirSync(join(dataDir, 'backups'))).toEqual([summary.file]);
+  });
+
+  it('returns 500 when the backup fails', async () => {
+    const { app, db, dataDir } = await createTestApp();
+    const admin = await createUser(app, 'admin@example.com');
+    writeFileSync(join(dataDir, 'backups'), 'not a folder');
+
+    expectProblem(await runJob(app, 'backup', admin.cookie), 500);
+    expect(rows(db)).toMatchObject([{ userId: admin.userId, type: 'backup_failed' }]);
+  });
+
+  it('rejects a manual backup while another one is running', async () => {
+    const { app, db, dataDir } = await createTestApp();
+    const admin = await createUser(app, 'admin@example.com');
+
+    const first = createBackup({ sqlite: db.$client, dataDir, retention: 7 });
+    expectProblem(await runJob(app, 'backup', admin.cookie), 409);
+    await first;
+
+    expect(readdirSync(join(dataDir, 'backups'))).toHaveLength(1);
+    expect(rows(db).filter((row) => row.type === 'backup_failed')).toEqual([]);
+    // The lock was released: the next backup runs.
+    expect((await runJob(app, 'backup', admin.cookie)).statusCode).toBe(200);
   });
 });

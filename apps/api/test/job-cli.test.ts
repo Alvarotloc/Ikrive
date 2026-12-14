@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Writable } from 'node:stream';
@@ -8,6 +8,7 @@ import { loadConfig } from '../src/config';
 import { createDb, runMigrations } from '../src/db/client';
 import { notifications } from '../src/db/schema';
 import { runJobCli } from '../src/jobs/cli';
+import { BACKUP_FILE_PATTERN } from '../src/lib/backup';
 import { signUp } from './helpers';
 
 /** 12:00 in Madrid on a Thursday: past the default reminder hour. */
@@ -90,6 +91,31 @@ describe('job CLI', () => {
     }
   });
 
+  it('runs the backup job against DATA_DIR', async () => {
+    const dataDir = await dataDirWithOverdueSchedule();
+    const stdout = output();
+    const stderr = output();
+
+    const code = await runJobCli(['backup'], {
+      env: envFor(dataDir),
+      stdout: stdout.stream,
+      stderr: stderr.stream,
+      now: NOW,
+    });
+
+    expect(code).toBe(0);
+    expect(JSON.parse(stdout.text())).toMatchObject({
+      job: 'backup',
+      file: 'ikrive-backup-20261022T100000000Z.zip',
+      attachments: 0,
+      deleted: 0,
+    });
+    expect(stderr.text()).toBe('');
+    const backups = readdirSync(join(dataDir, 'backups'));
+    expect(backups).toEqual(['ikrive-backup-20261022T100000000Z.zip']);
+    expect(backups[0]).toMatch(BACKUP_FILE_PATTERN);
+  });
+
   it('rejects an unknown or missing job', async () => {
     for (const args of [['foo'], []]) {
       const dataDir = mkdtempSync(join(tmpdir(), 'ikrive-cli-'));
@@ -103,7 +129,7 @@ describe('job CLI', () => {
       });
 
       expect(code).toBe(1);
-      expect(stderr.text()).toBe('Usage: job <reminders|odometer-nudge>\n');
+      expect(stderr.text()).toBe('Usage: job <reminders|odometer-nudge|backup>\n');
       expect(stdout.text()).toBe('');
       expect(existsSync(join(dataDir, 'ikrive.db'))).toBe(false);
     }

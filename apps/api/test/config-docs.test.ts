@@ -40,4 +40,31 @@ describe('docs/self-hosting.md', () => {
     expect(section).toMatch(/herede esa dirección podría vincularse/);
     expect(section).toMatch(/log de accesos de un proxy inverso/);
   });
+
+  it('documents the automatic backups', () => {
+    const guide = readFileSync(GUIDE, 'utf8');
+    const section = (heading: string) => {
+      const start = guide.indexOf(`\n${heading}\n`);
+      expect(start, heading).toBeGreaterThan(-1);
+      const end = guide.indexOf('\n## ', start + 1);
+      return guide.slice(start, end === -1 ? undefined : end);
+    };
+
+    const backups = section('## Copias de seguridad');
+    expect(backups).toContain('### Copias automáticas');
+    expect(backups).toContain('/data/backups');
+    expect(backups).toContain('BACKUP_CRON=');
+    expect(backups).toContain('### Restaurar una copia automática');
+    expect(backups).toMatch(/^unzip .*ikrive-backup-.*\.zip -d data$/m);
+    expect(backups).toContain('chown -R 1000:1000 data');
+
+    const jobs = section('## Lanzar los jobs a mano');
+    expect(jobs).toContain('node dist/job.js backup');
+    expect(jobs).toContain('"job":"backup"');
+    // The lock only covers the server process: a CLI backup during a scheduled one is not protected.
+    expect(jobs).toMatch(/`backup` responde `409` si el servidor ya está haciendo una copia/);
+    expect(jobs).toMatch(
+      /No lances `node dist\/job\.js backup` mientras el servidor esté haciendo una copia/,
+    );
+  });
 });

@@ -13,6 +13,7 @@ import {
   FUEL_QUANTITY_UNITS,
   MAINTENANCE_CATEGORIES,
   NOTIFICATION_CHANNEL_TYPES,
+  NOTIFICATION_TYPES,
   OIDC_ERROR_CODES,
 } from '@ikrive/shared';
 import { describe, expect, it } from 'vitest';
@@ -49,6 +50,17 @@ describe('locales', () => {
     }
     expect(es.expenses.categories.other).toBe('Varios');
     expect(en.expenses.categories.other).toBe('Miscellaneous');
+  });
+
+  it('defines a label for every notification type', () => {
+    for (const locale of [es, en]) {
+      for (const type of NOTIFICATION_TYPES) {
+        expect(locale.notifications.types[type]).toEqual(expect.any(String));
+        expect(locale.notifications.types[type]).not.toBe('');
+      }
+    }
+    expect(es.notifications.types.backup_failed).toBe('Copia de seguridad fallida');
+    expect(en.notifications.types.backup_failed).toBe('Backup failed');
   });
 
   it('defines a label for every document type', () => {
