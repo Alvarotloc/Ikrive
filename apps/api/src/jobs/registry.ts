@@ -1,18 +1,24 @@
 import { JOB_NAMES, type JobName, type JobRunSummary } from '@ikrive/shared';
 import type { Db } from '../db/client';
+import type { BackupSettings } from '../lib/backup';
 import type { NotificationDispatcher } from '../modules/notification-channels/dispatcher';
+import { runBackup } from './backup.job';
 import { runOdometerNudge } from './odometer-nudge.job';
 import { runReminders } from './reminders.job';
 
 export interface JobDeps {
   db: Db;
   dispatcher: NotificationDispatcher;
+  /** Where the backup job writes and how many backups it keeps. */
+  backup: BackupSettings;
   now?: Date;
 }
 
-const JOBS: Record<JobName, (deps: JobDeps) => Promise<Omit<JobRunSummary, 'job'>>> = {
-  reminders: runReminders,
-  'odometer-nudge': runOdometerNudge,
+/** Each job returns its own variant of the summary. */
+const JOBS: { [N in JobName]: (deps: JobDeps) => Promise<JobRunSummary & { job: N }> } = {
+  reminders: async (deps) => ({ job: 'reminders', ...(await runReminders(deps)) }),
+  'odometer-nudge': async (deps) => ({ job: 'odometer-nudge', ...(await runOdometerNudge(deps)) }),
+  backup: async (deps) => ({ job: 'backup', ...(await runBackup(deps)) }),
 };
 
 export function isJobName(name: string): name is JobName {
@@ -23,6 +29,6 @@ export function isJobName(name: string): name is JobName {
  * Runs a job by name with the same rules as the scheduler (used by the admin endpoint and the CLI
  * script). The only place that maps job names to their functions.
  */
-export async function runJob(name: JobName, deps: JobDeps): Promise<JobRunSummary> {
-  return { job: name, ...(await JOBS[name](deps)) };
+export function runJob(name: JobName, deps: JobDeps): Promise<JobRunSummary> {
+  return JOBS[name](deps);
 }

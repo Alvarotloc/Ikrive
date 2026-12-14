@@ -9,6 +9,7 @@ import { createAuth } from './auth';
 import type { Config } from './config';
 import type { Db } from './db/client';
 import { account, user } from './db/schema';
+import type { BackupSettings } from './lib/backup';
 import { isLocalBaseUrl } from './lib/base-url';
 import { isApiRequest, isApiRoute } from './lib/http';
 import { type LogStream, loggerOptions } from './lib/logging';
@@ -294,7 +295,7 @@ export async function buildApp({ config, db, fetch = globalThis.fetch, logStream
       await api.register(attachmentsRoutes, { service: attachmentsService, entityType: 'document' });
       await api.register(notificationsRoutes, { service: notificationsService });
       await api.register(notificationChannelsRoutes, { service: notificationChannelsService });
-      await api.register(adminRoutes, { db, dispatcher });
+      await api.register(adminRoutes, { db, dispatcher, backup: backupSettings(config) });
       await api.register(adminUsersRoutes, { service: adminUsersService });
     },
     { prefix: '/api' },
@@ -320,5 +321,10 @@ const MIB = 1024 * 1024;
 
 export const databasePath = (config: Config) => join(config.DATA_DIR, 'ikrive.db');
 export const uploadsPath = (config: Config) => join(config.DATA_DIR, 'uploads');
+/** Backups of the instance (`DATA_DIR/backups`) and how many of them are kept. */
+export const backupSettings = (config: Config): BackupSettings => ({
+  dataDir: config.DATA_DIR,
+  retention: config.BACKUP_RETENTION,
+});
 /** Temporary files of a request (an uploaded import zip), on the same volume as the uploads. */
 export const tmpPath = (config: Config) => join(config.DATA_DIR, 'tmp');

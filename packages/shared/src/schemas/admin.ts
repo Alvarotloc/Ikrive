@@ -2,19 +2,39 @@ import { z } from 'zod';
 import { ADMIN_USER_LOCK_REASONS, USER_ROLES, USER_STATUSES } from '../enums';
 
 /** Background jobs an admin can run by hand (endpoint and CLI script). */
-export const JOB_NAMES = ['reminders', 'odometer-nudge'] as const;
+export const JOB_NAMES = ['reminders', 'odometer-nudge', 'backup'] as const;
 export type JobName = (typeof JOB_NAMES)[number];
 
 /**
- * Result of a manual job run: evaluated entries, in-app notifications created (deduplicated ones do
- * not count) and channel messages that failed to send.
+ * Result of a manual run of a notification job: evaluated entries, in-app notifications created
+ * (deduplicated ones do not count) and channel messages that failed to send.
  */
-export const jobRunSummarySchema = z.object({
-  job: z.enum(JOB_NAMES),
+export const notificationJobSummarySchema = z.object({
+  job: z.enum(['reminders', 'odometer-nudge']),
   evaluated: z.number().int(),
   created: z.number().int(),
   failed: z.number().int(),
 });
+export type NotificationJobSummary = z.infer<typeof notificationJobSummarySchema>;
+
+/**
+ * Result of a backup run: name of the zip in `DATA_DIR/backups` (without path), its size, files of
+ * `uploads/` it holds and older backups deleted by the retention.
+ */
+export const backupJobSummarySchema = z.object({
+  job: z.literal('backup'),
+  file: z.string(),
+  sizeBytes: z.number().int(),
+  attachments: z.number().int(),
+  deleted: z.number().int(),
+});
+export type BackupJobSummary = z.infer<typeof backupJobSummarySchema>;
+
+/** Result of a manual job run; its shape depends on the job. */
+export const jobRunSummarySchema = z.discriminatedUnion('job', [
+  notificationJobSummarySchema,
+  backupJobSummarySchema,
+]);
 export type JobRunSummary = z.infer<typeof jobRunSummarySchema>;
 
 const lockSchema = z.enum(ADMIN_USER_LOCK_REASONS).nullable();

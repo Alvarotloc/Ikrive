@@ -590,7 +590,8 @@
       "schedule_overdue": "Mantenimiento vencido",
       "odometer_nudge": "Registra los km",
       "document_expiring": "Documento a punto de caducar",
-      "document_expired": "Documento caducado"
+      "document_expired": "Documento caducado",
+      "backup_failed": "Copia de seguridad fallida"
     }
   },
   "notificationChannels": {

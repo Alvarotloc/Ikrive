@@ -6,6 +6,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+### Added
+
+- **Copias de seguridad automáticas** (solo con servidor): con `BACKUP_CRON` configurada, el servidor guarda en `/data/backups` un zip con la base de datos y los adjuntos sin pararse, y conserva las `BACKUP_RETENTION` más recientes (7 por defecto). Si una copia falla, los administradores reciben un aviso en la app y por sus canales. También se puede lanzar a mano con el job `backup`. Cómo configurarlas y restaurarlas, en [docs/self-hosting.md](docs/self-hosting.md#copias-automáticas).
+
 ### Changed
 
 - La ficha del vehículo muestra los repostajes, mantenimientos y otros gastos de 20 en 20, con botones para ir a la primera, anterior, siguiente y última página. Con historiales largos (p. ej. 3000 repostajes importados de otra app) la ficha abre rápido y los lectores de pantalla pueden recorrerla; el orden y los totales no cambian.

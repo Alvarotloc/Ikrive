@@ -1,6 +1,6 @@
 import type { Writable } from 'node:stream';
 import { JOB_NAMES } from '@ikrive/shared';
-import { databasePath } from '../app';
+import { backupSettings, databasePath } from '../app';
 import { loadConfig } from '../config';
 import { createDb, runMigrations } from '../db/client';
 import { createNotificationDispatcher } from '../modules/notification-channels/dispatcher';
@@ -35,7 +35,7 @@ export async function runJobCli(args: string[], deps: JobCliDeps): Promise<numbe
       fetch: deps.fetch ?? globalThis.fetch,
       baseUrl: config.BASE_URL,
     });
-    const summary = await runJob(name, { db, dispatcher, now: deps.now });
+    const summary = await runJob(name, { db, dispatcher, backup: backupSettings(config), now: deps.now });
     deps.stdout.write(`${JSON.stringify(summary)}\n`);
     return 0;
   } finally {

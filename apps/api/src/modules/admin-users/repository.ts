@@ -37,6 +37,16 @@ export function createAdminUsersRepository(db: Db) {
           .get()?.value ?? 0
       );
     },
+    /** Ids of the active admins: the ones told about problems of the instance (a failed backup). */
+    listActiveAdminIds(): string[] {
+      return db
+        .select({ id: user.id })
+        .from(user)
+        .where(and(eq(user.role, 'admin'), activeUserFilter))
+        .orderBy(asc(user.createdAt), asc(user.id))
+        .all()
+        .map(({ id }) => id);
+    },
     setRole(id: string, role: UserRole) {
       db.update(user).set({ role }).where(eq(user.id, id)).run();
     },
