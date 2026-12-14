@@ -1,3 +1,4 @@
+import { Cron } from 'croner';
 import { z } from 'zod';
 
 const booleanString = z
@@ -16,6 +17,16 @@ const optionalText = z
 
 /** Variables that OIDC needs together: none of them works without the others. */
 const OIDC_REQUIRED = ['OIDC_ISSUER_URL', 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET'] as const;
+
+/** Whether croner accepts the pattern (5 or 6 fields); a paused job is never scheduled. */
+function isCronPattern(value: string): boolean {
+  try {
+    new Cron(value, { paused: true }).stop();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const DEFAULT_OIDC_PROVIDER_NAME = 'SSO';
 
@@ -47,6 +58,12 @@ const envObjectSchema = z.object({
   DISABLE_SIGNUP: booleanString.default(false),
   /** Schedules the hourly reminders job in `server.ts`. */
   REMINDERS_ENABLED: booleanString.default(true),
+  /** Schedule of the backup job (cron pattern, process time zone); blank or unset = no automatic backups. */
+  BACKUP_CRON: optionalText.refine((value) => value === undefined || isCronPattern(value), {
+    message: 'BACKUP_CRON must be a valid cron pattern',
+  }),
+  /** Number of backups kept in `DATA_DIR/backups`; older ones are deleted after each backup. */
+  BACKUP_RETENTION: z.coerce.number().int().min(1).default(7),
   MAX_UPLOAD_MB: z.coerce.number().int().positive().default(20),
   /** Total size, in MB of stored files, of the invoices appended to one sale report. */
   REPORT_MAX_ANNEX_MB: z.coerce.number().int().positive().default(100),

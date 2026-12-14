@@ -8,14 +8,16 @@ const config = loadConfig();
 ensureWritableDataDirOrExit(config.DATA_DIR);
 
 const [
-  { buildApp, databasePath },
+  { backupSettings, buildApp, databasePath },
   { createDb, runMigrations },
+  { runBackup, startBackupJob },
   { runOdometerNudge, startOdometerNudgeJob },
   { runReminders, startRemindersJob },
   { createNotificationDispatcher },
 ] = await Promise.all([
   import('./app'),
   import('./db/client'),
+  import('./jobs/backup.job'),
   import('./jobs/odometer-nudge.job'),
   import('./jobs/reminders.job'),
   import('./modules/notification-channels/dispatcher'),
@@ -37,12 +39,19 @@ const odometerNudgeJob = startOdometerNudgeJob({
   run: async () => app.log.info(await runOdometerNudge({ db, dispatcher }), 'odometer nudge job finished'),
   logger: app.log,
 });
+const backupJob = startBackupJob({
+  pattern: config.BACKUP_CRON,
+  run: async () =>
+    app.log.info(await runBackup({ db, dispatcher, backup: backupSettings(config) }), 'backup job finished'),
+  logger: app.log,
+});
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
     app.log.info(`Received ${signal}, shutting down`);
     remindersJob?.stop();
     odometerNudgeJob?.stop();
+    backupJob?.stop();
     await app.close();
     db.$client.close();
     process.exit(0);

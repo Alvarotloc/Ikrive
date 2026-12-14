@@ -74,6 +74,7 @@ export const NOTIFICATION_TYPES = [
   'odometer_nudge',
   'document_expiring',
   'document_expired',
+  'backup_failed',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
