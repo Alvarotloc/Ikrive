@@ -64,12 +64,14 @@ Se leen del `.env` (`env_file` en `docker-compose.yml`). Los booleanos admiten `
 | `OIDC_CLIENT_SECRET` | — | Secreto de ese cliente |
 | `OIDC_PROVIDER_NAME` | `SSO` | Nombre del proveedor que se muestra al iniciar sesión. Opcional: por sí sola no activa OIDC y cuenta como configuración incompleta |
 | `REMINDERS_ENABLED` | `true` | Programa los jobs horarios de recordatorios de mantenimiento (`reminders`) y de aviso de kilometraje (`odometer-nudge`). No afecta a su [lanzamiento manual](#lanzar-los-jobs-a-mano) |
+| `BACKUP_CRON` | — | Horario de las [copias de seguridad automáticas](#copias-automáticas), como expresión cron de 5 o 6 campos (por ejemplo `0 3 * * *`, cada día a las 3:00 en la zona `TZ` del proceso). Vacía o sin definir, no se hace ninguna copia automática. Una expresión no válida impide arrancar el servidor y los jobs. No afecta al [lanzamiento manual](#lanzar-los-jobs-a-mano) |
+| `BACKUP_RETENTION` | `7` | Número de copias automáticas que se conservan en `/data/backups`: después de cada copia correcta se borran las más antiguas. Entero mayor o igual que 1 |
 | `MAX_UPLOAD_MB` | `20` | Tamaño máximo, en MB, de cada adjunto (facturas y fotos) |
 | `REPORT_MAX_ANNEX_MB` | `100` | Tope total, en MB, de las facturas anexadas a un informe de venta. Las que no caben se omiten con un aviso en el informe |
 | `IMPORT_MAX_MB` | `1024` | Tamaño máximo, en MB, del zip de un export que se importa y de su contenido descomprimido. Cada fichero del zip sigue limitado por `MAX_UPLOAD_MB` |
 | `LOG_LEVEL` | `info` | Nivel de log: `fatal`, `error`, `warn`, `info`, `debug`, `trace` o `silent` |
 | `PORT` | `3000` | Puerto HTTP dentro del contenedor. Si lo cambias, ajusta también `ports` en `docker-compose.yml` |
-| `TZ` | — | Zona horaria del proceso (fechas del log). Los recordatorios usan la zona y la hora que cada usuario elige en Ajustes |
+| `TZ` | — | Zona horaria del proceso (fechas del log y horario de `BACKUP_CRON`; UTC si no se fija). Los recordatorios usan la zona y la hora que cada usuario elige en Ajustes |
 | `NODE_ENV` | `development` (`production` en la imagen) | Modo de ejecución. **Lo fija la imagen**: no lo cambies |
 | `HOST` | `0.0.0.0` | Interfaz en la que escucha el servidor. **Lo fija la imagen**: no lo cambies |
 | `DATA_DIR` | `./data` (`/data` en la imagen) | Carpeta de la base de datos y de los ficheros subidos. **Lo fija la imagen**: monta el volumen en `/data` en lugar de cambiarlo |
@@ -133,7 +135,7 @@ La vuelta del proveedor (`/api/auth/callback/oidc?code=…&state=…`) lleva en 
 
 ## Copias de seguridad
 
-Hay dos formas complementarias: la copia del volumen guarda la instancia entera; el export guarda los datos de una cuenta y sirve para moverlos a otra cuenta o instancia.
+Hay tres formas complementarias: las copias automáticas y la copia del volumen guardan la instancia entera; el export guarda los datos de una cuenta y sirve para moverlos a otra cuenta o instancia.
 
 ### Copia del volumen `/data`
 
@@ -159,6 +161,51 @@ docker compose start
 ```
 
 El contenedor se ejecuta como el usuario `node` (uid 1000) y es el dueño de los ficheros de `data`: si tu usuario del host no es el uid 1000, borrar o sustituir la carpeta (`rm -rf data`) puede fallar por permisos y necesitar `sudo` (`sudo rm -rf data`). Después de restaurar con otro usuario, devuelve la carpeta a su dueño con `sudo chown -R 1000:1000 data`. Si la copia es de una versión anterior, las migraciones pendientes se aplican al arrancar.
+
+### Copias automáticas
+
+Con `BACKUP_CRON` configurada, el servidor hace una copia de la instancia en `/data/backups` sin pararse, con el horario que indiques. Por ejemplo, cada día a las 3:00 y conservando las 14 últimas:
+
+```dotenv
+BACKUP_CRON=0 3 * * *
+BACKUP_RETENTION=14
+TZ=Europe/Madrid
+```
+
+- Cada copia es un zip `ikrive-backup-AAAAMMDDTHHmmssSSSZ.zip` (fecha y hora en UTC) con `ikrive.db` y la carpeta `uploads/` (facturas, documentos y fotos). La base de datos se copia con la API de copia en caliente de SQLite: la copia es coherente aunque alguien esté escribiendo, y no hace falta parar el contenedor. No incluye `ikrive.db-wal` ni `ikrive.db-shm`: la copia ya es una base completa.
+- El horario usa la zona del proceso (`TZ`; UTC si no la fijas). Sin `BACKUP_CRON` no se hace ninguna copia automática, pero puedes [lanzarla a mano](#lanzar-los-jobs-a-mano).
+- Después de cada copia correcta se borran las más antiguas hasta dejar `BACKUP_RETENTION` (7 por defecto). Solo se tocan los ficheros `ikrive-backup-*.zip`: puedes guardar otros ficheros en la carpeta.
+- Mientras se escribe, el zip se llama `….zip.partial` y solo toma su nombre final cuando está completo. Si una copia falla, se borran sus ficheros a medias, no se borra ninguna copia anterior y los **administradores** reciben una notificación «Copia de seguridad fallida» en la app y por sus canales (como mucho una al día). El siguiente intento se hace con normalidad.
+- No incluye la configuración: guarda aparte tu `.env` (sobre todo `AUTH_SECRET`; si cambia, se cierran todas las sesiones).
+
+**Espacio en disco:** cada copia duplica `uploads/`, así que con `BACKUP_RETENTION=7` las copias pueden ocupar hasta ocho veces lo que ocupan tus adjuntos. **Una copia en el mismo disco no te protege si ese disco falla:** monta `/data/backups` en otro disco y sácalas también del servidor (con `rsync`, `rclone` o tu herramienta habitual). Por ejemplo, en `docker-compose.yml`:
+
+```yaml
+    volumes:
+      - ./data:/data
+      - /mnt/otro-disco/ikrive-backups:/data/backups
+```
+
+La carpeta del host tiene que poder escribirla el uid 1000 (`sudo chown 1000:1000 /mnt/otro-disco/ikrive-backups`).
+
+### Restaurar una copia automática
+
+1. Para el contenedor y aparta la carpeta `data` actual (no la borres hasta comprobar que la restauración funciona).
+2. Extrae el zip en una carpeta `data` vacía.
+3. Si quieres conservar las copias (y no tienes `/data/backups` montada aparte), vuelve a ponerlas en `data/backups`.
+4. Devuelve la carpeta al uid 1000 y arranca.
+
+```bash
+docker compose stop
+mv data data.old
+mkdir data
+unzip data.old/backups/ikrive-backup-AAAAMMDDTHHmmssSSSZ.zip -d data
+mv data.old/backups data/backups   # opcional: conservar las copias
+sudo chown -R 1000:1000 data
+docker compose start
+```
+
+Arranca con los mismos datos y adjuntos que había al hacer la copia, con la misma `AUTH_SECRET` de tu `.env`. Si la copia es de una versión anterior, las migraciones pendientes se aplican al arrancar.
 
 ### Export e import por usuario
 
@@ -220,14 +267,22 @@ Si solo quieres acceder tú desde fuera de casa, una VPN como Tailscale o WireGu
 
 Los jobs `reminders` (recordatorios de mantenimiento) y `odometer-nudge` (aviso semanal de kilometraje) se ejecutan cada hora. Para probar la instalación sin esperar, se pueden lanzar a mano. Aplican las mismas reglas que el planificador: solo avisan a los usuarios que ya han pasado su hora de recordatorio (y, en `odometer-nudge`, en su día elegido), y no repiten avisos ya creados. Funcionan aunque `REMINDERS_ENABLED=false`.
 
-Ambas formas devuelven un resumen en JSON: `{"job":"reminders","evaluated":1,"created":1,"failed":0}` (entradas evaluadas, notificaciones creadas y envíos por canal que fallaron).
+El job `backup` hace una [copia de seguridad](#copias-automáticas) en el momento, aunque `BACKUP_CRON` no esté configurada, y aplica `BACKUP_RETENTION`.
+
+Ambas formas devuelven un resumen en JSON:
+
+- `reminders` y `odometer-nudge`: `{"job":"reminders","evaluated":1,"created":1,"failed":0}` (entradas evaluadas, notificaciones creadas y envíos por canal que fallaron).
+- `backup`: `{"job":"backup","file":"ikrive-backup-20261214T030000000Z.zip","sizeBytes":123456,"attachments":3,"deleted":0}` (nombre del zip en `/data/backups`, su tamaño en bytes, ficheros de `uploads/` que incluye y copias antiguas borradas por la retención).
 
 **Desde el contenedor** (sin credenciales; aplica las migraciones pendientes):
 
 ```bash
 docker compose exec ikrive node dist/job.js reminders
 docker compose exec ikrive node dist/job.js odometer-nudge
+docker compose exec ikrive node dist/job.js backup
 ```
+
+No lances `node dist/job.js backup` mientras el servidor esté haciendo una copia programada: son procesos distintos, no se coordinan y uno puede borrar los ficheros a medias del otro y hacerlo fallar. Por HTTP no pasa: lo hace el propio servidor.
 
 **Por HTTP**, con la sesión de la cuenta de administrador (copia la cookie `better-auth.session_token`, o `__Secure-better-auth.session_token` con HTTPS, desde las herramientas del navegador):
 
@@ -236,4 +291,4 @@ curl -X POST https://ikrive.example.com/api/admin/jobs/reminders/run \
   -H 'Cookie: __Secure-better-auth.session_token=<valor>'
 ```
 
-Responde `401` sin sesión, `403` si la cuenta no es de administrador y `404` si el job no existe.
+Responde `401` sin sesión, `403` si la cuenta no es de administrador y `404` si el job no existe. `backup` responde `409` si el servidor ya está haciendo una copia (no se hace otra ni se avisa a nadie) y `500` si la copia falla (los administradores reciben la notificación de copia fallida).
