@@ -1,12 +1,15 @@
 import { and, count, desc, eq, isNull, type SQL } from 'drizzle-orm';
-import type { Db } from '../../db/client';
+import type { Db, Tx } from '../../db/client';
 import { notifications } from '../../db/schema';
 
 export type NotificationRow = typeof notifications.$inferSelect;
 export type NewNotificationRow = typeof notifications.$inferInsert;
 
-/** Every query filters by `userId`: a user only ever sees or changes their own notifications. */
-export function createNotificationsRepository(db: Db) {
+/**
+ * Every query filters by `userId`: a user only ever sees or changes their own notifications. It also
+ * works on a transaction, so a job can store its notifications together with what they announce.
+ */
+export function createNotificationsRepository(db: Db | Tx) {
   const owned = (userId: string, id: string) =>
     and(eq(notifications.id, id), eq(notifications.userId, userId));
   const unread = (userId: string) => and(eq(notifications.userId, userId), isNull(notifications.readAt));

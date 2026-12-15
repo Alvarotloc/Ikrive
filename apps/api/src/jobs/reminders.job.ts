@@ -25,7 +25,7 @@ export const REMINDERS_CRON = '0 * * * *';
 export { isReminderTime, reminderDedupeKey };
 
 /** The owner's settings (or the defaults) and «today» of a job row, when it is past the reminder hour. */
-function atReminderTime<T extends { timezone: string | null; reminderHour: number | null }>(
+export function atReminderTime<T extends { timezone: string | null; reminderHour: number | null }>(
   rows: readonly T[],
   now: Date,
 ) {

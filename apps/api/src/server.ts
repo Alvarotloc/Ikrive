@@ -12,6 +12,7 @@ const [
   { createDb, runMigrations },
   { runBackup, startBackupJob },
   { runOdometerNudge, startOdometerNudgeJob },
+  { runRecurringExpenses, startRecurringExpensesJob },
   { runReminders, startRemindersJob },
   { createNotificationDispatcher },
 ] = await Promise.all([
@@ -19,6 +20,7 @@ const [
   import('./db/client'),
   import('./jobs/backup.job'),
   import('./jobs/odometer-nudge.job'),
+  import('./jobs/recurring-expenses.job'),
   import('./jobs/reminders.job'),
   import('./modules/notification-channels/dispatcher'),
 ]);
@@ -39,6 +41,12 @@ const odometerNudgeJob = startOdometerNudgeJob({
   run: async () => app.log.info(await runOdometerNudge({ db, dispatcher }), 'odometer nudge job finished'),
   logger: app.log,
 });
+const recurringExpensesJob = startRecurringExpensesJob({
+  enabled: config.REMINDERS_ENABLED,
+  run: async () =>
+    app.log.info(await runRecurringExpenses({ db, dispatcher }), 'recurring expenses job finished'),
+  logger: app.log,
+});
 const backupJob = startBackupJob({
   pattern: config.BACKUP_CRON,
   run: async () =>
@@ -51,6 +59,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     app.log.info(`Received ${signal}, shutting down`);
     remindersJob?.stop();
     odometerNudgeJob?.stop();
+    recurringExpensesJob?.stop();
     backupJob?.stop();
     await app.close();
     db.$client.close();
