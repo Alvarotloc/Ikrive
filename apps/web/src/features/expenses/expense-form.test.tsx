@@ -56,7 +56,13 @@ const label = {
   title: 'Título',
   cost: 'Importe (EUR)',
   description: 'Descripción',
+  months: 'Repetir cada (meses)',
+  end: 'Hasta (opcional)',
 };
+
+const recurringBox = () => screen.getByRole('checkbox', { name: 'Gasto recurrente' });
+
+const series: Expense = { ...expense, recurrenceMonths: 6, recurrenceEndDate: '2027-12-31' };
 
 describe('ExpenseFormDialog', () => {
   // Sonner keeps toasts in a module-level store and replays the active ones to every new Toaster.
@@ -170,5 +176,175 @@ describe('ExpenseFormDialog', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('common.error'));
     expect(screen.getByLabelText(label.date)).toHaveAttribute('aria-invalid', 'false');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('shows the interval and end date only while recurring', async () => {
+    const { user } = setup({});
+    await screen.findByLabelText(label.cost);
+
+    expect(recurringBox()).not.toBeChecked();
+    expect(screen.queryByLabelText(label.months)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(label.end)).not.toBeInTheDocument();
+
+    await user.click(recurringBox());
+
+    expect(screen.getByLabelText(label.months)).toHaveValue('12');
+    expect(screen.getByLabelText(label.end)).toHaveValue('');
+    expect(screen.getByLabelText(label.end)).toHaveAttribute('min', todayIso());
+
+    // Unticking hides them; ticking again brings back what was typed.
+    await user.clear(screen.getByLabelText(label.months));
+    await user.type(screen.getByLabelText(label.months), '3');
+    await user.click(recurringBox());
+    expect(screen.queryByLabelText(label.months)).not.toBeInTheDocument();
+    await user.click(recurringBox());
+    expect(screen.getByLabelText(label.months)).toHaveValue('3');
+  });
+
+  it('creates a recurring expense with its interval and end date', async () => {
+    const { user, fetchMock } = setup({ 'POST /vehicles/v1/expenses': { status: 201, body: series } });
+
+    await user.clear(screen.getByLabelText(label.date));
+    await user.type(screen.getByLabelText(label.date), '2025-03-10');
+    await user.type(await screen.findByLabelText(label.cost), '98,50');
+    await user.click(recurringBox());
+    await user.clear(screen.getByLabelText(label.months));
+    await user.type(screen.getByLabelText(label.months), '6');
+    await user.type(screen.getByLabelText(label.end), '2027-12-31');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('Gasto añadido')).toBeInTheDocument();
+    expect(requests(fetchMock, 'POST', '/vehicles/v1/expenses')).toEqual([
+      {
+        date: '2025-03-10',
+        category: 'insurance',
+        title: null,
+        description: null,
+        cost: 98.5,
+        recurrenceMonths: 6,
+        recurrenceEndDate: '2027-12-31',
+      },
+    ]);
+  });
+
+  it('creates a non-recurring expense without recurrence fields', async () => {
+    const { user, fetchMock } = setup({ 'POST /vehicles/v1/expenses': { status: 201, body: expense } });
+
+    await user.clear(screen.getByLabelText(label.date));
+    await user.type(screen.getByLabelText(label.date), '2025-03-10');
+    await user.type(await screen.findByLabelText(label.cost), '420');
+    // Ticked and unticked again: the hidden interval is not sent.
+    await user.click(recurringBox());
+    await user.click(recurringBox());
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('Gasto añadido')).toBeInTheDocument();
+    expect(requests(fetchMock, 'POST', '/vehicles/v1/expenses')).toEqual([
+      { date: '2025-03-10', category: 'insurance', title: null, description: null, cost: 420 },
+    ]);
+  });
+
+  it('shows interval and end date errors without calling the API', async () => {
+    const { user, fetchMock } = setup({ 'POST /vehicles/v1/expenses': { status: 201, body: series } });
+
+    await user.clear(screen.getByLabelText(label.date));
+    await user.type(screen.getByLabelText(label.date), '2025-03-10');
+    await user.type(await screen.findByLabelText(label.cost), '50');
+    await user.click(recurringBox());
+    await user.clear(screen.getByLabelText(label.months));
+    await user.type(screen.getByLabelText(label.end), '2025-03-09');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect((await screen.findAllByRole('alert')).map((alert) => alert.textContent)).toEqual([
+      'Este campo es obligatorio.',
+      'La fecha de fin no puede ser anterior a la del gasto.',
+    ]);
+    expect(screen.getByLabelText(label.months)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(label.end)).toHaveAttribute('aria-invalid', 'true');
+
+    await user.type(screen.getByLabelText(label.months), '121');
+    await user.clear(screen.getByLabelText(label.end));
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    await screen.findByText(i18n.t('validation.max', { max: 120 }));
+    expect(screen.getByLabelText(label.months)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(label.end)).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(requests(fetchMock, 'POST', '/vehicles/v1/expenses')).toEqual([]);
+  });
+
+  it('shows the end date error on a 400 on recurrenceEndDate', async () => {
+    const message = 'The recurrence end date cannot be before the expense date';
+    const { user } = setup(
+      {
+        'PATCH /vehicles/v1/expenses/e1': problem(400, {
+          title: 'Validation failed',
+          detail: message,
+          errors: [{ path: 'recurrenceEndDate', message }],
+        }),
+      },
+      { expense: series },
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'La fecha de fin no puede ser anterior a la del gasto.',
+    );
+    expect(screen.getByLabelText(label.end)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(label.date)).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('prefills a series and sends its recurrence with PATCH', async () => {
+    const { user, fetchMock } = setup(
+      { 'PATCH /vehicles/v1/expenses/e1': { body: series } },
+      { expense: series },
+    );
+
+    expect(recurringBox()).toBeChecked();
+    expect(screen.getByLabelText(label.months)).toHaveValue('6');
+    expect(screen.getByLabelText(label.end)).toHaveValue('2027-12-31');
+
+    await user.clear(screen.getByLabelText(label.months));
+    await user.type(screen.getByLabelText(label.months), '12');
+    await user.clear(screen.getByLabelText(label.end));
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('Gasto actualizado')).toBeInTheDocument();
+    expect(requests(fetchMock, 'PATCH', '/vehicles/v1/expenses/e1')).toEqual([
+      {
+        date: '2025-03-10',
+        category: 'tax',
+        title: 'Impuesto de circulación',
+        description: 'Ayuntamiento',
+        cost: 98.5,
+        recurrenceMonths: 12,
+        recurrenceEndDate: null,
+      },
+    ]);
+  });
+
+  it('stops a series with recurrenceMonths null', async () => {
+    const { user, fetchMock } = setup(
+      { 'PATCH /vehicles/v1/expenses/e1': { body: expense } },
+      { expense: series },
+    );
+
+    await user.click(recurringBox());
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('Gasto actualizado')).toBeInTheDocument();
+    expect(requests(fetchMock, 'PATCH', '/vehicles/v1/expenses/e1')).toEqual([
+      {
+        date: '2025-03-10',
+        category: 'tax',
+        title: 'Impuesto de circulación',
+        description: 'Ayuntamiento',
+        cost: 98.5,
+        recurrenceMonths: null,
+        recurrenceEndDate: null,
+      },
+    ]);
   });
 });

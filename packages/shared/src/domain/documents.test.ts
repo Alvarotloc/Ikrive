@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { documentDedupeKey, documentReminderNotification, documentStatus } from './documents';
+import { DOCUMENT_TYPES } from '../enums';
+import {
+  documentDedupeKey,
+  documentReminderNotification,
+  documentStatus,
+  expenseCategoryForDocument,
+} from './documents';
 
 describe('documentStatus', () => {
   it('computes valid, expiring and expired at the boundaries', () => {
@@ -50,5 +56,18 @@ describe('documentDedupeKey', () => {
     expect(expiring).toBe('document:d1:expiring:2026-06-30');
     expect(documentDedupeKey('d1', 'expired', '2026-06-30')).not.toBe(expiring);
     expect(documentDedupeKey('d1', 'expiring', '2027-06-30')).not.toBe(expiring);
+  });
+});
+
+describe('expenseCategoryForDocument', () => {
+  it('proposes an expense category for each document type', () => {
+    expect(
+      Object.fromEntries(DOCUMENT_TYPES.map((type) => [type, expenseCategoryForDocument(type)])),
+    ).toEqual({
+      insurance: 'insurance',
+      registration: 'tax',
+      inspection: 'other',
+      other: 'other',
+    });
   });
 });

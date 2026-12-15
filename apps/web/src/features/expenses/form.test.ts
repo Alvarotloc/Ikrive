@@ -1,8 +1,17 @@
 import type { Expense } from '@ikrive/shared';
 import { describe, expect, it } from 'vitest';
+import i18n from '@/i18n';
 import { ApiError } from '@/lib/api-client';
 import { todayIso } from '@/lib/format';
-import { defaultsFrom, type ExpenseFormInput, expenseFormSchema, formErrorFor } from './form';
+import {
+  defaultsFrom,
+  type ExpenseFormInput,
+  type ExpenseFormValues,
+  expenseFormSchema,
+  formErrorFor,
+  toCreateBody,
+  toUpdateBody,
+} from './form';
 
 const input = (overrides: Partial<ExpenseFormInput> = {}): ExpenseFormInput => ({
   date: '2025-03-10',
@@ -10,6 +19,9 @@ const input = (overrides: Partial<ExpenseFormInput> = {}): ExpenseFormInput => (
   title: '',
   description: '',
   cost: '420',
+  recurring: false,
+  recurrenceMonths: '12',
+  recurrenceEndDate: '',
   ...overrides,
 });
 
@@ -62,6 +74,8 @@ describe('expense form', () => {
       title: null,
       description: null,
       cost: 420,
+      recurrenceMonths: null,
+      recurrenceEndDate: null,
     });
   });
 
@@ -72,6 +86,9 @@ describe('expense form', () => {
       title: '',
       description: '',
       cost: '',
+      recurring: false,
+      recurrenceMonths: '12',
+      recurrenceEndDate: '',
     });
     expect(defaultsFrom(expense)).toEqual({
       date: '2025-03-10',
@@ -79,6 +96,9 @@ describe('expense form', () => {
       title: 'Impuesto de circulación',
       description: 'Ayuntamiento',
       cost: '98.5',
+      recurring: false,
+      recurrenceMonths: '12',
+      recurrenceEndDate: '',
     });
     expect(expenseFormSchema.parse(defaultsFrom({ ...expense, title: null }))).toMatchObject({
       title: null,
@@ -104,5 +124,142 @@ describe('expense form', () => {
     for (const error of [validation, notFound, new TypeError('Failed to fetch'), undefined]) {
       expect(formErrorFor(error)).toEqual({ field: 'root', messageKey: 'common.error' });
     }
+  });
+
+  it('maps a 400 on recurrenceEndDate to the end date field', () => {
+    const message = 'The recurrence end date cannot be before the expense date';
+    const error = new ApiError({
+      type: 'about:blank',
+      title: 'Validation failed',
+      status: 400,
+      detail: message,
+      errors: [{ path: 'recurrenceEndDate', message }],
+    });
+
+    expect(formErrorFor(error)).toEqual({
+      field: 'recurrenceEndDate',
+      messageKey: 'expenses.errors.recurrenceEnd',
+    });
+  });
+});
+
+/** Paths of the issues of `overrides`, with the message of each. */
+const issues = (overrides: Partial<ExpenseFormInput>) =>
+  expenseFormSchema
+    .safeParse(input(overrides))
+    .error?.issues.map((issue) => [issue.path.join('.'), issue.message]) ?? [];
+
+const values = (overrides: Partial<ExpenseFormValues> = {}): ExpenseFormValues => ({
+  date: '2025-03-10',
+  category: 'insurance',
+  title: null,
+  description: null,
+  cost: 420,
+  recurrenceMonths: null,
+  recurrenceEndDate: null,
+  ...overrides,
+});
+
+describe('expense form recurrence', () => {
+  it('ignores the recurrence fields while not recurring', () => {
+    const parsed = expenseFormSchema.parse(
+      input({ recurring: false, recurrenceMonths: 'nunca', recurrenceEndDate: '2020-01-01' }),
+    );
+
+    expect(parsed).toMatchObject({ recurrenceMonths: null, recurrenceEndDate: null });
+    expect(
+      expenseFormSchema.parse(input({ recurring: true, recurrenceMonths: '6', recurrenceEndDate: '' })),
+    ).toMatchObject({ recurrenceMonths: 6, recurrenceEndDate: null });
+    expect(
+      expenseFormSchema.parse(
+        input({ recurring: true, recurrenceMonths: '120', recurrenceEndDate: '2025-03-10' }),
+      ),
+    ).toMatchObject({ recurrenceMonths: 120, recurrenceEndDate: '2025-03-10' });
+  });
+
+  it('rejects a blank or out-of-range interval when recurring', () => {
+    expect(issues({ recurring: true, recurrenceMonths: '' })).toEqual([
+      ['recurrenceMonths', 'Este campo es obligatorio.'],
+    ]);
+    for (const recurrenceMonths of ['0', '121', '1,5', 'doce', '-3']) {
+      expect(issues({ recurring: true, recurrenceMonths }).map(([path]) => path)).toEqual([
+        'recurrenceMonths',
+      ]);
+    }
+    expect(issues({ recurring: true, recurrenceMonths: '121' })).toEqual([
+      ['recurrenceMonths', i18n.t('validation.max', { max: 120 })],
+    ]);
+  });
+
+  it('rejects an end date before the expense date', () => {
+    expect(issues({ recurring: true, recurrenceEndDate: '2025-03-09' })).toEqual([
+      ['recurrenceEndDate', 'La fecha de fin no puede ser anterior a la del gasto.'],
+    ]);
+    expect(issues({ recurring: true, recurrenceEndDate: '2025-03-10' })).toEqual([]);
+  });
+
+  it('takes the recurrence of a series when editing', () => {
+    const series: Expense = { ...expense, recurrenceMonths: 6, recurrenceEndDate: '2027-12-31' };
+
+    expect(defaultsFrom(series)).toMatchObject({
+      recurring: true,
+      recurrenceMonths: '6',
+      recurrenceEndDate: '2027-12-31',
+    });
+    expect(defaultsFrom({ ...series, recurrenceEndDate: null })).toMatchObject({
+      recurring: true,
+      recurrenceMonths: '6',
+      recurrenceEndDate: '',
+    });
+  });
+
+  it('builds the create body without recurrence keys when not recurring', () => {
+    expect(toCreateBody(values())).toEqual({
+      date: '2025-03-10',
+      category: 'insurance',
+      title: null,
+      description: null,
+      cost: 420,
+    });
+    expect(toCreateBody(values({ recurrenceMonths: 12 }))).toEqual({
+      date: '2025-03-10',
+      category: 'insurance',
+      title: null,
+      description: null,
+      cost: 420,
+      recurrenceMonths: 12,
+      recurrenceEndDate: null,
+    });
+  });
+
+  it('builds the update body without recurrence keys for a non-series', () => {
+    expect(toUpdateBody(values(), expense)).toEqual({
+      date: '2025-03-10',
+      category: 'insurance',
+      title: null,
+      description: null,
+      cost: 420,
+    });
+    // Making a plain expense a series sends its recurrence.
+    expect(toUpdateBody(values({ recurrenceMonths: 3, recurrenceEndDate: '2026-01-01' }), expense)).toEqual({
+      date: '2025-03-10',
+      category: 'insurance',
+      title: null,
+      description: null,
+      cost: 420,
+      recurrenceMonths: 3,
+      recurrenceEndDate: '2026-01-01',
+    });
+  });
+
+  it('sends null to stop a series', () => {
+    const series: Expense = { ...expense, recurrenceMonths: 12, recurrenceEndDate: '2027-12-31' };
+
+    expect(toUpdateBody(values(), series)).toMatchObject({ recurrenceMonths: null, recurrenceEndDate: null });
+    // A series still ticked sends its recurrence, a blank end date as null.
+    expect(toUpdateBody(values({ recurrenceMonths: 12 }), series)).toMatchObject({
+      recurrenceMonths: 12,
+      recurrenceEndDate: null,
+    });
   });
 });

@@ -1,9 +1,12 @@
 import { DEFAULT_USER_SETTINGS } from '@ikrive/shared';
+import { useQuery } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { Toaster, toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, type Mock } from 'vitest';
+import { expensesQuery } from '@/features/expenses/queries';
 import i18n from '@/i18n';
+import { todayIso } from '@/lib/format';
 import {
   type MockResponse,
   type MockRoutes,
@@ -28,15 +31,22 @@ const date = (iso: string) =>
     new Date(`${iso}T00:00:00Z`),
   );
 
+/** The expenses of the vehicle page, observed next to the dialog so their refetch can be counted. */
+function ExpensesObserver() {
+  useQuery(expensesQuery('v1'));
+  return null;
+}
+
 /** Owns the `open` state like the section does, so closing the dialog is observable. */
-function Harness() {
+function Harness({ withExpenses = false }: { withExpenses?: boolean }) {
   const [open, setOpen] = useState(true);
   return (
     <>
       <Toaster />
+      {withExpenses && <ExpensesObserver />}
       <RenewDocumentDialog
         vehicleId="v1"
-        document={{ id: 'd1', title: 'Póliza', expiryDate: '2026-12-31' }}
+        document={{ id: 'd1', title: 'Póliza', type: 'registration', expiryDate: '2026-12-31' }}
         open={open}
         onOpenChange={setOpen}
       />
@@ -44,13 +54,13 @@ function Harness() {
   );
 }
 
-function setup(routes: MockRoutes = {}) {
+function setup(routes: MockRoutes = {}, { withExpenses = false } = {}) {
   const fetchMock = mockApi({
     'GET /settings': { body: DEFAULT_USER_SETTINGS },
     'GET /config': { body: { maxUploadMb: 1 } },
     ...routes,
   });
-  return { fetchMock, ...renderWithProviders(<Harness />) };
+  return { fetchMock, ...renderWithProviders(<Harness withExpenses={withExpenses} />) };
 }
 
 /** Every write sent, in order, with its JSON body (or the name of its file). */
@@ -83,6 +93,26 @@ const dateInput = () => screen.getByLabelText('Nueva fecha de vencimiento');
 const fileInput = () => screen.getByLabelText('Elegir archivos');
 const save = () => screen.getByRole('button', { name: 'Guardar' });
 const renewal = [`PATCH /api${DOCUMENT}`, { expiryDate: '2027-12-31' }];
+
+const EXPENSES = '/vehicles/v1/expenses';
+const costInput = () => screen.getByLabelText('Coste de la renovación (EUR)');
+const created: MockResponse = {
+  status: 201,
+  body: {
+    id: 'e1',
+    vehicleId: 'v1',
+    date: '2026-01-01',
+    category: 'tax',
+    title: 'Póliza',
+    description: null,
+    cost: 98.5,
+    recurrenceMonths: null,
+    recurrenceEndDate: null,
+    nextRecurrenceDate: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  },
+};
 
 describe('RenewDocumentDialog', () => {
   // A desktop by default (`useCanCapture`): no camera button next to the files.
@@ -235,5 +265,161 @@ describe('RenewDocumentDialog', () => {
 
     expect(await screen.findByText('1 archivo subido')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows an empty optional cost', async () => {
+    setup();
+
+    expect(costInput()).toHaveValue('');
+    expect(costInput()).toHaveAttribute('inputmode', 'decimal');
+    expect(screen.queryByLabelText('Categoría')).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Gasto recurrente' })).not.toBeInTheDocument();
+  });
+
+  it('shows the expense fields with the proposed category and title only with a cost', async () => {
+    const { user } = setup();
+
+    await user.type(costInput(), '98,50');
+
+    // A registration proposes taxes.
+    expect(screen.getByLabelText('Categoría')).toHaveValue('tax');
+    expect(screen.getByLabelText('Título')).toHaveValue('Póliza');
+    expect(screen.getByRole('checkbox', { name: 'Gasto recurrente' })).not.toBeChecked();
+    expect(screen.queryByLabelText('Repetir cada (meses)')).not.toBeInTheDocument();
+    expect(screen.getByText(i18n.t('documents.renewal.expenseHint'))).toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Gasto recurrente' }));
+    expect(screen.getByLabelText('Repetir cada (meses)')).toHaveValue('12');
+    // Without an end date in the renewal.
+    expect(screen.queryByLabelText('Hasta (opcional)')).not.toBeInTheDocument();
+
+    await user.clear(costInput());
+    expect(screen.queryByLabelText('Categoría')).not.toBeInTheDocument();
+    expect(screen.queryByText(i18n.t('documents.renewal.expenseHint'))).not.toBeInTheDocument();
+  });
+
+  it("renews and then creates the expense with today's date", async () => {
+    const { user, fetchMock } = setup({ [`PATCH ${DOCUMENT}`]: renewed, [`POST ${EXPENSES}`]: created });
+
+    await user.type(dateInput(), '2027-12-31');
+    await user.type(costInput(), '98,50');
+    await user.selectOptions(screen.getByLabelText('Categoría'), 'insurance');
+    await user.clear(screen.getByLabelText('Título'));
+    await user.type(screen.getByLabelText('Título'), 'Seguro 2027');
+    await user.click(save());
+
+    expect(await screen.findByText('Documento renovado y gasto añadido')).toBeInTheDocument();
+    expect(screen.queryByText('Documento renovado')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(writes(fetchMock)).toEqual([
+      renewal,
+      [`POST /api${EXPENSES}`, { date: todayIso(), category: 'insurance', title: 'Seguro 2027', cost: 98.5 }],
+    ]);
+  });
+
+  it('creates a recurring expense when ticked', async () => {
+    const { user, fetchMock } = setup({ [`PATCH ${DOCUMENT}`]: renewed, [`POST ${EXPENSES}`]: created });
+
+    await user.type(dateInput(), '2027-12-31');
+    await user.type(costInput(), '98,50');
+    await user.clear(screen.getByLabelText('Título'));
+    await user.click(screen.getByRole('checkbox', { name: 'Gasto recurrente' }));
+    await user.click(save());
+
+    expect(await screen.findByText('Documento renovado y gasto añadido')).toBeInTheDocument();
+    expect(writes(fetchMock)).toEqual([
+      renewal,
+      [
+        `POST /api${EXPENSES}`,
+        { date: todayIso(), category: 'tax', title: null, cost: 98.5, recurrenceMonths: 12 },
+      ],
+    ]);
+  });
+
+  it('rejects an invalid cost without calling the API', async () => {
+    const { user, fetchMock } = setup({ [`PATCH ${DOCUMENT}`]: renewed, [`POST ${EXPENSES}`]: created });
+
+    await user.type(dateInput(), '2027-12-31');
+    await user.type(costInput(), '0');
+    await user.clear(screen.getByLabelText('Título'));
+    await user.type(screen.getByLabelText('Título'), 'x'.repeat(121));
+    await user.click(screen.getByRole('checkbox', { name: 'Gasto recurrente' }));
+    await user.clear(screen.getByLabelText('Repetir cada (meses)'));
+    await user.type(screen.getByLabelText('Repetir cada (meses)'), '121');
+    await user.click(save());
+
+    expect((await screen.findAllByRole('alert')).map((alert) => alert.textContent)).toEqual([
+      i18n.t('validation.invalid'),
+      'No puede superar los 120 caracteres.',
+      i18n.t('validation.max', { max: 120 }),
+    ]);
+    expect(costInput()).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Título')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Repetir cada (meses)')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(writes(fetchMock)).toEqual([]);
+  });
+
+  it('creates no expense when renewing fails', async () => {
+    const { user, fetchMock } = setup({
+      [`PATCH ${DOCUMENT}`]: problem(500),
+      [`POST ${EXPENSES}`]: created,
+      [`POST ${FILES}`]: uploaded,
+    });
+
+    await user.type(dateInput(), '2027-12-31');
+    await user.type(costInput(), '98,50');
+    await user.upload(fileInput(), [pdfFile('a.pdf')]);
+    await user.click(save());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('common.error'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(writes(fetchMock)).toEqual([renewal]);
+  });
+
+  it('keeps the renewal and points to Expenses when the expense fails', async () => {
+    const { user, fetchMock } = setup({
+      [`PATCH ${DOCUMENT}`]: renewed,
+      [`POST ${EXPENSES}`]: problem(500),
+      [`POST ${FILES}`]: uploaded,
+    });
+
+    await user.type(dateInput(), '2027-12-31');
+    await user.type(costInput(), '98,50');
+    await user.upload(fileInput(), [pdfFile('a.pdf')]);
+    await user.click(save());
+
+    expect(
+      await screen.findByText(
+        'Documento renovado, pero no se pudo añadir el gasto. Añádelo desde Otros gastos.',
+      ),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('1 archivo subido')).toBeInTheDocument();
+    expect(screen.queryByText('Documento renovado y gasto añadido')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(writes(fetchMock)).toEqual([
+      renewal,
+      [`POST /api${EXPENSES}`, { date: todayIso(), category: 'tax', title: 'Póliza', cost: 98.5 }],
+      [`POST /api${FILES}`, 'a.pdf'],
+    ]);
+  });
+
+  it('refreshes the vehicle after creating the expense', async () => {
+    const { user, fetchMock } = setup(
+      { [`PATCH ${DOCUMENT}`]: renewed, [`POST ${EXPENSES}`]: created, [`GET ${EXPENSES}`]: { body: [] } },
+      { withExpenses: true },
+    );
+    const listed = () =>
+      fetchMock.mock.calls.filter(
+        ([url, init]) => String(url) === `/api${EXPENSES}` && (init?.method ?? 'GET') === 'GET',
+      );
+    await waitFor(() => expect(listed()).toHaveLength(1));
+
+    await user.type(dateInput(), '2027-12-31');
+    await user.type(costInput(), '98,50');
+    await user.click(save());
+
+    expect(await screen.findByText('Documento renovado y gasto añadido')).toBeInTheDocument();
+    await waitFor(() => expect(listed()).toHaveLength(2));
   });
 });
