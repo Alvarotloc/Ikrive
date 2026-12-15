@@ -7,6 +7,7 @@ import {
 } from '@ikrive/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { NO_CONTENT } from '../../lib/openapi';
 import { currentUser } from '../../plugins/auth';
 import type { SchedulesService } from './service';
 
@@ -18,7 +19,14 @@ export const schedulesRoutes: FastifyPluginAsyncZod<{ service: SchedulesService 
 
   app.get(
     '/vehicles/:id/schedules',
-    { schema: { params: idParamSchema, response: { 200: z.array(maintenanceScheduleSchema) } } },
+    {
+      schema: {
+        params: idParamSchema,
+        response: {
+          200: z.array(maintenanceScheduleSchema).describe('Planes de mantenimiento del vehículo'),
+        },
+      },
+    },
     async (request) => service.list(currentUser(request).id, request.params.id),
   );
 
@@ -28,7 +36,7 @@ export const schedulesRoutes: FastifyPluginAsyncZod<{ service: SchedulesService 
       schema: {
         params: idParamSchema,
         body: createMaintenanceScheduleSchema,
-        response: { 201: maintenanceScheduleSchema },
+        response: { 201: maintenanceScheduleSchema.describe('Plan creado') },
       },
     },
     async (request, reply) =>
@@ -37,7 +45,12 @@ export const schedulesRoutes: FastifyPluginAsyncZod<{ service: SchedulesService 
 
   app.get(
     '/vehicles/:id/schedules/:scheduleId',
-    { schema: { params: maintenanceScheduleParamsSchema, response: { 200: maintenanceScheduleSchema } } },
+    {
+      schema: {
+        params: maintenanceScheduleParamsSchema,
+        response: { 200: maintenanceScheduleSchema.describe('El plan') },
+      },
+    },
     async (request) => {
       const { id, scheduleId } = request.params;
       return service.get(currentUser(request).id, id, scheduleId);
@@ -50,7 +63,7 @@ export const schedulesRoutes: FastifyPluginAsyncZod<{ service: SchedulesService 
       schema: {
         params: maintenanceScheduleParamsSchema,
         body: updateMaintenanceScheduleSchema,
-        response: { 200: maintenanceScheduleSchema },
+        response: { 200: maintenanceScheduleSchema.describe('Plan actualizado') },
       },
     },
     async (request) => {
@@ -61,7 +74,7 @@ export const schedulesRoutes: FastifyPluginAsyncZod<{ service: SchedulesService 
 
   app.delete(
     '/vehicles/:id/schedules/:scheduleId',
-    { schema: { params: maintenanceScheduleParamsSchema } },
+    { schema: { params: maintenanceScheduleParamsSchema, response: { 204: NO_CONTENT } } },
     async (request, reply) => {
       const { id, scheduleId } = request.params;
       service.remove(currentUser(request).id, id, scheduleId);

@@ -7,6 +7,7 @@ import {
 } from '@ikrive/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { NO_CONTENT } from '../../lib/openapi';
 import { currentUser } from '../../plugins/auth';
 import type { NotificationChannelsService } from './service';
 
@@ -17,13 +18,18 @@ export const notificationChannelsRoutes: FastifyPluginAsyncZod<{
 
   app.get(
     '/notification-channels',
-    { schema: { response: { 200: z.array(notificationChannelSchema) } } },
+    { schema: { response: { 200: z.array(notificationChannelSchema).describe('Canales de notificación') } } },
     async (request) => service.list(currentUser(request).id),
   );
 
   app.post(
     '/notification-channels',
-    { schema: { body: createNotificationChannelSchema, response: { 201: notificationChannelSchema } } },
+    {
+      schema: {
+        body: createNotificationChannelSchema,
+        response: { 201: notificationChannelSchema.describe('Canal creado') },
+      },
+    },
     async (request, reply) => reply.status(201).send(service.create(currentUser(request).id, request.body)),
   );
 
@@ -33,20 +39,29 @@ export const notificationChannelsRoutes: FastifyPluginAsyncZod<{
       schema: {
         params: idParamSchema,
         body: updateNotificationChannelSchema,
-        response: { 200: notificationChannelSchema },
+        response: { 200: notificationChannelSchema.describe('Canal actualizado') },
       },
     },
     async (request) => service.update(currentUser(request).id, request.params.id, request.body),
   );
 
-  app.delete('/notification-channels/:id', { schema: { params: idParamSchema } }, async (request, reply) => {
-    service.remove(currentUser(request).id, request.params.id);
-    return reply.status(204).send();
-  });
+  app.delete(
+    '/notification-channels/:id',
+    { schema: { params: idParamSchema, response: { 204: NO_CONTENT } } },
+    async (request, reply) => {
+      service.remove(currentUser(request).id, request.params.id);
+      return reply.status(204).send();
+    },
+  );
 
   app.post(
     '/notification-channels/:id/test',
-    { schema: { params: idParamSchema, response: { 200: notificationChannelTestResultSchema } } },
+    {
+      schema: {
+        params: idParamSchema,
+        response: { 200: notificationChannelTestResultSchema.describe('Resultado del envío de prueba') },
+      },
+    },
     async (request) => service.test(currentUser(request).id, request.params.id),
   );
 };

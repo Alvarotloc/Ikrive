@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { REPORT_FONT_FILES } from '@ikrive/shared';
 import { build } from 'tsup';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { DOCS_ASSET_FILES } from '../src/lib/docs-assets';
 import { createBuildOptions, OPTIONAL_UNBUNDLED, RUNTIME_EXTERNALS, runtimeManifest } from '../tsup.config';
 
 interface Metafile {
@@ -84,6 +85,18 @@ describe('api build', () => {
     expect(readdirSync(join(outDir, 'fonts')).sort()).toEqual(
       REPORT_FONT_FILES.map((font) => font.file).sort(),
     );
+  });
+
+  it('copies the Swagger UI assets', () => {
+    expect(readdirSync(join(outDir, 'docs')).sort()).toEqual([...DOCS_ASSET_FILES].sort());
+    for (const file of DOCS_ASSET_FILES) {
+      expect(
+        readFileSync(join(outDir, 'docs', file)).equals(
+          readFileSync(require.resolve(`swagger-ui-dist/${file}`)),
+        ),
+        file,
+      ).toBe(true);
+    }
   });
 
   it('pins pdfkit to the version required by @react-pdf/font', () => {

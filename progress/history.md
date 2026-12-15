@@ -1237,3 +1237,19 @@
 - **Tests:** web 1078, api 912, shared 372, db 3, e2e 6. `pnpm harness --full` en verde.
 - **Avisos pendientes:** contraste del botón `accent` en claro → backlog #130 `accent-button-contrast` (`sdd: false`).
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-15 — #118 api-openapi-docs
+
+- **Rama:** `feat/api-openapi-docs`. Spec en `specs/api-openapi-docs/`: 20 requirements y 13 tasks. Exploración en `progress/explore_api-openapi-docs_{routes,serving}.md`.
+- **Gate 1:** «aprobado» sin cambios; se añade #131 `api-docs-link` al backlog (enlace desde la tarjeta de tokens).
+- **Cambios:**
+  - `@fastify/swagger` (OpenAPI 3.1, esquema `apiToken` http/bearer) con `openApiTransform` en `lib/openapi.ts`:
+    - excluye `/api/auth/*`, admin, gestión de tokens, `public/auth-config`, la propia documentación y lo que no sea `/api/`;
+    - documenta las respuestas binarias y multipart vía `config.openapi`, las 204 con `NO_CONTENT` y marca las rutas públicas con `security: []`.
+  - Módulo `openapi`: `GET /api/openapi.json` y `/api/docs` (Swagger UI con `init.js` propio, sin scripts en línea ni CDN; CSP sin cambios), públicos. Recursos copiados a `dist/docs/` por tsup.
+  - `docs/api.md` con tokens, `curl` y Home Assistant (`rest_command` + automatización de odómetro); enlaces en los README y entrada en `CHANGELOG.md`.
+  - `@scarf/scarf: false` en `allowBuilds` y `supports-color` en `OPTIONAL_UNBUNDLED` (desviaciones aceptadas).
+- **Revisión:** APPROVED a la primera (`progress/review_api-openapi-docs.md`).
+- **Tests:** api 930, web 1078, shared 372, db 3, mobile 45. `pnpm harness --full` en verde. Imagen amd64 238,8 MB; smoke en verde.
+- **Avisos pendientes:** las exclusiones comparan por prefijo sin barra final (una futura `/api/docs-foo` quedaría oculta sin que el test lo note).
+- **Gate 2:** «merge» → PR.

@@ -8,7 +8,12 @@ export const clientConfigRoutes: FastifyPluginAsyncZod<{
 }> = async (app, { maxUploadMb, localBaseUrl }) => {
   app.get(
     '/config',
-    { preHandler: app.authenticate, schema: { response: { 200: clientConfigSchema } } },
+    {
+      preHandler: app.authenticate,
+      schema: {
+        response: { 200: clientConfigSchema.describe('Configuración del servidor para los clientes') },
+      },
+    },
     async () => ({ maxUploadMb, localBaseUrl }),
   );
 };

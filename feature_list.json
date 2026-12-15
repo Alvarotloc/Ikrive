@@ -1987,7 +1987,7 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 119,
@@ -2190,6 +2190,22 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": false,
+      "status": "pending"
+    },
+    {
+      "id": 131,
+      "name": "api-docs-link",
+      "phase": "10",
+      "title": "Enlace a la documentación de la API desde Ajustes",
+      "description": "La tarjeta «Tokens de API» de Ajustes enlaza a la página de referencia /api/docs de #118, para que quien crea un token sepa qué hacer con él. En la app nativa (Capacitor) el origen no es el servidor: la URL se construye con el servidor configurado y se abre fuera de la app. Va después de #118.",
+      "acceptance": [
+        "La tarjeta «Tokens de API» muestra un enlace a la documentación de la API, traducido en es y en",
+        "En la web el enlace apunta a /api/docs y se abre en una pestaña nueva",
+        "En la app nativa el enlace usa la URL del servidor configurado y se abre en el navegador del sistema",
+        "Un test de componente cubre el enlace en web y en nativo",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
       "status": "pending"
     }
   ]

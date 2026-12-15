@@ -12,7 +12,10 @@ export const reportsRoutes: FastifyPluginAsyncZod<{ service: ReportsService }> =
     {
       schema: { params: idParamSchema, querystring: saleReportQuerySchema },
       // Rendering takes hundreds of milliseconds of CPU: far below the global API limit.
-      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      config: {
+        rateLimit: { max: 10, timeWindow: '1 minute' },
+        openapi: { file: { contentTypes: ['application/pdf'], description: 'Informe de venta en PDF' } },
+      },
       // The automatic HEAD would render the PDF too, with a limit counter of its own.
       exposeHeadRoute: false,
     },

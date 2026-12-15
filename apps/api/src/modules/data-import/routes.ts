@@ -17,7 +17,11 @@ export const dataImportRoutes: FastifyPluginAsyncZod<{ service: DataImportServic
 ) => {
   app.post(
     '/me/import',
-    { preHandler: app.authenticate, schema: { response: { 201: dataImportSummarySchema } } },
+    {
+      preHandler: app.authenticate,
+      schema: { response: { 201: dataImportSummarySchema.describe('Resumen de lo importado') } },
+      config: { openapi: { multipart: { description: 'Zip de una exportación en el campo `file`' } } },
+    },
     async (request, reply) => {
       const maxBytes = service.limits.zipBytes;
       // `request.file()` answers 406 to a body that is not multipart; R3 asks for a 400.

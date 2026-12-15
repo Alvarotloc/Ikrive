@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import helmet from '@fastify/helmet';
 import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
+import swagger from '@fastify/swagger';
 import { and, eq, notExists } from 'drizzle-orm';
 import Fastify from 'fastify';
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -13,7 +14,9 @@ import type { BackupSettings } from './lib/backup';
 import { isLocalBaseUrl } from './lib/base-url';
 import { isApiRequest, isApiRoute } from './lib/http';
 import { type LogStream, loggerOptions } from './lib/logging';
+import { swaggerOptions } from './lib/openapi';
 import { createFileStorage } from './lib/storage';
+import { APP_VERSION } from './lib/version';
 import { adminRoutes } from './modules/admin/routes';
 import { createAdminUsersRepository } from './modules/admin-users/repository';
 import { adminUsersRoutes } from './modules/admin-users/routes';
@@ -59,6 +62,7 @@ import { createNotificationChannelsService } from './modules/notification-channe
 import { createNotificationsRepository } from './modules/notifications/repository';
 import { notificationsRoutes } from './modules/notifications/routes';
 import { createNotificationsService } from './modules/notifications/service';
+import { openapiRoutes } from './modules/openapi/routes';
 import { createReportSharesRepository } from './modules/report-shares/repository';
 import { publicReportRoutes, reportSharesRoutes } from './modules/report-shares/routes';
 import { createReportSharesService } from './modules/report-shares/service';
@@ -119,6 +123,8 @@ export async function buildApp({ config, db, fetch = globalThis.fetch, logStream
     allowList: (request) => !isApiRoute(request),
   });
   await app.register(multipart, { limits: { fileSize: config.MAX_UPLOAD_MB * 1024 * 1024, files: 1 } });
+  // Before every route (Better Auth bridge included): its `onRoute` hook collects them for the OpenAPI document.
+  await app.register(swagger, swaggerOptions(APP_VERSION));
 
   /** Better Auth inserts the user and then its account: without the second, the user could never sign in. */
   function deleteUserWithoutAccount(userId: string) {
@@ -307,6 +313,7 @@ export async function buildApp({ config, db, fetch = globalThis.fetch, logStream
       await api.register(notificationChannelsRoutes, { service: notificationChannelsService });
       await api.register(adminRoutes, { db, dispatcher, backup: backupSettings(config) });
       await api.register(adminUsersRoutes, { service: adminUsersService });
+      await api.register(openapiRoutes);
     },
     { prefix: '/api' },
   );

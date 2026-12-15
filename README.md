@@ -55,6 +55,7 @@ The [self-hosting guide](docs/self-hosting.md) covers the rest (in Spanish for n
 - [Running the reminder jobs by hand](docs/self-hosting.md#lanzar-los-jobs-a-mano)
 - [Logging in with OIDC (SSO)](docs/self-hosting.md#inicio-de-sesión-con-oidc-sso)
 - [Android app (APK) and PWA on iPhone](docs/mobile.md)
+- [API tokens, the API reference (`/api/docs`) and a Home Assistant example](docs/api.md)
 
 ## Development
 

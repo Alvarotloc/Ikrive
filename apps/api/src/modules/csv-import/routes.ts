@@ -46,7 +46,15 @@ export const csvImportRoutes: FastifyPluginAsyncZod<{ service: CsvImportService 
     {
       schema: {
         params: idParamSchema,
-        response: { 200: csvImportSummarySchema, 201: csvImportSummarySchema },
+        response: {
+          200: csvImportSummarySchema.describe('Resumen de la simulación (`dryRun`), sin cambios'),
+          201: csvImportSummarySchema.describe('Resumen de la importación aplicada'),
+        },
+      },
+      config: {
+        openapi: {
+          multipart: { description: 'CSV en el campo `file`; antes, opciones en JSON en el campo `options`' },
+        },
       },
     },
     async (request, reply) => {

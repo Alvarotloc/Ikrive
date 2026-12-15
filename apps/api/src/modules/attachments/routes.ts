@@ -1,4 +1,5 @@
 import {
+  ATTACHMENT_MIME_TYPES,
   type AttachmentEntityType,
   type AttachmentMimeType,
   attachmentFileQuerySchema,
@@ -12,6 +13,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { BadRequestError } from '../../lib/errors';
 import { contentDisposition } from '../../lib/http';
+import { NO_CONTENT } from '../../lib/openapi';
 import { receiveToBuffer } from '../../lib/uploads';
 import { currentUser } from '../../plugins/auth';
 import type { AttachmentParent, AttachmentsService } from './service';
@@ -75,7 +77,7 @@ export const attachmentsRoutes: FastifyPluginAsyncZod<{
   app.get(
     base,
     {
-      schema: { params: listParams, response: { 200: z.array(attachmentSchema) } },
+      schema: { params: listParams, response: { 200: z.array(attachmentSchema).describe('Adjuntos') } },
     },
     async (request) => {
       return service.list(currentUser(request).id, parentOf(request.params));
@@ -84,7 +86,10 @@ export const attachmentsRoutes: FastifyPluginAsyncZod<{
 
   app.post(
     base,
-    { schema: { params: listParams, response: { 201: attachmentSchema } } },
+    {
+      schema: { params: listParams, response: { 201: attachmentSchema.describe('Adjunto subido') } },
+      config: { openapi: { multipart: { description: 'PDF, JPEG, PNG o WebP en el campo `file`' } } },
+    },
     async (request, reply) => {
       const file = await request.file();
       if (!file) throw new BadRequestError('Expected a file in the "file" field');
@@ -100,7 +105,17 @@ export const attachmentsRoutes: FastifyPluginAsyncZod<{
 
   app.get(
     `${base}/:attachmentId`,
-    { schema: { params, querystring: attachmentFileQuerySchema } },
+    {
+      schema: { params, querystring: attachmentFileQuerySchema },
+      config: {
+        openapi: {
+          file: {
+            contentTypes: [...ATTACHMENT_MIME_TYPES],
+            description: 'Contenido del adjunto (`inline=1` para verlo en el navegador)',
+          },
+        },
+      },
+    },
     async (request, reply) => {
       const disposition = request.query.inline === '1' ? 'inline' : 'attachment';
       const { row, stream } = service.open(
@@ -121,18 +136,29 @@ export const attachmentsRoutes: FastifyPluginAsyncZod<{
     },
   );
 
-  app.get(`${base}/:attachmentId/thumbnail`, { schema: { params } }, async (request, reply) => {
-    const { attachmentId } = request.params;
-    const thumbnail = await service.thumbnail(
-      currentUser(request).id,
-      parentOf(request.params),
-      attachmentId,
-    );
-    return reply.type('image/webp').header('cache-control', IMMUTABLE).send(thumbnail);
-  });
+  app.get(
+    `${base}/:attachmentId/thumbnail`,
+    {
+      schema: { params },
+      config: { openapi: { file: { contentTypes: ['image/webp'], description: 'Miniatura del adjunto' } } },
+    },
+    async (request, reply) => {
+      const { attachmentId } = request.params;
+      const thumbnail = await service.thumbnail(
+        currentUser(request).id,
+        parentOf(request.params),
+        attachmentId,
+      );
+      return reply.type('image/webp').header('cache-control', IMMUTABLE).send(thumbnail);
+    },
+  );
 
-  app.delete(`${base}/:attachmentId`, { schema: { params } }, async (request, reply) => {
-    await service.remove(currentUser(request).id, parentOf(request.params), request.params.attachmentId);
-    return reply.status(204).send();
-  });
+  app.delete(
+    `${base}/:attachmentId`,
+    { schema: { params, response: { 204: NO_CONTENT } } },
+    async (request, reply) => {
+      await service.remove(currentUser(request).id, parentOf(request.params), request.params.attachmentId);
+      return reply.status(204).send();
+    },
+  );
 };
