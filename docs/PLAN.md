@@ -170,7 +170,7 @@ Los enums ya están definidos en `packages/shared/src/enums.ts`.
 - `reminders.job` (diario):
   - Evalúa las reglas. Para las de km estima la fecha de vencimiento con la media de km/día de los últimos 90 días.
   - Crea la notificación in-app, deduplicada, y la envía por los canales del usuario.
-  - **Decisión (spec maintenance-schedules-api):** el estado (al día / próximo / vencido) solo usa la fecha por meses y los km reales; la fecha estimada se informa pero no avisa. Idea a futuro: avisar también por la fecha estimada.
+  - **Decisión (spec maintenance-schedules-api, sustituida por `specs/schedule-estimated-date-alert`):** «vencido» solo usa la fecha por meses y los km reales. «Próximo» se alcanza también cuando la fecha estimada cae dentro de los días de aviso, sin pasar nunca a «vencido» por ella. El aviso es el mismo `schedule_due_soon` con la misma clave de dedupe, en servidor y en local; la ficha indica cuándo se debe a la fecha estimada.
 - `odometer-nudge.job`: el día elegido por cada usuario, avisa si un vehículo activo lleva 7 días sin lectura de km.
 - Interfaz `NotificationChannel.send()` con implementaciones para ntfy, Gotify, Apprise (apprise-api) y webhook, y botón de prueba.
 - Lanzar los jobs a mano: `POST /api/admin/jobs/:name/run` (solo `admin`) y script `node dist/job.js <name>` (`pnpm --filter @ikrive/api job <name>` en desarrollo). Aplican las mismas reglas que el planificador e ignoran `REMINDERS_ENABLED`.

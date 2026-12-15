@@ -70,6 +70,8 @@ MIENTRAS la regla no está vencida, el sistema DEBE devolver `status: 'due_soon'
 ## R22
 MIENTRAS la regla no está vencida ni próxima, el sistema DEBE devolver `status: 'ok'`, sin usar nunca la fecha estimada para el estado.
 
+> Sustituido por `specs/schedule-estimated-date-alert`: la fecha estimada dentro de `warnDays` da `due_soon` (nunca `overdue`).
+
 ## R23
 CUANDO el usuario crea una regla con `lastDoneDate` o `lastDoneOdometer`, el sistema DEBE guardar esos valores como último realizado.
 
