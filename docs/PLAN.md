@@ -68,7 +68,7 @@ Ikrive es una aplicación open source y autoalojada (Docker) para gestionar tus 
 | Gráficos | Recharts (fase 5) |
 | PWA | `vite-plugin-pwa` (fase 7; los iconos 192/512 ya existen en `apps/web/public/icons`) |
 | Calidad | TypeScript strict, Biome, Vitest, Playwright (E2E en `e2e/` contra el build de producción), lefthook en pre-commit |
-| Imagen | `node:24-alpine`, usuario `node` (uid 1000). La API va empaquetada con tsup salvo `better-sqlite3`, `sharp` y `pdfkit` (`RUNTIME_EXTERNALS`), los únicos paquetes en `node_modules`. Tamaño (suma de capas sin comprimir, `docker/image-size.mjs`, límite 250 MB en CI): amd64 233,4 MB; arm64 228,0 MB (antes ~670 MB) |
+| Imagen | `node:24-alpine`, usuario `node` (uid 1000). La API va empaquetada con tsup salvo `better-sqlite3`, `sharp` y `pdfkit` (`RUNTIME_EXTERNALS`), los únicos paquetes en `node_modules`. Tamaño (suma de capas sin comprimir, `docker/image-size.mjs`, límite 250 MB en CI): amd64 238,8 MB (medido en local con #118, Swagger UI); arm64 228,0 MB antes de #118 (antes ~670 MB) |
 | CI/CD | GitHub Actions: `ci.yml` (lint, typecheck, test, build y, en el job `docker`, imagen amd64 + arm64, tamaño, smoke test y nativos en arm64; en el job `e2e`, `pnpm test:e2e` con Chromium y las trazas como artefacto si falla) y `release.yml` (al etiquetar `v*.*.*`, imagen multi-arch a GHCR) |
 
 ## Estructura
