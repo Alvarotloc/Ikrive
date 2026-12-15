@@ -111,6 +111,11 @@ export function recurringExpenseNotification(
 
 **Idempotencia** (R8, R26). La marca se escribe en la misma transacción que las copias y sus notificaciones. Dentro de un proceso, las transacciones de better-sqlite3 son síncronas y no se intercalan (cron + admin). Entre procesos (CLI `job recurring-expenses` mientras corre el cron del servidor), la lista del paso 1 puede estar desactualizada: la relectura dentro de la transacción inmediata calcula las fechas sobre la marca actual, y la actualización condicional `recurrence_last_date IS <valor releído>` es la segunda barrera: si la marca no es la esperada, la serie no inserta nada. La clave `dedupeKey` de la notificación (`onConflictDoNothing`) no basta sola porque no protege la copia.
 
+**Cambios de Gate 2** (R27, R28):
+
+- Un PATCH nunca baja la marca. `repository.update` no acepta `recurrenceLastDate` en `changes`; la sube con `raiseWatermarkTo` (`max(coalesce(marca, x), x)` en el mismo UPDATE), y solo cuando la marca resuelta difiere de la leída. En local se aplica la misma regla.
+- La actualización condicional de la marca en el job (`advanceWatermark`) incluye un `EXISTS` con `activeVehicleFilter` y `activeUserFilter`. Si el vehículo se vendió o archivó, o el usuario se desactivó entre la lectura y la escritura, la serie no inserta nada.
+
 ## Modo local (`apps/web/src/lib/data-source/local/`)
 
 | Archivo | Cambio |

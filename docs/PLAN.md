@@ -142,6 +142,7 @@ Añadidas en las fases siguientes:
 - **notification_channels**: `ntfy|gotify|apprise|webhook`, config JSON, activo y último error.
 - **report_shares**: token, opciones de privacidad, `expires_at` y `revoked_at`.
 - **expenses** (fase 9): vehicle_id, fecha, categoría (`EXPENSE_CATEGORIES`), `title?`, `description?` y coste. Sin km ni adjuntos; se borran con el vehículo.
+  - Recurrencia (fase 10, `specs/recurring-expenses-api`): `recurrence_months?` (1–120; no null = el gasto es una serie anclada en su fecha), `recurrence_end_date?` y `recurrence_last_date?` (marca: última ocurrencia generada o descartada al activarla). Las ocurrencias son `ancla + n·intervalo`; cada una se crea como un gasto normal sin recurrencia. Activar la recurrencia o cambiar ancla o intervalo no rellena el pasado.
 - **vehicle_documents** (fase 9): vehicle_id, tipo (`DOCUMENT_TYPES`), título, `expiry_date?`, `warn_days` y `notes?`, con adjuntos. El estado (vigente, próximo, caducado) no se guarda: se calcula al leer en la zona horaria del usuario.
 - **data_imports**: user_id, `data_sha256` (SHA-256 del `data.json` importado) y fecha, con índice único `(user_id, data_sha256)`: el mismo export no se importa dos veces en una cuenta. Se borra en cascada con la cuenta y no se exporta.
 
@@ -172,6 +173,7 @@ Los enums ya están definidos en `packages/shared/src/enums.ts`.
   - Crea la notificación in-app, deduplicada, y la envía por los canales del usuario.
   - **Decisión (spec maintenance-schedules-api, sustituida por `specs/schedule-estimated-date-alert`):** «vencido» solo usa la fecha por meses y los km reales. «Próximo» se alcanza también cuando la fecha estimada cae dentro de los días de aviso, sin pasar nunca a «vencido» por ella. El aviso es el mismo `schedule_due_soon` con la misma clave de dedupe, en servidor y en local; la ficha indica cuándo se debe a la fecha estimada.
 - `odometer-nudge.job`: el día elegido por cada usuario, avisa si un vehículo activo lleva 7 días sin lectura de km.
+- `recurring-expenses.job` (fase 10): cada hora, desde la hora de aviso del usuario, crea las ocurrencias pendientes de los gastos recurrentes de vehículos activos (hasta 24 por serie y ejecución) y avisa de cada una (`expense_recurring_created`). Idempotente también entre procesos: transacción `immediate`, relectura de la serie y marca condicional. En local se genera al listar la bandeja de notificaciones.
 - Interfaz `NotificationChannel.send()` con implementaciones para ntfy, Gotify, Apprise (apprise-api) y webhook, y botón de prueba.
 - Lanzar los jobs a mano: `POST /api/admin/jobs/:name/run` (solo `admin`) y script `node dist/job.js <name>` (`pnpm --filter @ikrive/api job <name>` en desarrollo). Aplican las mismas reglas que el planificador e ignoran `REMINDERS_ENABLED`.
 - Próximos mantenimientos en el calendario del usuario, sin calendario propio:
@@ -286,7 +288,7 @@ Nuevo (2026-12-09):
 - **Backups automáticos:** copia coherente de la base y de los adjuntos en `/data/backups`, con horario y retención por entorno, desactivada salvo que se configure. Solo con servidor. Feature: `server-backups`.
 - **Tokens de API y OpenAPI:** tokens personales para scripts e integraciones (sin acceso a admin ni a la gestión de la cuenta) y especificación OpenAPI generada desde los esquemas zod, con un ejemplo de Home Assistant que envía el kilometraje. Solo con servidor. Features: `api-tokens-api`, `api-tokens-web` y `api-openapi-docs`.
 - **Aviso por fecha estimada:** un plan por km avisa también cuando, al ritmo actual, vencerá dentro de su plazo en días. En servidor y en local. Feature: `schedule-estimated-date-alert`.
-- **Gastos recurrentes:** un gasto con intervalo en meses se crea solo cuando toca, y renovar un documento puede registrar a la vez su coste como gasto. En servidor y en local. Features: `recurring-expenses-api` y `recurring-expenses-web`.
+- **Gastos recurrentes:** un gasto con intervalo en meses se crea solo cuando toca, y renovar un documento puede registrar a la vez su coste como gasto. En servidor y en local. Features: `recurring-expenses-api` y `recurring-expenses-web`. La API, el job, el modo local y el export/import están en `recurring-expenses-api`; el formulario y la renovación de documentos, en `recurring-expenses-web`.
 - **Cierre:** `release-v0-5-0`.
 
 ### Fase 11: costes, correo e idiomas

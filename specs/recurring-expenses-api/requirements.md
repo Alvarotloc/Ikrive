@@ -52,6 +52,12 @@ CUANDO una serie acumula varias ocurrencias pendientes porque el job no corrió 
 ## R26
 SI la marca de una serie ha cambiado entre la lectura del job y su transacción de escritura (otra ejecución en otro proceso, p. ej. `job recurring-expenses` desde el CLI mientras corre el cron del servidor) ENTONCES el sistema NO DEBE crear copias ni notificaciones de esa serie a partir de la lectura desactualizada.
 
+## R27
+SI el job (u otra ejecución en otro proceso) ha movido la marca de una serie entre la lectura y la escritura de un PATCH del gasto ENTONCES el sistema NO DEBE devolver la marca a un valor anterior: el PATCH solo escribe la marca cuando el valor resuelto (R24, R25) difiere del leído, y en ese caso guarda el máximo entre el valor guardado en ese momento y el resuelto, en la misma sentencia. El modo local (R17) sigue la misma regla. *(Añadido en Gate 2, aviso 1 de `progress/review_recurring-expenses-api.md`.)*
+
+## R28
+SI el vehículo de una serie se ha vendido o archivado, o su dueño se ha desactivado, entre la lectura del job y su transacción de escritura ENTONCES el sistema NO DEBE crear copias ni notificaciones de esa serie ni mover su marca; la comprobación se hace dentro de la transacción, en la misma escritura condicional de la marca. *(Añadido en Gate 2, aviso 2 de `progress/review_recurring-expenses-api.md`.)*
+
 ## R10
 MIENTRAS el usuario no ha llegado a su hora de aviso, su vehículo está vendido o archivado, o su cuenta está desactivada, el sistema NO DEBE crear copias de sus series.
 
@@ -104,8 +110,8 @@ El sistema DEBE pasar `pnpm harness --full` en verde.
 
 | Acceptance (`feature_list.json`) | Requirements |
 |---|---|
-| Un gasto puede llevar un intervalo en meses (y fecha de fin opcional) y la API devuelve la fecha de la siguiente vez | R1, R2, R3, R4, R5, R6, R24, R25 |
-| Al llegar esa fecha se crea un gasto igual con la fecha nueva, una sola vez aunque el job corra varias veces o haya pasado tiempo sin ejecutarse (crea las que falten) | R7, R8, R9, R10, R15, R16, R24, R26 |
+| Un gasto puede llevar un intervalo en meses (y fecha de fin opcional) y la API devuelve la fecha de la siguiente vez | R1, R2, R3, R4, R5, R6, R24, R25, R27 |
+| Al llegar esa fecha se crea un gasto igual con la fecha nueva, una sola vez aunque el job corra varias veces o haya pasado tiempo sin ejecutarse (crea las que falten) | R7, R8, R9, R10, R15, R16, R24, R26, R27, R28 |
 | Se notifica al usuario cada gasto creado automáticamente, por la app y sus canales | R11, R12 |
 | Quitar la recurrencia o borrar el gasto deja de generar más; los ya creados se conservan | R13, R14 |
 | El DataSource local ofrece lo mismo y genera los gastos al abrir la app o volver a primer plano | R17, R18 |

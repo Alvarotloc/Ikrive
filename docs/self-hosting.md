@@ -63,7 +63,7 @@ Se leen del `.env` (`env_file` en `docker-compose.yml`). Los booleanos admiten `
 | `OIDC_CLIENT_ID` | — | Identificador de cliente registrado en el proveedor. El `redirect_uri` que hay que registrar allí es `BASE_URL` seguida de `/api/auth/callback/oidc` |
 | `OIDC_CLIENT_SECRET` | — | Secreto de ese cliente |
 | `OIDC_PROVIDER_NAME` | `SSO` | Nombre del proveedor que se muestra al iniciar sesión. Opcional: por sí sola no activa OIDC y cuenta como configuración incompleta |
-| `REMINDERS_ENABLED` | `true` | Programa los jobs horarios de recordatorios de mantenimiento (`reminders`) y de aviso de kilometraje (`odometer-nudge`). No afecta a su [lanzamiento manual](#lanzar-los-jobs-a-mano) |
+| `REMINDERS_ENABLED` | `true` | Programa los jobs horarios de recordatorios de mantenimiento (`reminders`), de aviso de kilometraje (`odometer-nudge`) y de gastos recurrentes (`recurring-expenses`). Con `false` los gastos recurrentes no se crean solos. No afecta a su [lanzamiento manual](#lanzar-los-jobs-a-mano) |
 | `BACKUP_CRON` | — | Horario de las [copias de seguridad automáticas](#copias-automáticas), como expresión cron de 5 o 6 campos (por ejemplo `0 3 * * *`, cada día a las 3:00 en la zona `TZ` del proceso). Vacía o sin definir, no se hace ninguna copia automática. Una expresión no válida impide arrancar el servidor y los jobs. No afecta al [lanzamiento manual](#lanzar-los-jobs-a-mano) |
 | `BACKUP_RETENTION` | `7` | Número de copias automáticas que se conservan en `/data/backups`: después de cada copia correcta se borran las más antiguas. Entero mayor o igual que 1 |
 | `MAX_UPLOAD_MB` | `20` | Tamaño máximo, en MB, de cada adjunto (facturas y fotos) |
@@ -265,13 +265,14 @@ Si solo quieres acceder tú desde fuera de casa, una VPN como Tailscale o WireGu
 
 ## Lanzar los jobs a mano
 
-Los jobs `reminders` (recordatorios de mantenimiento) y `odometer-nudge` (aviso semanal de kilometraje) se ejecutan cada hora. Para probar la instalación sin esperar, se pueden lanzar a mano. Aplican las mismas reglas que el planificador: solo avisan a los usuarios que ya han pasado su hora de recordatorio (y, en `odometer-nudge`, en su día elegido), y no repiten avisos ya creados. Funcionan aunque `REMINDERS_ENABLED=false`.
+Los jobs `reminders` (recordatorios de mantenimiento), `odometer-nudge` (aviso semanal de kilometraje) y `recurring-expenses` (crea los gastos recurrentes que tocan y avisa de cada uno) se ejecutan cada hora. Para probar la instalación sin esperar, se pueden lanzar a mano. Aplican las mismas reglas que el planificador: solo avisan a los usuarios que ya han pasado su hora de recordatorio (y, en `odometer-nudge`, en su día elegido), y no repiten avisos ni gastos ya creados. Funcionan aunque `REMINDERS_ENABLED=false`. `recurring-expenses` se puede lanzar desde el contenedor mientras corre el servidor: no duplica gastos.
 
 El job `backup` hace una [copia de seguridad](#copias-automáticas) en el momento, aunque `BACKUP_CRON` no esté configurada, y aplica `BACKUP_RETENTION`.
 
 Ambas formas devuelven un resumen en JSON:
 
 - `reminders` y `odometer-nudge`: `{"job":"reminders","evaluated":1,"created":1,"failed":0}` (entradas evaluadas, notificaciones creadas y envíos por canal que fallaron).
+- `recurring-expenses`: `{"job":"recurring-expenses","evaluated":1,"created":1,"failed":0}` (gastos recurrentes evaluados, gastos creados y envíos por canal que fallaron).
 - `backup`: `{"job":"backup","file":"ikrive-backup-20261214T030000000Z.zip","sizeBytes":123456,"attachments":3,"deleted":0}` (nombre del zip en `/data/backups`, su tamaño en bytes, ficheros de `uploads/` que incluye y copias antiguas borradas por la retención).
 
 **Desde el contenedor** (sin credenciales; aplica las migraciones pendientes):
@@ -279,6 +280,7 @@ Ambas formas devuelven un resumen en JSON:
 ```bash
 docker compose exec ikrive node dist/job.js reminders
 docker compose exec ikrive node dist/job.js odometer-nudge
+docker compose exec ikrive node dist/job.js recurring-expenses
 docker compose exec ikrive node dist/job.js backup
 ```
 
