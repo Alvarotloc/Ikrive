@@ -31,6 +31,7 @@ const schedule = (overrides: Partial<MaintenanceSchedule> = {}): MaintenanceSche
   nextDueDateEstimated: false,
   nextDueOdometer: 135_000,
   status: 'ok',
+  dueSoonByEstimate: false,
   createdAt: '2025-03-10T10:00:00.000Z',
   updatedAt: '2025-03-10T10:00:00.000Z',
   ...overrides,

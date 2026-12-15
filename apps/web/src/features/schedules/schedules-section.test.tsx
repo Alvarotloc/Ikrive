@@ -22,6 +22,7 @@ const schedule = (overrides: Partial<MaintenanceSchedule>): MaintenanceSchedule 
   nextDueDateEstimated: false,
   nextDueOdometer: 135_000,
   status: 'ok',
+  dueSoonByEstimate: false,
   createdAt: '2025-03-10T10:00:00.000Z',
   updatedAt: '2025-03-10T10:00:00.000Z',
   ...overrides,
@@ -38,6 +39,7 @@ const tires = schedule({
   nextDueDateEstimated: true,
   nextDueOdometer: 160_000,
   status: 'due_soon',
+  dueSoonByEstimate: false,
 });
 const inspection = schedule({
   id: 'inspection',
@@ -48,6 +50,7 @@ const inspection = schedule({
   nextDueDate: '2025-06-01',
   nextDueOdometer: null,
   status: 'overdue',
+  dueSoonByEstimate: false,
 });
 
 // Same formatter as `useFormat` in Spanish.
@@ -110,6 +113,26 @@ describe('SchedulesSection', () => {
     const oilRow = await findRow('Cambio de aceite');
     expect(await within(oilRow).findByText(`Vence: ${date('2026-03-10')} · 135.000 mi`)).toBeInTheDocument();
     expect(within(rowOf('ITV')).getByText(`Vence: ${date('2025-06-01')}`)).toBeInTheDocument();
+  });
+
+  it('explains a due soon by the estimated date', async () => {
+    const byEstimate = schedule({
+      id: 'by-estimate',
+      title: 'Pastillas',
+      category: 'brakes',
+      intervalMonths: null,
+      nextDueDateEstimated: true,
+      status: 'due_soon',
+      dueSoonByEstimate: true,
+    });
+    setup({ 'GET /vehicles/v1/schedules': { body: [byEstimate, tires, oil] } });
+
+    const text = 'Próximo por la fecha estimada a tu ritmo actual';
+    expect(await within(await findRow('Pastillas')).findByText(text)).toBeInTheDocument();
+    // Due soon for another cause, and ok: no explanation.
+    expect(within(rowOf('Neumáticos')).queryByText(text)).not.toBeInTheDocument();
+    expect(within(rowOf('Cambio de aceite')).queryByText(text)).not.toBeInTheDocument();
+    expect(screen.getAllByText(text)).toHaveLength(1);
   });
 
   it('marks an estimated due date', async () => {

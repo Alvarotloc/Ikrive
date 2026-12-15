@@ -52,6 +52,11 @@ describe('locales', () => {
     expect(en.expenses.categories.other).toBe('Miscellaneous');
   });
 
+  it('defines the estimated due soon text', () => {
+    expect(es.schedules.dueSoonByEstimate).toBe('Próximo por la fecha estimada a tu ritmo actual');
+    expect(en.schedules.dueSoonByEstimate).toBe('Due soon by the date estimated at your current pace');
+  });
+
   it('defines a label for every notification type', () => {
     for (const locale of [es, en]) {
       for (const type of NOTIFICATION_TYPES) {

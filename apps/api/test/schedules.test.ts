@@ -94,6 +94,7 @@ describe('maintenance schedules', () => {
       nextDueDateEstimated: false,
       nextDueOdometer: 45_000,
       status: 'overdue',
+      dueSoonByEstimate: false,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
     });
@@ -252,6 +253,7 @@ describe('maintenance schedules', () => {
       nextDueDateEstimated: false,
       nextDueOdometer: null,
       status: 'overdue',
+      dueSoonByEstimate: false,
     });
 
     // By distance without readings: no estimated date.
@@ -266,6 +268,7 @@ describe('maintenance schedules', () => {
       nextDueDateEstimated: false,
       nextDueOdometer: 20_000,
       status: 'ok',
+      dueSoonByEstimate: false,
     });
 
     // 6000 in 60 days = 100/day; 4000 left → 40 days after the latest reading.
@@ -275,12 +278,14 @@ describe('maintenance schedules', () => {
     expect(estimated).toMatchObject({
       nextDueDate: addDays(today(), 30),
       nextDueDateEstimated: true,
-      nextDueOdometer: 20_000,
-      status: 'ok',
+      // The estimated date is within warnDays (30) although 4000 left is more than warnDistance.
+      status: 'due_soon',
+      dueSoonByEstimate: true,
     });
-    // Within the distance threshold.
+    // Within the distance threshold too: the distance is the cause.
     expect((await api.patch(estimated.id, { warnDistance: 4_000 })).json()).toMatchObject({
       status: 'due_soon',
+      dueSoonByEstimate: false,
     });
   });
 

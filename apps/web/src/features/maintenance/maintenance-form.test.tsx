@@ -461,6 +461,7 @@ describe('MaintenanceFormDialog', () => {
       nextDueDateEstimated: false,
       nextDueOdometer: null,
       status: 'overdue',
+      dueSoonByEstimate: false,
       createdAt: '2024-03-10T10:00:00.000Z',
       updatedAt: '2024-03-10T10:00:00.000Z',
       ...overrides,
