@@ -8,6 +8,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Added
 
+- **Tokens de API personales** (solo con servidor): `POST`, `GET` y `DELETE /api/me/api-tokens` crean, listan y revocan tokens de larga duración para scripts e integraciones (p. ej. Home Assistant enviando el kilometraje). Se usan con `Authorization: Bearer ikv_…`, actúan como su usuario en sus datos y nunca en las rutas de administración, de la cuenta o de gestionar tokens. El valor solo se muestra al crearlo, pueden caducar entre 1 y 365 días después y dejan de funcionar si se revocan o se desactiva la cuenta.
 - **Copias de seguridad automáticas** (solo con servidor): con `BACKUP_CRON` configurada, el servidor guarda en `/data/backups` un zip con la base de datos y los adjuntos sin pararse, y conserva las `BACKUP_RETENTION` más recientes (7 por defecto). Si una copia falla, los administradores reciben un aviso en la app y por sus canales. También se puede lanzar a mano con el job `backup`. Cómo configurarlas y restaurarlas, en [docs/self-hosting.md](docs/self-hosting.md#copias-automáticas).
 
 ### Changed

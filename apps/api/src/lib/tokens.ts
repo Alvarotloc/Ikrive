@@ -40,3 +40,18 @@ export function verifierMatches(verifier: string, hash: string): boolean {
   if (expected.length !== actual.length) return false;
   return crypto.timingSafeEqual(actual, expected);
 }
+
+/** Prefix of personal API tokens: session tokens of Better Auth never start with it. */
+export const API_TOKEN_PREFIX = 'ikv_';
+
+const BEARER = /^\s*bearer\s+(.*)$/i;
+
+/**
+ * The personal API token of an `Authorization: Bearer ikv_…` header (scheme in any case), or null for
+ * any other header (a session bearer token, a cookie-only request…). The value is not validated here.
+ */
+export function apiTokenFromHeader(authorization: string | undefined): string | null {
+  const value = authorization?.match(BEARER)?.[1]?.trim();
+  // Only the scheme is case insensitive: the prefix is not.
+  return value?.startsWith(API_TOKEN_PREFIX) ? value : null;
+}

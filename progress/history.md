@@ -1204,3 +1204,21 @@
   - El aviso lleva el error en crudo, con rutas.
   - `job backup` por CLI durante una copia del servidor no está protegido; está documentado.
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-15 — #116 api-tokens-api
+
+- **Rama:** `feat/api-tokens-api`. Exploración en `progress/explore_api-tokens-api_{auth,routes}.md`. Spec en `specs/api-tokens-api/`: 20 requirements y 12 tasks.
+- **Gate 1:** «aprobado» sin cambios. Implementación propia en vez de `@better-auth/api-key` (better-auth 1.7.7 no lo trae y su sesión simulada no distingue token de sesión ni mira `disabled_at`).
+- **Cambios:**
+  - Tabla `api_tokens` (migración `0017_api_tokens.sql`): selector único + SHA-256 del verificador, `expires_at` y `last_used_at` opcionales, cascada con `user`.
+  - Esquemas `createApiTokenSchema`, `apiTokenSchema` y `apiTokenSecretSchema` en `@ikrive/shared`.
+  - Módulo `apps/api/src/modules/api-tokens/`: `POST`/`GET /api/me/api-tokens` y `DELETE /api/me/api-tokens/:id`, con `preValidation: requireSession`.
+  - `plugins/auth.ts`: `Authorization: Bearer ikv_…` se verifica antes de `getSession` (401 igual para mal formado, revocado, caducado o usuario desactivado); nuevo `requireSession`; `requireAdmin` y el puente `/api/auth/*` responden 403 a tokens. El bearer de sesión nativo sigue igual.
+  - Entrada en `CHANGELOG.md`.
+- **Revisión:** APPROVED a la primera (`progress/review_api-tokens-api.md`).
+- **Tests:** shared 372, db 3, api 912, web 1062, mobile 45. `pnpm harness --full` en verde.
+- **Avisos pendientes:**
+  - `POST /api/admin/jobs/:name/run` usa `preHandler` (preexistente): un token con parámetros inválidos recibe 400 antes del 403. Se arregla pasándolo a `preValidation`.
+  - Un token puede leer y modificar los canales de notificación y usar export/import (decisión 6 aprobada); #117/#118 deben explicarlo.
+  - `last_used_at` hace un UPDATE por petición con token.
+- **Gate 2:** «merge» → PR.
