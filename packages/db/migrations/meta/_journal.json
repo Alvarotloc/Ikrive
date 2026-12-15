@@ -127,6 +127,13 @@
       "when": 1797263758398,
       "tag": "0017_api_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797345807132,
+      "tag": "0018_recurring_expenses",
+      "breakpoints": true
     }
   ]
 }
