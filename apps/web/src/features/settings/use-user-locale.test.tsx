@@ -16,6 +16,7 @@ function renderSignedIn(path: string, routes: MockRoutes) {
     'GET /notifications': { body: { items: [], total: 0, unreadCount: 0 } },
     'GET /notification-channels': { body: [] },
     'GET /settings/calendar-feed': { body: { enabled: false, createdAt: null } },
+    'GET /me/api-tokens': { body: [] },
     ...routes,
   });
   return renderApp(path);

@@ -39,6 +39,7 @@ async function renderSettings() {
     'GET /notifications': { body: { items: [], total: 0, unreadCount: 0 } },
     'GET /notification-channels': { body: [] },
     'GET /settings/calendar-feed': { body: { enabled: false, createdAt: null } },
+    'GET /me/api-tokens': { body: [] },
     'GET /settings': { body: DEFAULT_USER_SETTINGS },
     'GET /public/auth-config': { body: { oidc: null } },
     'PATCH /settings': async (request) => {
@@ -171,6 +172,15 @@ describe('settings page', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Para importar un CSV necesitas al menos un vehículo.')).toBeInTheDocument();
     expect(statuses).toEqual(['all']);
+  });
+
+  it('shows the API tokens card', async () => {
+    await renderSettings();
+
+    expect(await screen.findByRole('heading', { name: 'Tokens de API' })).toBeInTheDocument();
+    expect(screen.getByText(/Authorization: Bearer/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Crear token' })).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no has creado ningún token.')).toBeInTheDocument();
   });
 
   it('web: hides the phone notifications card and never loads the native module', async () => {
