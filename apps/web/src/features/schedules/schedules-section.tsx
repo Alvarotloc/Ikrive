@@ -127,6 +127,11 @@ function ScheduleRow({
         <strong className="block font-semibold break-words">{schedule.title}</strong>
         <span className="block text-sm break-words text-muted-foreground">{interval}</span>
         <span className="block text-sm font-medium break-words">{due}</span>
+        {schedule.dueSoonByEstimate && (
+          <span className="block text-sm break-words text-muted-foreground">
+            {t('schedules.dueSoonByEstimate')}
+          </span>
+        )}
       </div>
       <div className="col-start-2 row-start-1 flex sm:col-start-3">
         <AddToCalendarMenu schedule={schedule} vehicle={vehicle} />

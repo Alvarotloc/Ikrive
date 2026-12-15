@@ -493,6 +493,7 @@
     },
     "nextDue": "Due: {{due}}",
     "estimated": "{{date}} (estimated)",
+    "dueSoonByEstimate": "Due soon by the date estimated at your current pace",
     "noData": "Not enough data to work out when it's due",
     "status": {
       "ok": "Up to date",

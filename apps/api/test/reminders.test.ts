@@ -464,6 +464,51 @@ describe('runReminders', () => {
       ]);
     });
 
+    it('notifies an estimated due soon once, also when the distance warning arrives', async () => {
+      const { app, db } = await createTestApp();
+      const ada = await createUser(app, 'ada@example.com');
+      const vehicle = await ada.createVehicle();
+      // 3000 km in 60 days = 50 km/day.
+      db.insert(odometerReadings)
+        .values([
+          { vehicleId: vehicle, date: '2026-08-23', value: 10_000 },
+          { vehicleId: vehicle, date: '2026-10-22', value: 13_000 },
+        ])
+        .run();
+      // Due at 14 500: 1500 left (more than warnDistance 1000) → estimated 2026-11-21, within 30 days.
+      const scheduleId = await ada.createSchedule(vehicle, {
+        title: 'Aceite',
+        category: 'oil_change',
+        intervalDistance: 4_500,
+        warnDays: 30,
+        warnDistance: 1_000,
+        lastDoneDate: '2026-08-23',
+        lastDoneOdometer: 10_000,
+      });
+
+      expect((await runReminders({ db, now: NOW, dispatcher: createTestDispatcher(db) })).created).toBe(1);
+      expect(rows(db).map((row) => [row.type, row.dedupeKey])).toEqual([
+        ['schedule_due_soon', `schedule:${scheduleId}:due_soon:2026-08-23:10000`],
+      ]);
+
+      // Now within the distance warning: same period, same key, nothing new.
+      db.insert(odometerReadings).values({ vehicleId: vehicle, date: '2026-10-25', value: 13_600 }).run();
+      const later = at('2026-10-25T10:00:00.000Z');
+      expect(await runReminders({ db, now: later, dispatcher: createTestDispatcher(db) })).toEqual({
+        evaluated: 1,
+        created: 0,
+        failed: 0,
+      });
+
+      // The distance is reached: overdue is a new notification.
+      db.insert(odometerReadings).values({ vehicleId: vehicle, date: '2026-10-25', value: 14_500 }).run();
+      expect((await runReminders({ db, now: later, dispatcher: createTestDispatcher(db) })).created).toBe(1);
+      expect(rows(db).map((row) => [row.type, row.dedupeKey])).toEqual([
+        ['schedule_due_soon', `schedule:${scheduleId}:due_soon:2026-08-23:10000`],
+        ['schedule_overdue', `schedule:${scheduleId}:overdue:2026-08-23:10000`],
+      ]);
+    });
+
     it('ignores a duplicated dedupe key on insert', async () => {
       const { app, db } = await createTestApp();
       const ada = await createUser(app, 'ada@example.com');
@@ -786,6 +831,8 @@ describe('runReminders', () => {
     const distanceRule = { title: 'Aceite', category: 'oil_change', lastDoneDate: '2026-01-01' } as const;
     await ada.createSchedule(recent, { ...distanceRule, intervalDistance: 12_000, lastDoneOdometer: 10_000 });
     await ada.createSchedule(recent, { ...distanceRule, intervalDistance: 30_000, lastDoneOdometer: 10_000 });
+    // 1300 left (more than warnDistance) at 45.5 km/day: due soon only by the estimated date.
+    await ada.createSchedule(recent, { ...distanceRule, intervalDistance: 13_300, lastDoneOdometer: 10_000 });
     await ada.createSchedule(stale, { ...distanceRule, intervalDistance: 600, lastDoneOdometer: 4_600 });
     await ada.createSchedule(stale, { ...distanceRule, intervalMonths: 24, intervalDistance: 10_000 });
 
@@ -806,7 +853,7 @@ describe('runReminders', () => {
     );
 
     const schedules = db.select().from(maintenanceSchedules).all();
-    const statuses = schedules.map((rule) => {
+    const dues = schedules.map((rule) => {
       const full = computeScheduleDue(rule, vehicles.listReadings(rule.vehicleId), today);
       const fromBounded = computeScheduleDue(
         rule,
@@ -814,9 +861,10 @@ describe('runReminders', () => {
         today,
       );
       expect(fromBounded).toEqual(full);
-      return full.status;
+      return full;
     });
     // The fixture covers every status, and an estimated date from the recent average.
-    expect(new Set(statuses)).toEqual(new Set(['ok', 'due_soon', 'overdue']));
+    expect(new Set(dues.map((due) => due.status))).toEqual(new Set(['ok', 'due_soon', 'overdue']));
+    expect(dues.some((due) => due.dueSoonByEstimate)).toBe(true);
   });
 });

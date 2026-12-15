@@ -493,6 +493,7 @@
     },
     "nextDue": "Vence: {{due}}",
     "estimated": "{{date}} (estimada)",
+    "dueSoonByEstimate": "Próximo por la fecha estimada a tu ritmo actual",
     "noData": "Sin datos suficientes para calcular el vencimiento",
     "status": {
       "ok": "Al día",

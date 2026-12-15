@@ -141,6 +141,43 @@ describe('generateLocalReminders', () => {
     ]);
   });
 
+  it('stores an estimated due soon reminder once, also when the distance warning arrives', async () => {
+    const vehicle = await addVehicle();
+    // 3000 km in 60 days = 50 km/day.
+    await addReading(vehicle.id, '2026-08-23', 10_000);
+    await addReading(vehicle.id, '2026-10-22', 13_000);
+    // Due at 14 500: 1500 left (more than warnDistance 1000) → estimated 2026-11-21, within 30 days.
+    const schedule = await addSchedule(vehicle.id, {
+      ...overdueRule,
+      intervalMonths: null,
+      intervalDistance: 4_500,
+      lastDoneDate: '2026-08-23',
+    });
+
+    expect(await generateLocalReminders(db, NOW)).toBe(1);
+    const draft = scheduleReminderNotification(
+      schedule,
+      vehicle,
+      [
+        { date: '2026-08-23', value: 10_000 },
+        { date: '2026-10-22', value: 13_000 },
+      ],
+      '2026-10-22',
+    );
+    expect(draft).toMatchObject({
+      type: 'schedule_due_soon',
+      dedupeKey: `schedule:${schedule.id}:due_soon:2026-08-23:10000`,
+    });
+    expect(await rows()).toEqual([
+      { ...draft, id: expect.any(String), userId: LOCAL_USER_ID, readAt: null, createdAt: NOW },
+    ]);
+
+    // Now within the distance warning: same period, same key, nothing new.
+    await addReading(vehicle.id, '2026-10-23', 13_600);
+    expect(await generateLocalReminders(db, at('2026-10-23T10:00:00.000Z'))).toBe(0);
+    expect(await rows()).toHaveLength(1);
+  });
+
   it('does nothing before the reminder hour', async () => {
     await setSettings({ reminderHour: 13 });
     const vehicle = await addVehicle();

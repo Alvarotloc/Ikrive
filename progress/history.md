@@ -1253,3 +1253,20 @@
 - **Tests:** api 930, web 1078, shared 372, db 3, mobile 45. `pnpm harness --full` en verde. Imagen amd64 238,8 MB; smoke en verde.
 - **Avisos pendientes:** las exclusiones comparan por prefijo sin barra final (una futura `/api/docs-foo` quedaría oculta sin que el test lo note).
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-15 — #119 schedule-estimated-date-alert
+
+- **Rama:** `feat/schedule-estimated-date-alert`. Spec en `specs/schedule-estimated-date-alert/`: 14 requirements y 13 tasks. Exploración en `progress/explore_schedule-estimated-date-alert_{status,notifications}.md`.
+- **Gate 1:** «aprobado» sin cambios.
+- **Cambios:**
+  - `computeScheduleDue` (`packages/shared`): un umbral por estimación (hoy ≥ fecha estimada − `warnDays`) lleva a `due_soon`, nunca a `overdue`.
+  - Nuevo `dueSoonByEstimate` en `ScheduleDue` y `maintenanceScheduleSchema`: `true` solo si la estimación es la única causa.
+  - Mismo tipo `schedule_due_soon` y misma `reminderDedupeKey`: el aviso posterior por km no se repite. API y modo local sin cambios de código.
+  - Línea `schedules.dueSoonByEstimate` en la fila del plan (es/en).
+  - Notas de sustitución en `specs/maintenance-schedules-api` (R22, decisión 3), `specs/in-app-notifications/design.md` y `docs/PLAN.md`; entrada `Changed` en `CHANGELOG.md`.
+- **Revisión:** APPROVED a la primera (`progress/review_schedule-estimated-date-alert.md`).
+- **Tests:** web 1082, api 931, shared 375, db 3, e2e 6. `pnpm harness --full` en verde.
+- **Avisos pendientes:**
+  - El test local de R10 no comprueba que la segunda pasada siga generando el borrador `due_soon`.
+  - Al desplegar, planes «Al día» pueden pasar a «Próximo» y avisar una vez.
+- **Gate 2:** «merge» → PR.

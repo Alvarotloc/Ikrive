@@ -61,12 +61,19 @@ export interface ScheduleDue {
   /** True when `nextDueDate` comes from the distance estimate rather than from the months. */
   nextDueDateEstimated: boolean;
   nextDueOdometer: number | null;
+  /**
+   * Overdue by the date by months or the latest reading. Due soon within `warnDays` of the date by
+   * months or of the estimated date, or within `warnDistance` of the next due odometer.
+   */
   status: ScheduleStatus;
+  /** True when the status is due_soon only because the estimated date is within `warnDays`. */
+  dueSoonByEstimate: boolean;
 }
 
 /**
- * Next due date and odometer of a schedule (whichever comes first) and its status. The status only
- * uses the date by months and the latest reading: the estimated date is informative.
+ * Next due date and odometer of a schedule (whichever comes first) and its status. The estimated date
+ * can make a schedule due soon but never overdue: overdue only uses the date by months and the latest
+ * reading.
  */
 export function computeScheduleDue(
   rule: ScheduleRule,
@@ -92,17 +99,16 @@ export function computeScheduleDue(
 
   const distanceReached = (margin: number) =>
     nextDueOdometer != null && latest != null && latest.value >= nextDueOdometer - margin;
+  const overdue = (dateByMonths !== null && today >= dateByMonths) || distanceReached(0);
+  const soonByMonths = dateByMonths !== null && today >= addDays(dateByMonths, -rule.warnDays);
+  const soonByDistance = distanceReached(rule.warnDistance);
+  const soonByEstimate = estimatedDate !== null && today >= addDays(estimatedDate, -rule.warnDays);
   let status: ScheduleStatus = 'ok';
-  if ((dateByMonths && today >= dateByMonths) || distanceReached(0)) {
-    status = 'overdue';
-  } else if (
-    (dateByMonths && today >= addDays(dateByMonths, -rule.warnDays)) ||
-    distanceReached(rule.warnDistance)
-  ) {
-    status = 'due_soon';
-  }
+  if (overdue) status = 'overdue';
+  else if (soonByMonths || soonByDistance || soonByEstimate) status = 'due_soon';
+  const dueSoonByEstimate = status === 'due_soon' && !soonByMonths && !soonByDistance;
 
-  return { nextDueDate, nextDueDateEstimated, nextDueOdometer, status };
+  return { nextDueDate, nextDueDateEstimated, nextDueOdometer, status, dueSoonByEstimate };
 }
 
 /**

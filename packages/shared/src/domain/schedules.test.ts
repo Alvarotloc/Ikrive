@@ -105,6 +105,7 @@ describe('computeScheduleDue', () => {
       nextDueDateEstimated: false,
       nextDueOdometer: null,
       status: 'ok',
+      dueSoonByEstimate: false,
     });
     expect(
       computeScheduleDue(rule({ intervalMonths: 1, lastDoneDate: '2026-12-31' }), [], today),
@@ -117,11 +118,18 @@ describe('computeScheduleDue', () => {
       nextDueDateEstimated: false,
       nextDueOdometer: 15_000,
       status: 'ok',
+      dueSoonByEstimate: false,
     });
     // Without a last done odometer there is nothing to add the interval to.
     expect(
       computeScheduleDue(rule({ intervalDistance: 5_000, lastDoneOdometer: null }), readings, today),
-    ).toEqual({ nextDueDate: null, nextDueDateEstimated: false, nextDueOdometer: null, status: 'ok' });
+    ).toEqual({
+      nextDueDate: null,
+      nextDueDateEstimated: false,
+      nextDueOdometer: null,
+      status: 'ok',
+      dueSoonByEstimate: false,
+    });
   });
 
   it('estimates the due date from the daily average', () => {
@@ -131,6 +139,7 @@ describe('computeScheduleDue', () => {
       nextDueDateEstimated: true,
       nextDueOdometer: 15_000,
       status: 'ok',
+      dueSoonByEstimate: false,
     });
     // Without enough data the estimate is null.
     expect(
@@ -178,7 +187,7 @@ describe('computeScheduleDue', () => {
     ).toBe('overdue');
   });
 
-  it('ignores the estimated date for the status', () => {
+  it('warns by an estimated date that has passed but never marks it overdue', () => {
     // 100 km/day: the estimate (2026-05-21) is already past, but only 13 000 of 15 000 are driven.
     const due = computeScheduleDue(
       rule({ intervalDistance: 5_000 }),
@@ -192,7 +201,72 @@ describe('computeScheduleDue', () => {
       nextDueDate: '2026-05-21',
       nextDueDateEstimated: true,
       nextDueOdometer: 15_000,
+      status: 'due_soon',
+      dueSoonByEstimate: true,
+    });
+  });
+
+  it('marks due_soon by the estimated date within warnDays', () => {
+    // Due at 13 200: 800 km left (more than warnDistance 500) at 30 km/day = 26.7 → 2026-07-27.
+    const byEstimate = rule({ intervalDistance: 3_200, warnDistance: 500 });
+    expect(computeScheduleDue({ ...byEstimate, warnDays: 27 }, readings, today)).toEqual({
+      nextDueDate: '2026-07-27',
+      nextDueDateEstimated: true,
+      nextDueOdometer: 13_200,
+      status: 'due_soon',
+      dueSoonByEstimate: true,
+    });
+    expect(computeScheduleDue({ ...byEstimate, warnDays: 26 }, readings, today)).toMatchObject({
       status: 'ok',
+      dueSoonByEstimate: false,
+    });
+  });
+
+  it('keeps the status without enough data to estimate', () => {
+    const byEstimate = rule({ intervalDistance: 3_200, warnDistance: 500 });
+    // A single reading: no average.
+    expect(computeScheduleDue(byEstimate, [{ date: today, value: 12_400 }], today)).toEqual({
+      nextDueDate: null,
+      nextDueDateEstimated: false,
+      nextDueOdometer: 13_200,
+      status: 'ok',
+      dueSoonByEstimate: false,
+    });
+    // Two readings less than 30 days apart: no average.
+    const close = [
+      { date: '2026-06-10', value: 11_800 },
+      { date: today, value: 12_400 },
+    ];
+    expect(computeScheduleDue(byEstimate, close, today)).toMatchObject({
+      nextDueDate: null,
+      status: 'ok',
+      dueSoonByEstimate: false,
+    });
+    // The date by months (2026-07-15) still warns within warnDays.
+    expect(computeScheduleDue({ ...byEstimate, intervalMonths: 6 }, close, today)).toMatchObject({
+      nextDueDate: '2026-07-15',
+      status: 'due_soon',
+      dueSoonByEstimate: false,
+    });
+  });
+
+  it('reports dueSoonByEstimate only when the estimate is the only cause', () => {
+    // Estimate 2026-07-27 within warnDays 30, and 12 400 reaches the distance warning at 13 200 − 800.
+    expect(
+      computeScheduleDue(rule({ intervalDistance: 3_200, warnDistance: 800 }), readings, today),
+    ).toMatchObject({ status: 'due_soon', dueSoonByEstimate: false });
+    // Mixed rule: the date by months (2026-07-15) is also within warnDays.
+    expect(
+      computeScheduleDue(
+        rule({ intervalMonths: 6, intervalDistance: 3_200, warnDistance: 500 }),
+        readings,
+        today,
+      ),
+    ).toMatchObject({ status: 'due_soon', dueSoonByEstimate: false });
+    // Overdue by distance.
+    expect(computeScheduleDue(rule({ intervalDistance: 2_000 }), readings, today)).toMatchObject({
+      status: 'overdue',
+      dueSoonByEstimate: false,
     });
   });
 });

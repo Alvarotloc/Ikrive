@@ -122,7 +122,7 @@ Ninguno. El DTO incluye `nextDueDateEstimated` para que la feature 14 marque la 
 
 1. Nombres de la API: `intervalDistance`, `warnDistance`, `lastDoneOdometer`, `nextDueOdometer` en vez de `*_km` (la unidad es la del usuario, como `odometer`).
 2. **Umbral de aviso = dos campos**: `warnDays` (por defecto 30) y `warnDistance` (por defecto 1000), cada uno para su dimensión.
-3. **Estado**: `overdue` en cuanto hoy ≥ fecha por meses o km actuales ≥ `nextDueOdometer` (el día del vencimiento ya cuenta como vencido). La **fecha estimada no afecta al estado**, solo se informa.
+3. **Estado**: `overdue` en cuanto hoy ≥ fecha por meses o km actuales ≥ `nextDueOdometer` (el día del vencimiento ya cuenta como vencido). La **fecha estimada no afecta al estado**, solo se informa. *Sustituido por `specs/schedule-estimated-date-alert`: la fecha estimada dentro de `warnDays` da `due_soon` (nunca `overdue`).*
 4. `nextDueDate` = la más temprana entre fecha por meses y estimada; `nextDueDateEstimated` indica el origen.
 5. Media: lecturas de los últimos 90 días con al menos 30 días entre la primera y la última (como `averageDistancePerYear`); la estimación parte de la última lectura (de cualquier fecha).
 6. Valores por defecto del último realizado, campo a campo (fecha y km se resuelven por separado).

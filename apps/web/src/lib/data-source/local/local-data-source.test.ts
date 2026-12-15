@@ -481,6 +481,29 @@ describe('local DataSource', () => {
     expect(await local.schedules.list(vehicle.id)).toEqual([]);
   });
 
+  it('lists schedules due soon by the estimated date', async () => {
+    const vehicle = await createVehicle();
+    const today = todayIn(DEFAULT_USER_SETTINGS.timezone);
+    // 6000 in 60 days = 100/day; 4000 left → estimated 40 days after the latest reading.
+    await local.odometer.add(vehicle.id, { date: addDays(today, -70), value: 10_000 });
+    await local.odometer.add(vehicle.id, { date: addDays(today, -10), value: 16_000 });
+    await local.schedules.create(vehicle.id, {
+      title: 'Neumáticos',
+      category: 'tires',
+      intervalDistance: 10_000,
+      lastDoneOdometer: 10_000,
+    });
+
+    const [schedule] = await local.schedules.list(vehicle.id);
+    expect(maintenanceScheduleSchema.parse(schedule)).toMatchObject({
+      nextDueDate: addDays(today, 30),
+      nextDueDateEstimated: true,
+      nextDueOdometer: 20_000,
+      status: 'due_soon',
+      dueSoonByEstimate: true,
+    });
+  });
+
   it('creates, lists, edits and deletes expenses like the API', async () => {
     const vehicle = await createVehicle();
 

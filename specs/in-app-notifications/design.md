@@ -148,4 +148,4 @@ Orden: `createdAt desc, rowid desc`. `dedupeKey` y `userId` no salen en el DTO. 
 
 - El job corre 24 veces al día: cada pasada hace la consulta de reglas aunque nadie esté en hora; es una sola consulta con join, despreciable en SQLite.
 - Con varias réplicas de la API (hospedaje futuro), el planificador en proceso correría en cada réplica; el índice único de `dedupe_key` evita duplicados. Coordinarlo queda fuera de alcance.
-- Fuera: canales push, `odometer-nudge.job`, lanzar jobs a mano, borrar notificaciones, scroll infinito, aviso por fecha estimada.
+- Fuera: canales push, `odometer-nudge.job`, lanzar jobs a mano, borrar notificaciones, scroll infinito, aviso por fecha estimada (sustituido por `specs/schedule-estimated-date-alert`, que lo añade).

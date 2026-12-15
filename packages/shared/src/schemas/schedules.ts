@@ -64,6 +64,8 @@ export const maintenanceScheduleSchema = z.object({
   nextDueDateEstimated: z.boolean(),
   nextDueOdometer: z.number().int().nullable(),
   status: z.enum(SCHEDULE_STATUSES),
+  /** True when `status` is due_soon only because the estimated date is within `warnDays`. */
+  dueSoonByEstimate: z.boolean(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

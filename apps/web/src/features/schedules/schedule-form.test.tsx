@@ -21,6 +21,7 @@ const schedule: MaintenanceSchedule = {
   nextDueDateEstimated: false,
   nextDueOdometer: 160_000,
   status: 'ok',
+  dueSoonByEstimate: false,
   createdAt: '2025-03-10T10:00:00.000Z',
   updatedAt: '2025-03-10T10:00:00.000Z',
 };

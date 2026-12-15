@@ -14,6 +14,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Changed
 
+- Los planes de mantenimiento por km avisan como «Próximo» cuando, al ritmo de km actual (media de los últimos 90 días), vencerán dentro de sus días de aviso, aunque falten más km que el margen de aviso en km. Funciona igual en el servidor y en el modo «En este teléfono». La notificación es la misma y no se repite cuando después se alcanza el margen en km; la ficha del vehículo indica «Próximo por la fecha estimada a tu ritmo actual». Al actualizar, algunos planes que estaban «Al día» pueden pasar a «Próximo» y avisar una vez. Una fecha estimada ya pasada nunca marca el plan como «Vencido».
 - La ficha del vehículo muestra los repostajes, mantenimientos y otros gastos de 20 en 20, con botones para ir a la primera, anterior, siguiente y última página. Con historiales largos (p. ej. 3000 repostajes importados de otra app) la ficha abre rápido y los lectores de pantalla pueden recorrerla; el orden y los totales no cambian.
 - Importar un CSV en el modo «En este teléfono» es mucho más rápido: los registros se guardan por lotes en vez de uno a uno. Con 3000 repostajes de Fuelio, en un móvil Android el import pasa de unos 65 s a unos 3 s, con el mismo resultado.
 - El informe de venta se genera más rápido, en el servidor y en el modo «En este teléfono»: las fuentes ya no se descomprimen otra vez por cada letra. Con un historial corto, el informe tarda en el servidor una cuarta parte que antes.
