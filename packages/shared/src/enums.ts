@@ -75,6 +75,7 @@ export const NOTIFICATION_TYPES = [
   'document_expiring',
   'document_expired',
   'backup_failed',
+  'expense_recurring_created',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

@@ -8,6 +8,7 @@ export * from './domain/files';
 export * from './domain/fuel';
 export * from './domain/odometer';
 export * from './domain/odometer-writes';
+export * from './domain/recurring-expenses';
 export * from './domain/reminders';
 export * from './domain/report-shares';
 export * from './domain/sale-report';

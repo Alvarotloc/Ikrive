@@ -2,15 +2,16 @@ import { z } from 'zod';
 import { ADMIN_USER_LOCK_REASONS, USER_ROLES, USER_STATUSES } from '../enums';
 
 /** Background jobs an admin can run by hand (endpoint and CLI script). */
-export const JOB_NAMES = ['reminders', 'odometer-nudge', 'backup'] as const;
+export const JOB_NAMES = ['reminders', 'odometer-nudge', 'backup', 'recurring-expenses'] as const;
 export type JobName = (typeof JOB_NAMES)[number];
 
 /**
  * Result of a manual run of a notification job: evaluated entries, in-app notifications created
- * (deduplicated ones do not count) and channel messages that failed to send.
+ * (deduplicated ones do not count; for `recurring-expenses`, expenses created) and channel messages
+ * that failed to send.
  */
 export const notificationJobSummarySchema = z.object({
-  job: z.enum(['reminders', 'odometer-nudge']),
+  job: z.enum(['reminders', 'odometer-nudge', 'recurring-expenses']),
   evaluated: z.number().int(),
   created: z.number().int(),
   failed: z.number().int(),
