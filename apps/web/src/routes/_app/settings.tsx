@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { ApiTokensSection } from '@/features/api-tokens/api-tokens-section';
 import { CalendarFeedSection } from '@/features/calendar-feed/calendar-feed-section';
 import { calendarFeedQuery } from '@/features/calendar-feed/queries';
 import { DataPortabilitySection } from '@/features/data-portability/data-section';
@@ -199,6 +200,7 @@ function SettingsPage() {
           <CalendarFeedSection />
         </Suspense>
       )}
+      {!local && <ApiTokensSection />}
       <Card>
         <CardHeader>
           <CardTitle>{t('settings.appearance')}</CardTitle>

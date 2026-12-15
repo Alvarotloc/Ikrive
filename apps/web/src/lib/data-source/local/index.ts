@@ -48,7 +48,7 @@ function serialized<G extends Record<string, AsyncMethod>>(queue: SerialQueue, g
  * The `DataSource` of the mobile app's local mode, over the SQLite database of the device (`db`) and its
  * files and image processing (`deps`). It applies the same `@ikrive/shared` rules as the API and rejects
  * with the same `ApiError` problems. The notifications inbox is filled on the device with the reminders of
- * the API's jobs each time it is listed. What needs a server (channels, iCal feed, public links, admin) or
+ * the API's jobs each time it is listed. What needs a server (channels, iCal feed, public links, API tokens, admin) or
  * comes in a later version (import) rejects with a 501; the data export builds the same zip and the sale
  * report the same PDF as the API on the device.
  */
@@ -75,6 +75,7 @@ export function createLocalDataSource(db: LocalDb, deps: LocalDeps): DataSource 
     // No server, no OIDC provider: the login shows no button.
     oidc: { config: async () => ({ oidc: null }), linked: reject, startLink: reject },
     calendarFeed: { get: reject, enable: reject, disable: reject },
+    apiTokens: { list: reject, create: reject, revoke: reject },
     csvImport: serialized(queue, localCsvImport(db)),
     dataPortability: { import: reject, ...localDataPortability(db, deps, queue) },
     adminUsers: { list: reject, setRole: reject, disable: reject, enable: reject, remove: reject },

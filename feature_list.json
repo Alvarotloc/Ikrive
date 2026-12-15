@@ -1970,7 +1970,7 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 118,
@@ -2175,6 +2175,21 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 130,
+      "name": "accent-button-contrast",
+      "phase": "10",
+      "title": "Contraste del botón accent",
+      "description": "El botón con variante `accent` (p. ej. «Crear token» en Ajustes) tiene poco contraste en modo claro, visto en móvil. Ajustar los colores `accent`/`accent-foreground`/`accent-strong` para cumplir WCAG AA en claro y oscuro sin cambiar la identidad visual.",
+      "acceptance": [
+        "El texto del botón accent contra su fondo tiene un contraste ≥ 4.5:1 en claro y en oscuro, también en hover",
+        "Un test comprueba ese contraste a partir de los colores del tema",
+        "Las capturas en claro, oscuro y móvil de Ajustes muestran el botón legible",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": false,
       "status": "pending"
     }
   ]

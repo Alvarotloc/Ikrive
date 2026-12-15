@@ -37,6 +37,7 @@ async function renderSettings({
     'GET /notifications': { body: { items: [], total: 0, unreadCount: 0 } },
     'GET /notification-channels': { body: [] },
     'GET /settings/calendar-feed': { body: { enabled: false, createdAt: null } },
+    'GET /me/api-tokens': { body: [] },
     'GET /settings': { body: DEFAULT_USER_SETTINGS },
     'GET /public/auth-config': authConfig,
     'GET /auth/list-accounts': { body: accounts },

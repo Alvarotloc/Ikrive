@@ -5,6 +5,8 @@ export const queryKeys = {
   settings: ['settings'] as const,
   config: ['config'] as const,
   calendarFeed: ['calendar-feed'] as const,
+  /** Personal API tokens; creating or revoking one refreshes them. */
+  apiTokens: ['api-tokens'] as const,
   /** Public: whether the server offers sign-in with an OIDC provider, and its name. */
   authConfig: ['auth-config'] as const,
   /** Whether the signed-in account has its OIDC identity linked. */

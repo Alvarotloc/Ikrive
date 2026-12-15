@@ -1222,3 +1222,18 @@
   - Un token puede leer y modificar los canales de notificación y usar export/import (decisión 6 aprobada); #117/#118 deben explicarlo.
   - `last_used_at` hace un UPDATE por petición con token.
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-15 — #117 api-tokens-web
+
+- **Rama:** `feat/api-tokens-web`. Spec en `specs/api-tokens-web/`: 20 requirements y 12 tasks. Solo web, sin cambios de API ni BD.
+- **Gate 1:** «aprobado» sin cambios.
+- **Cambios:**
+  - `DataSource.apiTokens` (`list`, `create`, `revoke`): `http.ts` contra `/api/me/api-tokens`; el modo local rechaza con 501.
+  - `features/api-tokens/`: `ApiTokensSection` (formulario nombre + caducidad Sin/30/90/180/365, valor mostrado una sola vez con `CopyUrlField`, lista con creado/último uso/caducidad y badge «Caducado», revocar con `AlertDialog`), `queries.ts` con `useQuery` dentro de la tarjeta para que un fallo no rompa Ajustes.
+  - Tarjeta en `/settings` tras «Calendario», oculta en modo local. 26 textos `apiTokens.*` en es/en. Entrada en `CHANGELOG.md`.
+  - Mock `GET /me/api-tokens` en los tests que pintan `/settings` y en `test/render-app.tsx`.
+- **Revisión:** APPROVED a la primera (`progress/review_api-tokens-web.md`).
+- **Gate 2:** cambio pedido: `gcTime: 0` en `useCreateApiToken` para que el valor del token no quede en la mutation cache, con test. Re-revisión APPROVED.
+- **Tests:** web 1078, api 912, shared 372, db 3, e2e 6. `pnpm harness --full` en verde.
+- **Avisos pendientes:** contraste del botón `accent` en claro → backlog #130 `accent-button-contrast` (`sdd: false`).
+- **Gate 2:** «merge» → PR.

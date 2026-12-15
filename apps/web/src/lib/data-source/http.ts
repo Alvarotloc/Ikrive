@@ -1,5 +1,7 @@
 import type {
   AdminUser,
+  ApiToken,
+  ApiTokenSecret,
   Attachment,
   CalendarFeed,
   CalendarFeedSecret,
@@ -52,6 +54,8 @@ const documentAttachmentsPath = (vehicleId: string, documentId: string) =>
   `/vehicles/${vehicleId}/documents/${documentId}/attachments`;
 
 const CALENDAR_FEED_PATH = '/settings/calendar-feed';
+
+const API_TOKENS_PATH = '/me/api-tokens';
 
 /**
  * A request to a Better Auth endpoint (`/api/auth/…`), which answers errors with `{ code?, message }` and not
@@ -193,6 +197,11 @@ export const httpDataSource: DataSource = {
     get: () => api.get<CalendarFeed>(CALENDAR_FEED_PATH),
     enable: () => api.post<CalendarFeedSecret>(CALENDAR_FEED_PATH),
     disable: () => api.delete<void>(CALENDAR_FEED_PATH),
+  },
+  apiTokens: {
+    list: () => api.get<ApiToken[]>(API_TOKENS_PATH),
+    create: (body) => api.post<ApiTokenSecret>(API_TOKENS_PATH, body),
+    revoke: (id) => api.delete<void>(`${API_TOKENS_PATH}/${id}`),
   },
   csvImport: {
     import: (vehicleId, file, options = {}) =>

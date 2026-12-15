@@ -1,11 +1,14 @@
 import type {
   AdminUser,
   AdminUserRoleUpdate,
+  ApiToken,
+  ApiTokenSecret,
   Attachment,
   AuthConfig,
   CalendarFeed,
   CalendarFeedSecret,
   ClientConfig,
+  CreateApiToken,
   CreateExpenseInput,
   CreateFuelLogInput,
   CreateMaintenanceRecordInput,
@@ -187,6 +190,12 @@ export interface DataSource {
     get(): Promise<CalendarFeed>;
     enable(): Promise<CalendarFeedSecret>;
     disable(): Promise<void>;
+  };
+  /** Personal API tokens (`/api/me/api-tokens`): the value only comes back from `create`. */
+  apiTokens: {
+    list(): Promise<ApiToken[]>;
+    create(body: CreateApiToken): Promise<ApiTokenSecret>;
+    revoke(id: string): Promise<void>;
   };
   /** CSV import (Fuelio, Drivvo, LubeLogger or generic) into one vehicle. */
   csvImport: {
