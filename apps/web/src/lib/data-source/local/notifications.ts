@@ -20,20 +20,14 @@ import { and, asc, count, desc, eq, isNotNull, isNull, max, type SQL, sql } from
 import type { DataSource } from '../types';
 import type { LocalDb } from './database';
 import { notFound } from './problems';
+import { generateLocalRecurringExpenses } from './recurring-expenses';
 import { settingsRow } from './settings';
-import { listReadings } from './vehicles';
+import { activeVehicle, listReadings } from './vehicles';
 
 type NotificationRow = typeof notifications.$inferSelect;
 
 /** Page size of the bell: the API's default `limit`. */
 const PAGE_SIZE = 20;
-
-/** Same filter as the API's `activeVehicleFilter`, on the local user's vehicles. */
-const activeVehicle = and(
-  eq(vehicles.ownerId, LOCAL_USER_ID),
-  isNull(vehicles.soldAt),
-  isNull(vehicles.archivedAt),
-);
 
 /** `userId`, `vehicleId` and `dedupeKey` stay out of the DTO, as in the API's `service.ts`. */
 const toDto = ({ id, type, title, body, link, readAt, createdAt }: NotificationRow): Notification => ({
@@ -148,31 +142,38 @@ async function odometerNudge(
 }
 
 /**
- * Stores the schedule and document reminders and the odometer nudge due at `now`, with the same rules and settings as
- * the API's hourly jobs (reminder hour, odometer weekday and time zone of the local user). A notification
- * whose `dedupeKey` is already stored, read or not, is skipped. Resolves to the number of new ones.
+ * Stores the schedule and document reminders, the recurring expenses and the odometer nudge due at `now`,
+ * with the same rules and settings as the API's hourly jobs (reminder hour, odometer weekday and time zone
+ * of the local user). The copies of the recurring expenses and every notification are stored in one
+ * transaction. A notification whose `dedupeKey` is already stored, read or not, is skipped. Resolves to the
+ * number of new notifications.
  */
 export async function generateLocalReminders(db: LocalDb, now: Date): Promise<number> {
   const { timezone, reminderHour, odometerReminderWeekday } = await settingsRow(db);
   const today = todayIn(timezone, now);
 
   const drafts: NotificationDraft[] = [];
-  if (isReminderTime({ timezone, reminderHour }, now)) {
+  const reminderTime = isReminderTime({ timezone, reminderHour }, now);
+  if (reminderTime) {
     drafts.push(...(await scheduleReminders(db, today)), ...(await documentReminders(db, today)));
   }
   if (isOdometerNudgeTime({ timezone, reminderHour, weekday: odometerReminderWeekday }, now)) {
     const nudge = await odometerNudge(db, today, timezone);
     if (nudge) drafts.push(nudge);
   }
-  if (drafts.length === 0) return 0;
+  if (drafts.length === 0 && !reminderTime) return 0;
 
-  const created = await db
-    .insert(notifications)
-    .values(drafts.map((draft) => ({ ...draft, userId: LOCAL_USER_ID, createdAt: now })))
-    .onConflictDoNothing({ target: notifications.dedupeKey })
-    .returning({ id: notifications.id })
-    .all();
-  return created.length;
+  return db.transaction(async (tx) => {
+    if (reminderTime) drafts.push(...(await generateLocalRecurringExpenses(tx, today, now)));
+    if (drafts.length === 0) return 0;
+    const created = await tx
+      .insert(notifications)
+      .values(drafts.map((draft) => ({ ...draft, userId: LOCAL_USER_ID, createdAt: now })))
+      .onConflictDoNothing({ target: notifications.dedupeKey })
+      .returning({ id: notifications.id })
+      .all();
+    return created.length;
+  });
 }
 
 const owned = (id: string) => and(eq(notifications.id, id), eq(notifications.userId, LOCAL_USER_ID));

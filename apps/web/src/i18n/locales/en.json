@@ -592,7 +592,8 @@
       "odometer_nudge": "Log your mileage",
       "document_expiring": "Document expiring soon",
       "document_expired": "Document expired",
-      "backup_failed": "Backup failed"
+      "backup_failed": "Backup failed",
+      "expense_recurring_created": "Recurring expense added"
     }
   },
   "notificationChannels": {

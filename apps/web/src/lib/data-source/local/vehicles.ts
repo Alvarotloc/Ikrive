@@ -39,6 +39,13 @@ const statusFilter: Record<VehicleStatus, SQL | undefined> = {
   sold: isNotNull(vehicles.soldAt),
 };
 
+/** Same filter as the API's `activeVehicleFilter`, on the local user's vehicles (for the reminders). */
+export const activeVehicle = and(
+  eq(vehicles.ownerId, LOCAL_USER_ID),
+  isNull(vehicles.soldAt),
+  isNull(vehicles.archivedAt),
+);
+
 /** The local user's vehicle, or a 404 problem as the API reports a missing one. */
 export async function requireVehicle(db: LocalDb, id: string): Promise<VehicleRow> {
   const vehicle = await db

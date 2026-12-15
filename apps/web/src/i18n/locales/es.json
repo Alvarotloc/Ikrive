@@ -592,7 +592,8 @@
       "odometer_nudge": "Registra los km",
       "document_expiring": "Documento a punto de caducar",
       "document_expired": "Documento caducado",
-      "backup_failed": "Copia de seguridad fallida"
+      "backup_failed": "Copia de seguridad fallida",
+      "expense_recurring_created": "Gasto recurrente registrado"
     }
   },
   "notificationChannels": {
