@@ -51,6 +51,7 @@ La [guía de autoalojamiento](docs/self-hosting.md) cuenta el resto:
 - [Lanzar los jobs de recordatorios a mano](docs/self-hosting.md#lanzar-los-jobs-a-mano)
 - [Inicio de sesión con OIDC (SSO)](docs/self-hosting.md#inicio-de-sesión-con-oidc-sso)
 - [App de Android (APK) y PWA en iPhone](docs/mobile.md)
+- [Tokens de API, referencia de la API (`/api/docs`) y ejemplo de Home Assistant](docs/api.md)
 
 ## Desarrollo
 
