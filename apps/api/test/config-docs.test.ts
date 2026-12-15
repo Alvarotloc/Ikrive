@@ -68,3 +68,18 @@ describe('docs/self-hosting.md', () => {
     );
   });
 });
+
+describe('docs/api.md', () => {
+  const doc = (name: string) => readFileSync(join(import.meta.dirname, '../../..', name), 'utf8');
+
+  it('documents the API and Home Assistant', () => {
+    const guide = doc('docs/api.md');
+
+    expect(guide).toContain('/api/docs');
+    expect(guide).toContain('Authorization: Bearer');
+    expect(guide).toContain('rest_command');
+    expect(guide).toContain('/odometer');
+    expect(guide).toContain('Tokens de API');
+    for (const readme of ['README.md', 'README.es.md']) expect(doc(readme), readme).toContain('docs/api.md');
+  });
+});
