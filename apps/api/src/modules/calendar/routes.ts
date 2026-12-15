@@ -2,6 +2,7 @@ import { calendarFeedSchema, calendarFeedSecretSchema } from '@ikrive/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { NotFoundError } from '../../lib/errors';
+import { NO_CONTENT } from '../../lib/openapi';
 import { currentUser } from '../../plugins/auth';
 import type { CalendarService } from './service';
 
@@ -15,15 +16,23 @@ export const calendarFeedSettingsRoutes: FastifyPluginAsyncZod<{ service: Calend
 ) => {
   app.addHook('preHandler', app.authenticate);
 
-  app.get(SETTINGS_PATH, { schema: { response: { 200: calendarFeedSchema } } }, async (request) =>
-    service.status(currentUser(request).id),
+  app.get(
+    SETTINGS_PATH,
+    { schema: { response: { 200: calendarFeedSchema.describe('Estado del calendario') } } },
+    async (request) => service.status(currentUser(request).id),
   );
 
-  app.post(SETTINGS_PATH, { schema: { response: { 200: calendarFeedSecretSchema } } }, async (request) =>
-    service.enable(currentUser(request).id),
+  app.post(
+    SETTINGS_PATH,
+    {
+      schema: {
+        response: { 200: calendarFeedSecretSchema.describe('Calendario activado, con su URL secreta') },
+      },
+    },
+    async (request) => service.enable(currentUser(request).id),
   );
 
-  app.delete(SETTINGS_PATH, async (request, reply) => {
+  app.delete(SETTINGS_PATH, { schema: { response: { 204: NO_CONTENT } } }, async (request, reply) => {
     service.disable(currentUser(request).id);
     return reply.status(204).send();
   });
@@ -44,7 +53,14 @@ export const calendarFeedRoutes: FastifyPluginAsyncZod<{ service: CalendarServic
 
   app.get(
     '/calendar/:file',
-    { schema: { params: z.object({ file: z.string() }) } },
+    {
+      schema: { params: z.object({ file: z.string() }) },
+      config: {
+        openapi: {
+          file: { contentTypes: ['text/calendar'], description: 'Calendario iCalendar (`<token>.ics`)' },
+        },
+      },
+    },
     async (request, reply) => {
       const { file } = request.params;
       if (!file.endsWith(ICS_SUFFIX)) throw new NotFoundError('Calendar feed not found');

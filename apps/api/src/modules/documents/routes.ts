@@ -7,6 +7,7 @@ import {
 } from '@ikrive/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { NO_CONTENT } from '../../lib/openapi';
 import { currentUser } from '../../plugins/auth';
 import type { DocumentsService } from './service';
 
@@ -18,7 +19,12 @@ export const documentsRoutes: FastifyPluginAsyncZod<{ service: DocumentsService 
 
   app.get(
     '/vehicles/:id/documents',
-    { schema: { params: idParamSchema, response: { 200: z.array(vehicleDocumentSchema) } } },
+    {
+      schema: {
+        params: idParamSchema,
+        response: { 200: z.array(vehicleDocumentSchema).describe('Documentos del vehículo') },
+      },
+    },
     async (request) => service.list(currentUser(request).id, request.params.id),
   );
 
@@ -28,7 +34,7 @@ export const documentsRoutes: FastifyPluginAsyncZod<{ service: DocumentsService 
       schema: {
         params: idParamSchema,
         body: createVehicleDocumentSchema,
-        response: { 201: vehicleDocumentSchema },
+        response: { 201: vehicleDocumentSchema.describe('Documento creado') },
       },
     },
     async (request, reply) =>
@@ -37,7 +43,12 @@ export const documentsRoutes: FastifyPluginAsyncZod<{ service: DocumentsService 
 
   app.get(
     '/vehicles/:id/documents/:documentId',
-    { schema: { params: vehicleDocumentParamsSchema, response: { 200: vehicleDocumentSchema } } },
+    {
+      schema: {
+        params: vehicleDocumentParamsSchema,
+        response: { 200: vehicleDocumentSchema.describe('El documento') },
+      },
+    },
     async (request) => {
       const { id, documentId } = request.params;
       return service.get(currentUser(request).id, id, documentId);
@@ -50,7 +61,7 @@ export const documentsRoutes: FastifyPluginAsyncZod<{ service: DocumentsService 
       schema: {
         params: vehicleDocumentParamsSchema,
         body: updateVehicleDocumentSchema,
-        response: { 200: vehicleDocumentSchema },
+        response: { 200: vehicleDocumentSchema.describe('Documento actualizado') },
       },
     },
     async (request) => {
@@ -61,7 +72,7 @@ export const documentsRoutes: FastifyPluginAsyncZod<{ service: DocumentsService 
 
   app.delete(
     '/vehicles/:id/documents/:documentId',
-    { schema: { params: vehicleDocumentParamsSchema } },
+    { schema: { params: vehicleDocumentParamsSchema, response: { 204: NO_CONTENT } } },
     async (request, reply) => {
       const { id, documentId } = request.params;
       await service.remove(currentUser(request).id, id, documentId);

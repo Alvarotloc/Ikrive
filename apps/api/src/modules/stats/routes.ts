@@ -8,7 +8,12 @@ export const statsRoutes: FastifyPluginAsyncZod<{ service: StatsService }> = asy
 
   app.get(
     '/vehicles/:id/stats',
-    { schema: { params: idParamSchema, response: { 200: vehicleStatsSchema } } },
+    {
+      schema: {
+        params: idParamSchema,
+        response: { 200: vehicleStatsSchema.describe('Estadísticas del vehículo') },
+      },
+    },
     async (request) => service.forVehicle(currentUser(request).id, request.params.id),
   );
 };

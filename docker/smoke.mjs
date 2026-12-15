@@ -72,6 +72,20 @@ await check('health', async () => {
   throw new CheckError(`no healthy /api/health after ${HEALTH_TIMEOUT_MS / 1000}s (${last})`);
 });
 
+// Before signing up: both are public.
+await check('openapi', async () => {
+  const { response, body, text } = await json('/api/openapi.json');
+  expect(response.status === 200, describe(response, text));
+  expect(typeof body?.openapi === 'string' && body.openapi.startsWith('3.1'), `openapi is ${body?.openapi}`);
+});
+
+await check('api docs', async () => {
+  const response = await request('/api/docs');
+  const text = await response.text();
+  expect(response.status === 200, describe(response, text));
+  expect(response.headers.get('content-type')?.startsWith('text/html'), describe(response, text));
+});
+
 await check('sign-up', async () => {
   const { response, text } = await json('/api/auth/sign-up/email', {
     method: 'POST',

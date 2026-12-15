@@ -7,6 +7,7 @@ import {
 } from '@ikrive/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { NO_CONTENT } from '../../lib/openapi';
 import { currentUser } from '../../plugins/auth';
 import type { ExpensesService } from './service';
 
@@ -18,20 +19,31 @@ export const expensesRoutes: FastifyPluginAsyncZod<{ service: ExpensesService }>
 
   app.get(
     '/vehicles/:id/expenses',
-    { schema: { params: idParamSchema, response: { 200: z.array(expenseSchema) } } },
+    {
+      schema: {
+        params: idParamSchema,
+        response: { 200: z.array(expenseSchema).describe('Gastos del vehículo') },
+      },
+    },
     async (request) => service.list(currentUser(request).id, request.params.id),
   );
 
   app.post(
     '/vehicles/:id/expenses',
-    { schema: { params: idParamSchema, body: createExpenseSchema, response: { 201: expenseSchema } } },
+    {
+      schema: {
+        params: idParamSchema,
+        body: createExpenseSchema,
+        response: { 201: expenseSchema.describe('Gasto creado') },
+      },
+    },
     async (request, reply) =>
       reply.status(201).send(service.create(currentUser(request).id, request.params.id, request.body)),
   );
 
   app.get(
     '/vehicles/:id/expenses/:expenseId',
-    { schema: { params: expenseParamsSchema, response: { 200: expenseSchema } } },
+    { schema: { params: expenseParamsSchema, response: { 200: expenseSchema.describe('El gasto') } } },
     async (request) => {
       const { id, expenseId } = request.params;
       return service.get(currentUser(request).id, id, expenseId);
@@ -41,7 +53,11 @@ export const expensesRoutes: FastifyPluginAsyncZod<{ service: ExpensesService }>
   app.patch(
     '/vehicles/:id/expenses/:expenseId',
     {
-      schema: { params: expenseParamsSchema, body: updateExpenseSchema, response: { 200: expenseSchema } },
+      schema: {
+        params: expenseParamsSchema,
+        body: updateExpenseSchema,
+        response: { 200: expenseSchema.describe('Gasto actualizado') },
+      },
     },
     async (request) => {
       const { id, expenseId } = request.params;
@@ -51,7 +67,7 @@ export const expensesRoutes: FastifyPluginAsyncZod<{ service: ExpensesService }>
 
   app.delete(
     '/vehicles/:id/expenses/:expenseId',
-    { schema: { params: expenseParamsSchema } },
+    { schema: { params: expenseParamsSchema, response: { 204: NO_CONTENT } } },
     async (request, reply) => {
       const { id, expenseId } = request.params;
       service.remove(currentUser(request).id, id, expenseId);

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Options } from 'tsup';
 // Relative path: tsup loads this config with Node, which cannot run the TypeScript package index.
 import { REPORT_FONT_FILES } from '../../packages/shared/src/domain/sale-report-fonts';
+import { DOCS_ASSET_FILES } from './src/lib/docs-assets';
 
 /**
  * Packages left out of the bundle and installed in the image (`dist/package.json`): native binaries
@@ -13,8 +14,11 @@ import { REPORT_FONT_FILES } from '../../packages/shared/src/domain/sale-report-
  */
 export const RUNTIME_EXTERNALS = ['better-sqlite3', 'sharp', 'pdfkit'] as const;
 
-/** Optional peers loaded with `import()` inside a `try`: not installed, so they stay unresolved. */
-export const OPTIONAL_UNBUNDLED = ['@opentelemetry/api'] as const;
+/**
+ * Optional modules loaded inside a `try` (`import()` or `require`): not installed, so they stay
+ * unresolved. `supports-color` comes from `debug`, a dependency of `@fastify/swagger` (`json-schema-resolver`).
+ */
+export const OPTIONAL_UNBUNDLED = ['@opentelemetry/api', 'supports-color'] as const;
 
 type RuntimeExternal = (typeof RUNTIME_EXTERNALS)[number];
 
@@ -55,7 +59,10 @@ function installedVersion(name: RuntimeExternal): string {
   throw new Error(`Cannot find the package.json of ${name}`);
 }
 
-/** Copies the migrations and the report fonts next to the bundle and writes its `package.json`. */
+/**
+ * Copies the migrations, the report fonts and the Swagger UI files of the reference page next to the
+ * bundle and writes its `package.json`.
+ */
 function writeRuntimeFiles(outDir: string): void {
   cpSync(join(ROOT, '../../packages/db/migrations'), join(outDir, 'migrations'), { recursive: true });
 
@@ -64,6 +71,12 @@ function writeRuntimeFiles(outDir: string): void {
   const require = createRequire(join(ROOT, 'package.json'));
   for (const font of REPORT_FONT_FILES) {
     cpSync(require.resolve(`@fontsource/${font.family}/files/${font.file}`), join(fontsDir, font.file));
+  }
+
+  const docsDir = join(outDir, 'docs');
+  mkdirSync(docsDir, { recursive: true });
+  for (const file of DOCS_ASSET_FILES) {
+    cpSync(require.resolve(`swagger-ui-dist/${file}`), join(docsDir, file));
   }
 
   const versions = Object.fromEntries(RUNTIME_EXTERNALS.map((name) => [name, installedVersion(name)]));

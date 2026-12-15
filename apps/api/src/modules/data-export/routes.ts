@@ -8,7 +8,10 @@ export const dataExportRoutes: FastifyPluginAsyncZod<{ service: DataExportServic
   app,
   { service },
 ) => {
-  app.get('/me/export', { preHandler: app.authenticate }, async (request, reply) => {
+  const openapi = {
+    file: { contentTypes: ['application/zip'], description: 'Zip con todos los datos del usuario' },
+  };
+  app.get('/me/export', { preHandler: app.authenticate, config: { openapi } }, async (request, reply) => {
     const { fileName, stream } = await service.export(currentUser(request).id);
     // Streamed: no Content-Length. A failure mid-stream destroys the connection (truncated zip).
     stream.on('error', (error) => request.log.error({ err: error }, 'export: zip stream failed'));

@@ -8,6 +8,8 @@ allowBuilds:
   esbuild: true
   sharp: true
   lefthook: true
+  # Telemetry postinstall of swagger-ui-dist: denied explicitly (pnpm 11 fails the install otherwise).
+  '@scarf/scarf': false
 
 # Security fixes for transitive deps (Dependabot). Drop once the parents catch up.
 overrides:
