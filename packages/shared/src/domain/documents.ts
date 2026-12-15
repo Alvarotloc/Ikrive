@@ -1,4 +1,4 @@
-import type { DocumentStatus } from '../enums';
+import type { DocumentStatus, ExpenseCategory, VehicleDocumentType } from '../enums';
 import { type NotificationDraft, vehicleName } from './reminders';
 import { addDays } from './schedules';
 
@@ -47,4 +47,20 @@ export function documentReminderNotification(
     link: `/vehicles/${vehicle.id}`,
     dedupeKey: documentDedupeKey(doc.id, status, doc.expiryDate),
   };
+}
+
+/**
+ * Expense category proposed for the cost of renewing a document of `type`: a registration is renewed by
+ * paying a fee or tax; an inspection is a service, and there is no workshop category among the expenses.
+ */
+const EXPENSE_CATEGORY_BY_DOCUMENT_TYPE = {
+  insurance: 'insurance',
+  registration: 'tax',
+  inspection: 'other',
+  other: 'other',
+} as const satisfies Record<VehicleDocumentType, ExpenseCategory>;
+
+/** Expense category proposed for the renewal cost of a document of `type` (editable by the user). */
+export function expenseCategoryForDocument(type: VehicleDocumentType): ExpenseCategory {
+  return EXPENSE_CATEGORY_BY_DOCUMENT_TYPE[type];
 }
