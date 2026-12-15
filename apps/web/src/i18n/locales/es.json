@@ -458,7 +458,10 @@
       "category": "Categoría",
       "title": "Título",
       "cost": "Importe ({{currency}})",
-      "description": "Descripción"
+      "description": "Descripción",
+      "recurring": "Gasto recurrente",
+      "recurrenceMonths": "Repetir cada (meses)",
+      "recurrenceEndDate": "Hasta (opcional)"
     },
     "categories": {
       "insurance": "Seguro",
@@ -469,7 +472,14 @@
       "other": "Varios"
     },
     "errors": {
-      "future": "La fecha no puede ser futura."
+      "future": "La fecha no puede ser futura.",
+      "recurrenceEnd": "La fecha de fin no puede ser anterior a la del gasto."
+    },
+    "recurrence": {
+      "every_one": "Cada {{count}} mes",
+      "every_other": "Cada {{count}} meses",
+      "next": "Siguiente: {{date}}",
+      "ended": "Sin más repeticiones"
     }
   },
   "schedules": {
@@ -545,7 +555,8 @@
       "expiryDate": "Fecha de vencimiento",
       "warnDays": "Avisar con (días de antelación)",
       "notes": "Notas",
-      "newExpiryDate": "Nueva fecha de vencimiento"
+      "newExpiryDate": "Nueva fecha de vencimiento",
+      "renewalCost": "Coste de la renovación ({{currency}})"
     },
     "types": {
       "insurance": "Seguro",
@@ -576,7 +587,12 @@
       "deleted": "Archivo eliminado",
       "deleteDescription": "Se borrará el archivo del documento. No se puede deshacer.",
       "lostFiles": "Hemos recuperado la foto, pero los otros archivos que habías añadido se han perdido. Vuelve a añadirlos."
-    }
+    },
+    "renewal": {
+      "expenseHint": "Se añadirá a Otros gastos con fecha de hoy. Si ya tienes un gasto recurrente de este documento, deja el coste vacío para no duplicarlo.",
+      "expenseFailed": "Documento renovado, pero no se pudo añadir el gasto. Añádelo desde Otros gastos."
+    },
+    "renewedWithExpense": "Documento renovado y gasto añadido"
   },
   "notifications": {
     "title": "Notificaciones",

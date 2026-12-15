@@ -1299,3 +1299,20 @@
   - En local se abre una transacción por cada `list()` tras la hora de aviso.
   - El job cambia el `updatedAt` de la serie (a tener en cuenta en #121).
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-15 — #121 recurring-expenses-web
+
+- **Rama:** `feat/recurring-expenses-web`. Spec en `specs/recurring-expenses-web/`: 28 requirements y 16 tasks. Exploración en `progress/explore_recurring-expenses-web_{expenses,renewal}.md`.
+- **Gate 1:** aprobado sin cambios.
+- **Cambios:**
+  - `expenseCategoryForDocument` en `packages/shared` (insurance→insurance, registration→tax, inspection→other, other→other).
+  - Formulario de gastos: casilla «Gasto recurrente» con intervalo (12 por defecto, 1..120) y fin opcional; error de fin en su campo (cliente y 400 de la API). `toUpdateBody` solo envía claves de recurrencia si el gasto guardado o el formulario son serie; desmarcar envía `null`.
+  - Lista: solo la serie se marca («Cada n meses · Siguiente: fecha» / «Sin más repeticiones»); las copias se ven como gastos normales.
+  - Renovación: coste opcional; con coste, PATCH del documento y después `expenses.create` con fecha de hoy, categoría propuesta, título del documento y recurrencia opcional. Sin coste, igual que antes. Si falla el gasto se conserva la renovación y sale un aviso. Los campos sobreviven a la restauración de cámara (`expense?` opcional).
+  - Sin cambios en API, DataSource ni OpenAPI.
+- **Revisión:** APPROVED a la primera (`progress/review_recurring-expenses-web.md`).
+- **Tests:** web 1125, api 955, shared 387, db 3. `pnpm harness --full` en verde.
+- **Avisos aceptados:**
+  - Los errores de recurrencia y del gasto de la renovación (`superRefine`) aparecen en un segundo intento si falla un campo base.
+  - Dos toasts si falla el gasto al renovar.
+- **Gate 2:** «merge» → PR.

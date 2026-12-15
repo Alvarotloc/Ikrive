@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { DEFAULT_USER_SETTINGS, EXPENSE_CATEGORIES, type Expense } from '@ikrive/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FormField } from '@/components/form-field';
@@ -19,8 +19,11 @@ import {
   type ExpenseFormValues,
   expenseFormSchema,
   formErrorFor,
+  toCreateBody,
+  toUpdateBody,
 } from './form';
 import { useCreateExpense, useUpdateExpense } from './queries';
+import { RecurrenceFields } from './recurrence-fields';
 
 interface ExpenseFormDialogProps {
   vehicleId: string;
@@ -71,6 +74,7 @@ function ExpenseForm({
     defaultValues: defaultsFrom(expense),
   });
   const { errors, isSubmitting } = form.formState;
+  const [recurring, date] = useWatch({ control: form.control, name: ['recurring', 'date'] });
 
   useEffect(() => onBusyChange(isSubmitting), [isSubmitting, onBusyChange]);
   useEffect(() => () => onBusyChange(false), [onBusyChange]);
@@ -88,8 +92,9 @@ function ExpenseForm({
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
-      if (expense) await update.mutateAsync({ expenseId: expense.id, changes: values });
-      else await create.mutateAsync(values);
+      if (expense)
+        await update.mutateAsync({ expenseId: expense.id, changes: toUpdateBody(values, expense) });
+      else await create.mutateAsync(toCreateBody(values));
     } catch (cause) {
       const error = formErrorFor(cause);
       form.setError(error.field, { message: t(error.messageKey) });
@@ -124,6 +129,17 @@ function ExpenseForm({
       <FormField {...field('description')}>
         <Textarea {...input('description')} />
       </FormField>
+      <RecurrenceFields
+        idPrefix="expense"
+        recurring={recurring}
+        checkbox={form.register('recurring')}
+        months={{ registration: form.register('recurrenceMonths'), error: errors.recurrenceMonths?.message }}
+        end={{
+          registration: form.register('recurrenceEndDate'),
+          error: errors.recurrenceEndDate?.message,
+          min: date,
+        }}
+      />
       {errors.root && (
         <p className="text-sm text-destructive" role="alert">
           {errors.root.message}

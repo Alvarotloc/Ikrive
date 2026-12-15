@@ -86,6 +86,8 @@ SI el nuevo vencimiento está vacío o no es posterior al actual ENTONCES el sis
 ## R25
 CUANDO el usuario confirma una renovación válida, el sistema DEBE enviar `dataSource().documents.update` únicamente con `expiryDate`, subir después los archivos nuevos, cerrar el diálogo y mostrar «Documento renovado».
 
+> Ampliado por `recurring-expenses-web` (#121, R17 y R18): el `PATCH` sigue llevando solo `expiryDate`; si se indica un coste, después se crea además un gasto y el aviso es «Documento renovado y gasto añadido».
+
 ## R26
 CUANDO se renueva un documento, el sistema NO DEBE borrar ni sustituir sus archivos anteriores.
 

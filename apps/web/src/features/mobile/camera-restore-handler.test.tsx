@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import type { DocumentFormInput } from '@/features/documents/form';
 import type { MaintenanceFormInput } from '@/features/maintenance/form';
+import { todayIso } from '@/lib/format';
 import { type MockRoutes, mockApi, mockMediaQuery, mockObjectUrls, setServerMode } from '@/test/render';
 import { renderApp } from '@/test/render-app';
 import type { CaptureTarget, PendingCapture } from './camera-restore';
@@ -363,7 +364,7 @@ describe('CameraRestoreHandler', () => {
     expect(uploadedNames(fetchMock, 'POST', '/vehicles/v1/documents/d9/attachments')).toEqual([PHOTO_NAME]);
   });
 
-  it('restores a renewal with its date without saving it', async () => {
+  it('restores an older renewal capture without expense fields with a blank cost', async () => {
     native.readPendingCapture.mockResolvedValue(
       pending({
         kind: 'document-renewal',
@@ -386,6 +387,9 @@ describe('CameraRestoreHandler', () => {
     expect(router.state.location.pathname).toBe('/vehicles/v1');
     expect(within(form).getByText('Póliza')).toBeInTheDocument();
     expect(within(form).getByLabelText('Nueva fecha de vencimiento')).toHaveValue('2027-12-31');
+    // Saved by a version without the renewal expense: the cost starts blank.
+    expect(within(form).getByLabelText('Coste de la renovación (EUR)')).toHaveValue('');
+    expect(within(form).queryByLabelText('Categoría')).not.toBeInTheDocument();
     expect(within(form).getByText(PHOTO_NAME)).toBeInTheDocument();
     expect(screen.queryByText(LOST_FILES)).not.toBeInTheDocument();
     // Nothing is saved until «Save».
@@ -398,6 +402,58 @@ describe('CameraRestoreHandler', () => {
     const [[, init] = []] = callsTo(fetchMock, 'PATCH', '/vehicles/v1/documents/d1');
     expect(JSON.parse(String(init?.body))).toEqual({ expiryDate: '2027-12-31' });
     expect(uploadedNames(fetchMock, 'POST', '/vehicles/v1/documents/d1/attachments')).toEqual([PHOTO_NAME]);
+  });
+
+  it('restores a renewal with its expense fields without saving it', async () => {
+    native.readPendingCapture.mockResolvedValue(
+      pending({
+        kind: 'document-renewal',
+        vehicleId: 'v1',
+        documentId: 'd1',
+        expiryDate: '2027-12-31',
+        expense: {
+          cost: '98,50',
+          category: 'other',
+          title: 'Seguro 2027',
+          recurring: true,
+          recurrenceMonths: '6',
+        },
+        pendingCount: 0,
+      }),
+    );
+    native.readCameraPhotoSince.mockResolvedValue(cameraPhoto());
+    const fetchMock = setup({
+      'GET /vehicles/v1/documents': { body: [policy] },
+      'PATCH /vehicles/v1/documents/d1': { body: { ...policy, expiryDate: '2027-12-31' } },
+      'POST /vehicles/v1/expenses': { status: 201, body: {} },
+      'POST /vehicles/v1/documents/d1/attachments': { status: 201, body: attachmentBody('d1', PHOTO_NAME) },
+    });
+
+    const { user } = await renderApp('/');
+
+    const form = await screen.findByRole('dialog', { name: 'Renovar documento' });
+    expect(within(form).getByLabelText('Nueva fecha de vencimiento')).toHaveValue('2027-12-31');
+    expect(within(form).getByLabelText('Coste de la renovación (EUR)')).toHaveValue('98,50');
+    expect(within(form).getByLabelText('Categoría')).toHaveValue('other');
+    expect(within(form).getByLabelText('Título')).toHaveValue('Seguro 2027');
+    expect(within(form).getByRole('checkbox', { name: 'Gasto recurrente' })).toBeChecked();
+    expect(within(form).getByLabelText('Repetir cada (meses)')).toHaveValue('6');
+    expect(within(form).getByText(PHOTO_NAME)).toBeInTheDocument();
+    // Nothing is saved until «Save».
+    expect(callsTo(fetchMock, 'PATCH', '/vehicles/v1/documents/d1')).toHaveLength(0);
+    expect(callsTo(fetchMock, 'POST', '/vehicles/v1/expenses')).toHaveLength(0);
+
+    await user.click(within(form).getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('1 archivo subido')).toBeInTheDocument();
+    const [[, init] = []] = callsTo(fetchMock, 'POST', '/vehicles/v1/expenses');
+    expect(JSON.parse(String(init?.body))).toEqual({
+      date: todayIso(),
+      category: 'other',
+      title: 'Seguro 2027',
+      cost: 98.5,
+      recurrenceMonths: 6,
+    });
   });
 
   it.each<[string, CaptureTarget]>([

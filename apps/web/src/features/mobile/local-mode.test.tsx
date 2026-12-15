@@ -7,6 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { MODE_KEY, setLocalMode } from '@/lib/app-mode';
 import { dataSource, setDataSource } from '@/lib/data-source';
 import { httpDataSource } from '@/lib/data-source/http';
+import { todayIso } from '@/lib/format';
 import type { MeasuringExportSink } from '@/test/measuring-export-sink';
 import type { MemoryFileStore } from '@/test/memory-file-store';
 import { createMemorySqlite } from '@/test/memory-sqlite';
@@ -602,6 +603,77 @@ describe('local mode', () => {
     // No purchase price, refuels nor maintenance: the expense is the whole cost.
     const total = (await screen.findByText('Coste total')).closest('div') as HTMLElement;
     await waitFor(() => expect(total).toHaveTextContent(/98,50\s€/));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('vehicle page adds a recurring expense on the device and shows its next date', async () => {
+    mockObjectUrls();
+    const local = await localData();
+    const vehicle = await local.vehicles.create({ make: 'Seat', model: 'Ibiza' });
+    const { user } = await renderApp(`/vehicles/${vehicle.id}`);
+
+    expect(await screen.findByText('Todavía no hay gastos registrados.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Añadir gasto' }));
+    const form = await screen.findByRole('dialog');
+    await user.type(within(form).getByLabelText('Título'), 'Seguro mensual');
+    await user.type(within(form).getByLabelText('Importe (EUR)'), '35');
+    await user.click(within(form).getByRole('checkbox', { name: 'Gasto recurrente' }));
+    await user.clear(within(form).getByLabelText('Repetir cada (meses)'));
+    await user.type(within(form).getByLabelText('Repetir cada (meses)'), '1');
+    await user.click(within(form).getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('Gasto añadido')).toBeInTheDocument();
+    const [series] = await local.expenses.list(vehicle.id);
+    expect(series).toMatchObject({
+      title: 'Seguro mensual',
+      cost: 35,
+      recurrenceMonths: 1,
+      recurrenceEndDate: null,
+    });
+    const next = series?.nextRecurrenceDate ?? '';
+    expect(next).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const nextDate = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeZone: 'UTC' }).format(
+      new Date(`${next}T00:00:00Z`),
+    );
+    expect(await screen.findByText(`Cada 1 mes · Siguiente: ${nextDate}`)).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('vehicle page renews a document with its cost as an expense on the device', async () => {
+    mockObjectUrls();
+    const local = await localData();
+    const vehicle = await local.vehicles.create({ make: 'Seat', model: 'Ibiza' });
+    const document = await local.documents.create(vehicle.id, {
+      type: 'insurance',
+      title: 'Póliza',
+      expiryDate: '2020-01-31',
+    });
+    const { user } = await renderApp(`/vehicles/${vehicle.id}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Renovar «Póliza»' }));
+    const renewal = await screen.findByRole('dialog', { name: 'Renovar documento' });
+    await user.type(within(renewal).getByLabelText('Nueva fecha de vencimiento'), '2099-01-31');
+    await user.type(within(renewal).getByLabelText('Coste de la renovación (EUR)'), '420');
+    expect(within(renewal).getByLabelText('Categoría')).toHaveValue('insurance');
+    await user.click(within(renewal).getByRole('checkbox', { name: 'Gasto recurrente' }));
+    await user.click(within(renewal).getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('Documento renovado y gasto añadido')).toBeInTheDocument();
+    expect(await screen.findByText('Vigente')).toBeInTheDocument();
+    // The expense list refreshes: the document and its expense, both named after it.
+    await waitFor(() => expect(screen.getAllByText('Póliza', { selector: 'strong' })).toHaveLength(2));
+    expect(await local.documents.list(vehicle.id)).toEqual([
+      expect.objectContaining({ id: document.id, expiryDate: '2099-01-31' }),
+    ]);
+    expect(await local.expenses.list(vehicle.id)).toEqual([
+      expect.objectContaining({
+        date: todayIso(),
+        category: 'insurance',
+        title: 'Póliza',
+        cost: 420,
+        recurrenceMonths: 12,
+      }),
+    ]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

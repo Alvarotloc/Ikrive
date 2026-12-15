@@ -458,7 +458,10 @@
       "category": "Category",
       "title": "Title",
       "cost": "Amount ({{currency}})",
-      "description": "Description"
+      "description": "Description",
+      "recurring": "Recurring expense",
+      "recurrenceMonths": "Repeat every (months)",
+      "recurrenceEndDate": "Until (optional)"
     },
     "categories": {
       "insurance": "Insurance",
@@ -469,7 +472,14 @@
       "other": "Miscellaneous"
     },
     "errors": {
-      "future": "The date can't be in the future."
+      "future": "The date can't be in the future.",
+      "recurrenceEnd": "The end date cannot be before the expense date."
+    },
+    "recurrence": {
+      "every_one": "Every {{count}} month",
+      "every_other": "Every {{count}} months",
+      "next": "Next: {{date}}",
+      "ended": "No more repeats"
     }
   },
   "schedules": {
@@ -545,7 +555,8 @@
       "expiryDate": "Expiry date",
       "warnDays": "Remind me (days before)",
       "notes": "Notes",
-      "newExpiryDate": "New expiry date"
+      "newExpiryDate": "New expiry date",
+      "renewalCost": "Renewal cost ({{currency}})"
     },
     "types": {
       "insurance": "Insurance",
@@ -576,7 +587,12 @@
       "deleted": "File deleted",
       "deleteDescription": "The document's file will be erased. This can't be undone.",
       "lostFiles": "We recovered the photo, but the other files you had added were lost. Please add them again."
-    }
+    },
+    "renewal": {
+      "expenseHint": "It will be added to Other expenses dated today. If you already have a recurring expense for this document, leave the cost blank so it isn't duplicated.",
+      "expenseFailed": "Document renewed, but the expense couldn't be added. Add it from Other expenses."
+    },
+    "renewedWithExpense": "Document renewed and expense added"
   },
   "notifications": {
     "title": "Notifications",
