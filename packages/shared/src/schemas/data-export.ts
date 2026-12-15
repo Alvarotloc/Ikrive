@@ -3,7 +3,7 @@ import { attachmentExportPath, photoExportPath } from '../domain/data-export';
 import { attachmentFileNameSchema } from '../domain/files';
 import { ATTACHMENT_MIME_TYPES, type NotificationChannelType, ODOMETER_SOURCES } from '../enums';
 import { createVehicleDocumentSchema } from './documents';
-import { createExpenseSchema } from './expenses';
+import { expenseFieldsSchema, recurrenceMonthsSchema } from './expenses';
 import { fuelLogFieldsSchema } from './fuel-logs';
 import { createMaintenanceRecordSchema } from './maintenance';
 import {
@@ -74,9 +74,25 @@ const fuelLogExportSchema = fuelLogFieldsSchema.required().extend({
   updatedAt: timestampSchema,
 });
 
-const expenseExportSchema = createExpenseSchema
+/**
+ * The recurrence fields go after `.required()` (it would drop their defaults): an expense of an
+ * export made before recurring expenses is read as not recurring. `recurrenceLastDate` is the
+ * watermark, restored as is so the job does not create again what the series already generated.
+ */
+const expenseExportSchema = expenseFieldsSchema
   .required()
-  .extend({ id: exportIdSchema, createdAt: timestampSchema, updatedAt: timestampSchema });
+  .extend({
+    id: exportIdSchema,
+    recurrenceMonths: recurrenceMonthsSchema.nullable().default(null),
+    recurrenceEndDate: isoDateSchema.nullable().default(null),
+    recurrenceLastDate: isoDateSchema.nullable().default(null),
+    createdAt: timestampSchema,
+    updatedAt: timestampSchema,
+  })
+  .refine((expense) => expense.recurrenceEndDate === null || expense.recurrenceEndDate >= expense.date, {
+    path: ['recurrenceEndDate'],
+    message: 'The recurrence end date cannot be before the expense date',
+  });
 
 /** A vehicle document; its `status` is computed on read, so it is not exported. */
 const documentExportSchema = createVehicleDocumentSchema.required().extend({

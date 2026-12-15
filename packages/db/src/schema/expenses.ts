@@ -23,6 +23,15 @@ export const expenses = sqliteTable(
     description: text(),
     /** Decimal amount in the user's currency. */
     cost: real().notNull(),
+    /** Recurrence interval in months (1-120); not null makes the expense a series anchored on `date`. */
+    recurrenceMonths: integer(),
+    /** Last possible date of an occurrence (included), `YYYY-MM-DD`. */
+    recurrenceEndDate: text(),
+    /**
+     * Watermark: date of the last occurrence already generated (or skipped on activation). Only
+     * occurrences after it are created, so deleting a copy does not bring it back.
+     */
+    recurrenceLastDate: text(),
     createdAt: integer({ mode: 'timestamp_ms' })
       .notNull()
       .$defaultFn(() => new Date()),

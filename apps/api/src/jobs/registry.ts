@@ -4,6 +4,7 @@ import type { BackupSettings } from '../lib/backup';
 import type { NotificationDispatcher } from '../modules/notification-channels/dispatcher';
 import { runBackup } from './backup.job';
 import { runOdometerNudge } from './odometer-nudge.job';
+import { runRecurringExpenses } from './recurring-expenses.job';
 import { runReminders } from './reminders.job';
 
 export interface JobDeps {
@@ -19,6 +20,10 @@ const JOBS: { [N in JobName]: (deps: JobDeps) => Promise<JobRunSummary & { job: 
   reminders: async (deps) => ({ job: 'reminders', ...(await runReminders(deps)) }),
   'odometer-nudge': async (deps) => ({ job: 'odometer-nudge', ...(await runOdometerNudge(deps)) }),
   backup: async (deps) => ({ job: 'backup', ...(await runBackup(deps)) }),
+  'recurring-expenses': async (deps) => ({
+    job: 'recurring-expenses',
+    ...(await runRecurringExpenses(deps)),
+  }),
 };
 
 export function isJobName(name: string): name is JobName {

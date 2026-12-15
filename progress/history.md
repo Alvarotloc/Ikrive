@@ -1270,3 +1270,32 @@
   - El test local de R10 no comprueba que la segunda pasada siga generando el borrador `due_soon`.
   - Al desplegar, planes «Al día» pueden pasar a «Próximo» y avisar una vez.
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-15 — #120 recurring-expenses-api
+
+- **Rama:** `feat/recurring-expenses-api`. Spec en `specs/recurring-expenses-api/`: 28 requirements y 24 tasks. Exploración en `progress/explore_recurring-expenses-api_{domain,jobs,portability}.md`.
+- **Gate 1:** aprobado con dos cambios del leader:
+  - Activar la recurrencia no rellena el pasado (R24/R25, `resolveRecurrenceWatermark`).
+  - Idempotencia entre procesos (R26).
+- **Cambios:**
+  - Migración `0018_recurring_expenses`: `recurrence_months`, `recurrence_end_date` y `recurrence_last_date` (la marca). La serie es el gasto original y las copias son gastos normales, sin enlace.
+  - `packages/shared/src/domain/recurring-expenses.ts`:
+    - Ocurrencias con ancla + n·intervalo y `nextRecurrenceDate`.
+    - `pendingRecurrences` con un tope de 24 por serie y ejecución.
+    - Notificación `expense_recurring_created`.
+  - Job horario `recurring-expenses`:
+    - Se programa con `REMINDERS_ENABLED`, a la hora de aviso del usuario, y también se lanza desde admin y el CLI.
+    - Lectura, y después una transacción `immediate` con actualización condicional de la marca. Copias y notificaciones van en la misma transacción, antes del dispatch.
+  - Modo local: generación desde `notifications.list()` dentro de la transacción de `generateLocalReminders`.
+  - Export/import: los campos van tras `.required()` con `default(null)`; `formatVersion` sigue en 1 y los zips v1 se importan.
+- **Revisión:** APPROVED a la primera (`progress/review_recurring-expenses-api.md`).
+- **Gate 2:** cambios pedidos (avisos 1 y 2):
+  - R27: un PATCH nunca baja la marca (`raiseWatermarkTo`).
+  - R28: la transacción del job vuelve a comprobar que el vehículo y el usuario siguen activos.
+  - Re-revisión APPROVED.
+- **Tests:** api 955, web 1090, shared 386, db 3, e2e 6. `pnpm harness --full` en verde.
+- **Avisos pendientes:**
+  - `storedImportRows` no compara columnas futuras de `expenses`.
+  - En local se abre una transacción por cada `list()` tras la hora de aviso.
+  - El job cambia el `updatedAt` de la serie (a tener en cuenta en #121).
+- **Gate 2:** «merge» → PR.

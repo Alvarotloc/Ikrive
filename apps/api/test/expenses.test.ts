@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expenses } from '../src/db/schema';
 import { createTestApp, signUp } from './helpers';
 
@@ -55,6 +55,9 @@ describe('expenses', () => {
       title: 'Seguro anual',
       description: 'Póliza a todo riesgo',
       cost: 420.5,
+      recurrenceMonths: null,
+      recurrenceEndDate: null,
+      nextRecurrenceDate: null,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
     });
@@ -220,5 +223,198 @@ describe('expenses', () => {
     });
     expect(response.statusCode).toBe(204);
     expect(db.select().from(expenses).all()).toHaveLength(0);
+  });
+});
+
+describe('recurrence', () => {
+  // 10:00 UTC is 11:00 in Europe/Madrid (the default time zone): today is 2026-12-15 for the user.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-15T10:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const watermark = (db: Awaited<ReturnType<typeof setup>>['db'], id: string) =>
+    db.select().from(expenses).where(eq(expenses.id, id)).get()?.recurrenceLastDate;
+
+  it('stores the recurrence and returns the next date', async () => {
+    const { db, api } = await setup();
+    const created = await api.create({
+      ...insurance,
+      date: '2026-12-01',
+      recurrenceMonths: 12,
+      recurrenceEndDate: '2030-12-01',
+    });
+    expect(created.statusCode).toBe(201);
+    const expense = created.json();
+    expect(expense).toMatchObject({
+      date: '2026-12-01',
+      recurrenceMonths: 12,
+      recurrenceEndDate: '2030-12-01',
+      nextRecurrenceDate: '2027-12-01',
+    });
+    expect(expense).not.toHaveProperty('recurrenceLastDate');
+    expect(db.select().from(expenses).where(eq(expenses.id, expense.id)).get()).toMatchObject({
+      recurrenceMonths: 12,
+      recurrenceEndDate: '2030-12-01',
+      recurrenceLastDate: null,
+    });
+    expect((await api.get(expense.id)).json()).toEqual(expense);
+    expect((await api.list()).json()).toEqual([expense]);
+
+    const monthly = await api.patch(expense.id, { recurrenceMonths: 1 });
+    expect(monthly.statusCode).toBe(200);
+    expect(monthly.json()).toMatchObject({
+      recurrenceMonths: 1,
+      recurrenceEndDate: '2030-12-01',
+      nextRecurrenceDate: '2027-01-01',
+    });
+    // Editing another field keeps the recurrence.
+    expect((await api.patch(expense.id, { cost: 10 })).json()).toMatchObject({
+      cost: 10,
+      recurrenceMonths: 1,
+      recurrenceEndDate: '2030-12-01',
+      nextRecurrenceDate: '2027-01-01',
+    });
+    // An end date before the next occurrence leaves nothing to come.
+    expect((await api.patch(expense.id, { recurrenceEndDate: '2026-12-20' })).json()).toMatchObject({
+      recurrenceEndDate: '2026-12-20',
+      nextRecurrenceDate: null,
+    });
+  });
+
+  it('rejects an invalid recurrence without writing', async () => {
+    const { db, api } = await setup();
+    for (const recurrenceMonths of [0, 121, 1.5]) {
+      const response = await api.create({ ...insurance, recurrenceMonths });
+      expect(response.statusCode, String(recurrenceMonths)).toBe(400);
+      expect(response.headers['content-type']).toContain('application/problem+json');
+      expect(response.json()).toMatchObject({
+        title: 'Validation failed',
+        errors: [{ path: 'recurrenceMonths' }],
+      });
+    }
+    const beforeDate = await api.create({
+      ...insurance,
+      recurrenceMonths: 12,
+      recurrenceEndDate: '2025-05-09',
+    });
+    expect(beforeDate.statusCode).toBe(400);
+    expect(beforeDate.headers['content-type']).toContain('application/problem+json');
+    expect(beforeDate.json()).toMatchObject({
+      title: 'Validation failed',
+      errors: [{ path: 'recurrenceEndDate' }],
+    });
+    expect(db.select().from(expenses).all()).toEqual([]);
+
+    const expense = (
+      await api.create({ ...insurance, recurrenceMonths: 12, recurrenceEndDate: '2025-06-01' })
+    ).json();
+    for (const payload of [{ recurrenceMonths: 0 }, { recurrenceMonths: 121 }, { recurrenceMonths: 1.5 }]) {
+      const response = await api.patch(expense.id, payload);
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toMatchObject({ errors: [{ path: 'recurrenceMonths' }] });
+    }
+    for (const payload of [{ date: '2025-06-02' }, { recurrenceEndDate: '2025-05-01' }]) {
+      const response = await api.patch(expense.id, payload);
+      expect(response.statusCode, JSON.stringify(payload)).toBe(400);
+      expect(response.headers['content-type']).toContain('application/problem+json');
+      expect(response.json()).toMatchObject({
+        title: 'Validation failed',
+        errors: [{ path: 'recurrenceEndDate' }],
+      });
+    }
+    expect((await api.list()).json()).toEqual([expense]);
+  });
+
+  it('clears the end date when the recurrence is removed', async () => {
+    const { db, api } = await setup();
+    const expense = (
+      await api.create({
+        ...insurance,
+        date: '2026-12-01',
+        recurrenceMonths: 1,
+        recurrenceEndDate: '2027-06-01',
+      })
+    ).json();
+    const removed = await api.patch(expense.id, { recurrenceMonths: null });
+    expect(removed.statusCode).toBe(200);
+    expect(removed.json()).toMatchObject({
+      recurrenceMonths: null,
+      recurrenceEndDate: null,
+      nextRecurrenceDate: null,
+    });
+    expect(db.select().from(expenses).where(eq(expenses.id, expense.id)).get()).toMatchObject({
+      recurrenceMonths: null,
+      recurrenceEndDate: null,
+    });
+    // An end date without an interval is dropped too.
+    expect((await api.create({ ...insurance, recurrenceEndDate: '2027-01-01' })).json()).toMatchObject({
+      recurrenceMonths: null,
+      recurrenceEndDate: null,
+    });
+    expect((await api.patch(expense.id, { recurrenceEndDate: '2027-01-01' })).json()).toMatchObject({
+      recurrenceEndDate: null,
+    });
+  });
+
+  it('does not backfill when activating a recurrence', async () => {
+    const { db, api } = await setup();
+    // Five months ago, monthly: the cutoff is the last occurrence before today.
+    const created = (await api.create({ ...insurance, date: '2026-07-15', recurrenceMonths: 1 })).json();
+    expect(created.nextRecurrenceDate).toBe('2026-12-15');
+    expect(watermark(db, created.id)).toBe('2026-11-15');
+
+    // From null to monthly on an old expense.
+    const old = (await api.create({ ...insurance, date: '2026-06-20' })).json();
+    expect(watermark(db, old.id)).toBeNull();
+    const activated = (await api.patch(old.id, { recurrenceMonths: 1 })).json();
+    expect(activated.nextRecurrenceDate).toBe('2026-12-20');
+    expect(watermark(db, old.id)).toBe('2026-11-20');
+
+    // Removing keeps the watermark; reactivating months later takes max(kept, cutoff).
+    await api.patch(old.id, { recurrenceMonths: null });
+    expect(watermark(db, old.id)).toBe('2026-11-20');
+    db.update(expenses).set({ recurrenceLastDate: '2026-08-20' }).where(eq(expenses.id, old.id)).run();
+    expect((await api.patch(old.id, { recurrenceMonths: 1 })).json().nextRecurrenceDate).toBe('2026-12-20');
+    expect(watermark(db, old.id)).toBe('2026-11-20');
+    // A kept watermark after the cutoff does not go back.
+    await api.patch(old.id, { recurrenceMonths: null });
+    db.update(expenses).set({ recurrenceLastDate: '2026-12-20' }).where(eq(expenses.id, old.id)).run();
+    expect((await api.patch(old.id, { recurrenceMonths: 1 })).json().nextRecurrenceDate).toBe('2027-01-20');
+    expect(watermark(db, old.id)).toBe('2026-12-20');
+
+    // An occurrence that falls today stays as the next one.
+    const quarterly = (await api.create({ ...insurance, date: '2026-09-15', recurrenceMonths: 3 })).json();
+    expect(quarterly.nextRecurrenceDate).toBe('2026-12-15');
+    expect(watermark(db, quarterly.id)).toBeNull();
+  });
+
+  it('does not backfill when the anchor or interval change', async () => {
+    const { db, api } = await setup();
+    const series = (await api.create({ ...insurance, date: '2026-07-15', recurrenceMonths: 1 })).json();
+    // Simulate a series whose job did not run for a while.
+    db.update(expenses).set({ recurrenceLastDate: '2026-08-15' }).where(eq(expenses.id, series.id)).run();
+    expect((await api.get(series.id)).json().nextRecurrenceDate).toBe('2026-09-15');
+    // Editing the cost or the end date does not touch it.
+    await api.patch(series.id, { cost: 99, recurrenceEndDate: '2028-01-01' });
+    expect(watermark(db, series.id)).toBe('2026-08-15');
+
+    const interval = (await api.patch(series.id, { recurrenceMonths: 2 })).json();
+    expect(watermark(db, series.id)).toBe('2026-11-15');
+    expect(interval.nextRecurrenceDate).toBe('2027-01-15');
+    expect(interval.nextRecurrenceDate >= '2026-12-15').toBe(true);
+
+    const anchor = (await api.patch(series.id, { date: '2026-07-01', recurrenceMonths: 1 })).json();
+    expect(anchor.nextRecurrenceDate).toBe('2027-01-01');
+    // The cutoff of the new rule (2026-12-01) is after the stored watermark.
+    expect(watermark(db, series.id)).toBe('2026-12-01');
+
+    // A change whose cutoff is before the stored watermark does not move it back.
+    await api.patch(series.id, { date: '2026-06-30' });
+    expect(watermark(db, series.id)).toBe('2026-12-01');
+    expect((await api.get(series.id)).json().nextRecurrenceDate).toBe('2026-12-30');
   });
 });

@@ -16,6 +16,9 @@ const expense: Expense = {
   title: 'Impuesto de circulación',
   description: 'Ayuntamiento',
   cost: 98.5,
+  recurrenceMonths: null,
+  recurrenceEndDate: null,
+  nextRecurrenceDate: null,
   createdAt: '2025-03-10T10:00:00.000Z',
   updatedAt: '2025-03-10T10:00:00.000Z',
 };

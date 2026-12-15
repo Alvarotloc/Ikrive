@@ -8,6 +8,8 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import * as schema from './schema';
 
 export type Db = ReturnType<typeof createDb>;
+/** Handle of a `db.transaction` callback, for repositories that also write inside a caller's transaction. */
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
 /** Opens (or creates) the SQLite database. Pass ':memory:' for tests. */
 export function createDb(filename: string) {

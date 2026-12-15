@@ -33,13 +33,14 @@ import {
   vehicleDocuments,
   vehicles,
 } from '../src/db/schema';
+import { runRecurringExpenses } from '../src/jobs/recurring-expenses.job';
 import { createFileStorage } from '../src/lib/storage';
 import { createDataExportRepository } from '../src/modules/data-export/repository';
 import { createDataImportRepository, type DataImportRepository } from '../src/modules/data-import/repository';
 import { createDataImportService, type ImportLimits } from '../src/modules/data-import/service';
 import { createSettingsRepository } from '../src/modules/settings/repository';
 import { createSettingsService } from '../src/modules/settings/service';
-import { createTestApp, incompleteMultipart, signUp } from './helpers';
+import { createTestApp, createTestDispatcher, incompleteMultipart, signUp } from './helpers';
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>['app'];
 
@@ -949,6 +950,9 @@ describe('data import', () => {
           title: 'Seguro anual',
           description: 'Póliza',
           cost: 420.5,
+          recurrenceMonths: null,
+          recurrenceEndDate: null,
+          recurrenceLastDate: null,
           createdAt: new Date(a.expense.createdAt),
           updatedAt: new Date(a.expense.updatedAt),
         },
@@ -977,6 +981,121 @@ describe('data import', () => {
       expect(response.statusCode, response.body).toBe(201);
       expect(response.json()).toMatchObject({ vehicles: 3, fuelLogs: 1, maintenanceRecords: 1, expenses: 0 });
       expect(db.select({ n: count() }).from(expenses).get()?.n).toBe(before);
+    });
+
+    it('imports the expense recurrence without regenerating past occurrences', async () => {
+      const { app, db, a, b } = await setup();
+      const series = await a.api.post(`/api/vehicles/${a.active.id}/expenses`, {
+        date: '2025-09-15',
+        category: 'parking',
+        title: 'Garaje',
+        cost: 80,
+        recurrenceMonths: 1,
+        recurrenceEndDate: '2030-09-15',
+      });
+      // Generated up to 2026-11-15.
+      db.update(expenses).set({ recurrenceLastDate: '2026-11-15' }).where(eq(expenses.id, series.id)).run();
+      const exported = await download(app, a.cookie);
+
+      const response = await upload(app, b.cookie, exported.zip);
+
+      expect(response.statusCode, response.body).toBe(201);
+      const imported = db
+        .select()
+        .from(vehicles)
+        .where(and(eq(vehicles.ownerId, b.userId), eq(vehicles.plate, '1234ABC')))
+        .get();
+      const bRows = () =>
+        db
+          .select()
+          .from(expenses)
+          .where(eq(expenses.vehicleId, imported?.id ?? ''))
+          .all();
+      expect(bRows().find((row) => row.title === 'Garaje')).toMatchObject({
+        date: '2025-09-15',
+        recurrenceMonths: 1,
+        recurrenceEndDate: '2030-09-15',
+        recurrenceLastDate: '2026-11-15',
+      });
+      // Only the occurrence after the watermark: nothing from 2025-10-15 to 2026-11-15 again.
+      const job = await runRecurringExpenses({
+        db,
+        now: new Date('2026-12-15T10:00:00.000Z'),
+        dispatcher: createTestDispatcher(db),
+      });
+      expect(job.created).toBe(2);
+      const copies = bRows().filter((row) => row.title === 'Garaje' && row.recurrenceMonths === null);
+      expect(copies.map((row) => row.date)).toEqual(['2026-12-15']);
+    });
+
+    it('imports a v1 zip without recurrence fields', async () => {
+      const { app, db, b, exported } = await setup();
+      // A document written before recurring expenses existed: no recurrence keys in its expenses.
+      const document = clone(exported.document);
+      const old = {
+        ...document,
+        vehicles: document.vehicles.map((vehicle) => ({
+          ...vehicle,
+          expenses: vehicle.expenses.map(
+            ({ recurrenceMonths: _months, recurrenceEndDate: _end, recurrenceLastDate: _last, ...expense }) =>
+              expense,
+          ),
+        })),
+      };
+      expect(JSON.stringify(old)).not.toContain('"recurrence');
+      expect(document.formatVersion).toBe(1);
+
+      const response = await upload(app, b.cookie, await rezip(exported.entries, { document: old }));
+
+      expect(response.statusCode, response.body).toBe(201);
+      expect(response.json()).toMatchObject({ expenses: 1 });
+      const bVehicles = db.select().from(vehicles).where(eq(vehicles.ownerId, b.userId)).all();
+      const rows = db
+        .select()
+        .from(expenses)
+        .where(
+          inArray(
+            expenses.vehicleId,
+            bVehicles.map((vehicle) => vehicle.id),
+          ),
+        )
+        .all();
+      expect(rows).toMatchObject([
+        { title: 'Seguro anual', recurrenceMonths: null, recurrenceEndDate: null, recurrenceLastDate: null },
+      ]);
+    });
+
+    it('rejects an expense recurrence ending before its date', async () => {
+      const { app, db, dataDir, b, exported } = await setup();
+      const before = snapshot(db, dataDir);
+      const index = exported.document.vehicles.findIndex((vehicle) => vehicle.expenses.length > 0);
+      const withExpense = (change: Record<string, unknown>) => {
+        const document = clone(exported.document);
+        Object.assign(document.vehicles[index]?.expenses[0] ?? {}, change);
+        return document;
+      };
+
+      const ending = await upload(
+        app,
+        b.cookie,
+        await rezip(exported.entries, {
+          document: withExpense({ recurrenceMonths: 12, recurrenceEndDate: '2025-03-31' }),
+        }),
+      );
+      expectRejected(ending, 400, before, snapshot(db, dataDir));
+      expect(ending.json().errors).toEqual([
+        { path: `vehicles.${index}.expenses.0.recurrenceEndDate`, message: expect.any(String) },
+      ]);
+
+      const outOfRange = await upload(
+        app,
+        b.cookie,
+        await rezip(exported.entries, { document: withExpense({ recurrenceMonths: 121 }) }),
+      );
+      expectRejected(outOfRange, 400, before, snapshot(db, dataDir));
+      expect(outOfRange.json().errors).toEqual([
+        { path: `vehicles.${index}.expenses.0.recurrenceMonths`, message: expect.any(String) },
+      ]);
     });
 
     it('imports the documents of an export with their files', async () => {

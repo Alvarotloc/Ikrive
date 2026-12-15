@@ -251,6 +251,9 @@ function buildPlan(document: DataExport, stored: StoredFiles) {
         title: expense.title,
         description: expense.description,
         cost: expense.cost,
+        recurrenceMonths: expense.recurrenceMonths,
+        recurrenceEndDate: expense.recurrenceEndDate,
+        recurrenceLastDate: expense.recurrenceLastDate,
         createdAt: date(expense.createdAt),
         updatedAt: date(expense.updatedAt),
       });
