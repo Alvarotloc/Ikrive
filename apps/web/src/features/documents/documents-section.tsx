@@ -82,8 +82,8 @@ export function DocumentsSection({ vehicle }: { vehicle: SectionVehicle }) {
         if (!document) return;
         if (target.kind === 'document') openAttachments(document, file);
         else if (isRenewable(document)) {
-          const { expiryDate, pendingCount } = target;
-          openRenewal(document, { expiryDate, file, lostFiles: pendingCount > 0 });
+          const { expiryDate, expense, pendingCount } = target;
+          openRenewal(document, { expiryDate, expense, file, lostFiles: pendingCount > 0 });
         }
       }
     },

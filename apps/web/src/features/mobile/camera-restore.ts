@@ -1,7 +1,7 @@
-import { DOCUMENT_TYPES, MAINTENANCE_CATEGORIES } from '@ikrive/shared';
+import { DOCUMENT_TYPES, EXPENSE_CATEGORIES, MAINTENANCE_CATEGORIES } from '@ikrive/shared';
 import { useEffect, useRef } from 'react';
 import { z } from 'zod';
-import type { DocumentFormInput } from '@/features/documents/form';
+import type { DocumentFormInput, RenewExpenseDraft } from '@/features/documents/form';
 import type { MaintenanceFormInput } from '@/features/maintenance/form';
 import { isLocalMode } from '@/lib/app-mode';
 import { isNativeApp } from '@/lib/platform';
@@ -44,6 +44,11 @@ export type CaptureTarget =
       documentId: string;
       /** The new expiry date as it was when the camera opened (may be blank). */
       expiryDate: string;
+      /**
+       * The renewal cost and its expense fields as they were; absent in a capture saved by a version without
+       * them, which still reopens (with a blank cost).
+       */
+      expense?: RenewExpenseDraft | undefined;
       pendingCount: number;
     };
 
@@ -77,6 +82,15 @@ const documentDraftSchema = z.object({
   notes: z.string().nullable().optional(),
 }) satisfies z.ZodType<DocumentFormInput>;
 
+/** The expense fields of the renewal form, as `form.getValues()` returns them. */
+const renewExpenseDraftSchema = z.object({
+  cost: z.string(),
+  category: z.enum(EXPENSE_CATEGORIES),
+  title: z.string(),
+  recurring: z.boolean(),
+  recurrenceMonths: z.string(),
+}) satisfies z.ZodType<RenewExpenseDraft>;
+
 const pendingCount = z.number().int().nonnegative();
 const id = z.string().min(1);
 
@@ -97,6 +111,7 @@ export const pendingCaptureSchema: z.ZodType<PendingCapture> = z.object({
       vehicleId: id,
       documentId: id,
       expiryDate: z.string(),
+      expense: renewExpenseDraftSchema.optional(),
       pendingCount,
     }),
   ]),
