@@ -18,6 +18,9 @@ import { adminRoutes } from './modules/admin/routes';
 import { createAdminUsersRepository } from './modules/admin-users/repository';
 import { adminUsersRoutes } from './modules/admin-users/routes';
 import { createAdminUsersService } from './modules/admin-users/service';
+import { createApiTokensRepository } from './modules/api-tokens/repository';
+import { apiTokensRoutes } from './modules/api-tokens/routes';
+import { createApiTokensService } from './modules/api-tokens/service';
 import { createAttachmentsRepository } from './modules/attachments/repository';
 import { attachmentsRoutes } from './modules/attachments/routes';
 import { createAttachmentsService } from './modules/attachments/service';
@@ -140,7 +143,13 @@ export async function buildApp({ config, db, fetch = globalThis.fetch, logStream
   // Not awaited: a provider that is down or hangs must not delay the start.
   void oidc?.discovery.refresh();
   const auth = createAuth(db, config, oidc);
-  await app.register(authPlugin, { auth, oidcPaths: oidc ? OIDC_PATHS : undefined, runTurn: turn?.run });
+  const apiTokensService = createApiTokensService(createApiTokensRepository(db));
+  await app.register(authPlugin, {
+    auth,
+    apiTokens: apiTokensService,
+    oidcPaths: oidc ? OIDC_PATHS : undefined,
+    runTurn: turn?.run,
+  });
 
   // Composition root: wire repositories -> services -> routes.
   const storage = createFileStorage(uploadsPath(config));
@@ -275,6 +284,7 @@ export async function buildApp({ config, db, fetch = globalThis.fetch, logStream
         localBaseUrl: isLocalBaseUrl(config.BASE_URL),
       });
       await api.register(meRoutes);
+      await api.register(apiTokensRoutes, { service: apiTokensService });
       await api.register(dataExportRoutes, { service: dataExportService });
       await api.register(dataImportRoutes, { service: dataImportService });
       await api.register(settingsRoutes, { service: settingsService });

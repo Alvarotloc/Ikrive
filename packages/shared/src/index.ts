@@ -18,6 +18,7 @@ export * from './domain/vehicle-identifiers';
 export * from './domain/vehicles';
 export * from './enums';
 export * from './schemas/admin';
+export * from './schemas/api-tokens';
 export * from './schemas/attachments';
 export * from './schemas/auth';
 export * from './schemas/calendar';
