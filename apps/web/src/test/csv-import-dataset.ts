@@ -348,10 +348,16 @@ export async function storedImportRows(db: LocalDb) {
         }),
       ),
     ),
+    // The columns the import writes: the recurrence ones (added later, always null for an imported
+    // expense) are left out so the snapshot recorded before them still applies.
     expenses: stable(
-      (await db.select().from(expenses).all()).map(
-        ({ id: _id, vehicleId: _v, createdAt: _c, updatedAt: _u, ...expense }) => expense,
-      ),
+      (await db.select().from(expenses).all()).map(({ date, category, title, description, cost }) => ({
+        date,
+        category,
+        title,
+        description,
+        cost,
+      })),
     ),
   };
 }

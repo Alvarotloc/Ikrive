@@ -11,6 +11,7 @@ import {
   account,
   attachments,
   calendarFeeds,
+  expenses,
   notifications,
   reportShares,
   session,
@@ -323,6 +324,9 @@ describe('data export', () => {
           title: 'Seguro anual',
           description: 'Póliza',
           cost: 420.5,
+          recurrenceMonths: null,
+          recurrenceEndDate: null,
+          recurrenceLastDate: null,
           createdAt: expense.createdAt,
           updatedAt: expense.updatedAt,
         },
@@ -356,6 +360,34 @@ describe('data export', () => {
       expect(first?.maintenanceSchedules.map((s) => s.id)).toContain(
         first?.maintenanceRecords[0]?.scheduleId,
       );
+    });
+
+    it('exports the expense recurrence', async () => {
+      const { app, db } = await createTestApp();
+      const { cookie } = await signUp(app);
+      const api = client(app, cookie);
+      const vehicle = await api.post('/api/vehicles', { make: 'Seat', model: 'León' });
+      const series = await api.post(`/api/vehicles/${vehicle.id}/expenses`, {
+        date: '2025-04-01',
+        category: 'insurance',
+        cost: 420.5,
+        recurrenceMonths: 12,
+        recurrenceEndDate: '2035-04-01',
+      });
+      db.update(expenses).set({ recurrenceLastDate: '2026-04-01' }).where(eq(expenses.id, series.id)).run();
+
+      const { document } = await download(app, cookie);
+
+      expect(document.vehicles[0]?.expenses).toEqual([
+        expect.objectContaining({
+          id: series.id,
+          recurrenceMonths: 12,
+          recurrenceEndDate: '2035-04-01',
+          recurrenceLastDate: '2026-04-01',
+        }),
+      ]);
+      expect(document.vehicles[0]?.expenses[0]).not.toHaveProperty('nextRecurrenceDate');
+      expect(dataExportSchema.safeParse(document).success).toBe(true);
     });
 
     it('exports an empty account', async () => {

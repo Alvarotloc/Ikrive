@@ -36,3 +36,31 @@ describe('updateExpenseSchema', () => {
     expect(updateExpenseSchema.safeParse({ cost: 0 }).success).toBe(false);
   });
 });
+
+describe('expense recurrence', () => {
+  it('validates the recurrence fields', () => {
+    for (const recurrenceMonths of [0, 121, 1.5, -1]) {
+      const result = createExpenseSchema.safeParse({ ...valid, recurrenceMonths });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0]?.path).toEqual(['recurrenceMonths']);
+      expect(updateExpenseSchema.safeParse({ recurrenceMonths }).success).toBe(false);
+    }
+    expect(createExpenseSchema.safeParse({ ...valid, recurrenceEndDate: '31/12/2026' }).success).toBe(false);
+    expect(
+      createExpenseSchema.parse({ ...valid, recurrenceMonths: 1, recurrenceEndDate: '2027-05-10' }),
+    ).toEqual({
+      ...valid,
+      recurrenceMonths: 1,
+      recurrenceEndDate: '2027-05-10',
+    });
+    expect(createExpenseSchema.parse({ ...valid, recurrenceMonths: 120 })).toMatchObject({
+      recurrenceMonths: 120,
+    });
+    expect(createExpenseSchema.parse({ ...valid, recurrenceMonths: null, recurrenceEndDate: null })).toEqual({
+      ...valid,
+      recurrenceMonths: null,
+      recurrenceEndDate: null,
+    });
+    expect(updateExpenseSchema.parse({ recurrenceMonths: null })).toEqual({ recurrenceMonths: null });
+  });
+});

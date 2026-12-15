@@ -1,10 +1,10 @@
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { todayIn, weekdayOf } from '@ikrive/shared';
+import { addMonths, todayIn, weekdayOf } from '@ikrive/shared';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import type { Db } from '../src/db/client';
-import { notifications, vehicles } from '../src/db/schema';
+import { expenses, notifications, vehicles } from '../src/db/schema';
 import { BACKUP_FILE_PATTERN, createBackup } from '../src/lib/backup';
 import { createTestApp, signUp } from './helpers';
 
@@ -113,6 +113,36 @@ describe('POST /api/admin/jobs/:name/run', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ job: 'odometer-nudge', evaluated: 1, created: 1, failed: 0 });
     expect(rows(db)).toMatchObject([{ userId: admin.userId, type: 'odometer_nudge', title: 'Coche' }]);
+  });
+
+  it('runs the recurring expenses job', async () => {
+    const { app, db } = await createTestApp();
+    const admin = await createUser(app, 'admin@example.com');
+    const vehicleId = await admin.createVehicle();
+    const created = await app.inject({
+      method: 'POST',
+      url: `/api/vehicles/${vehicleId}/expenses`,
+      headers: { cookie: admin.cookie },
+      payload: {
+        date: addMonths(todayIn(TIMEZONE, new Date()), -1),
+        category: 'parking',
+        title: 'Garaje',
+        cost: 80,
+        recurrenceMonths: 1,
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    // A missed run: its first occurrence (today at the latest) is pending whatever the day.
+    db.update(expenses).set({ recurrenceLastDate: null }).run();
+
+    const response = await runJob(app, 'recurring-expenses', admin.cookie);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ job: 'recurring-expenses', evaluated: 1, created: 1, failed: 0 });
+    expect(db.select().from(expenses).all()).toHaveLength(2);
+    expect(rows(db)).toMatchObject([
+      { userId: admin.userId, type: 'expense_recurring_created', title: 'Garaje', body: 'Coche' },
+    ]);
   });
 
   it('reports failed sends', async () => {

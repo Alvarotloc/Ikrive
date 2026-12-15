@@ -1,5 +1,6 @@
 import { LOCAL_USER_ID } from '@ikrive/db';
 import {
+  expenses,
   maintenanceSchedules,
   notifications,
   odometerReadings,
@@ -13,6 +14,7 @@ import {
   notificationSchema,
   odometerNudgeNotification,
   type Problem,
+  recurringExpenseNotification,
   scheduleReminderNotification,
 } from '@ikrive/shared';
 import { asc, eq } from 'drizzle-orm';
@@ -534,5 +536,139 @@ describe('notifications', () => {
     expect(first.total).toBe(1);
     expect(second).toEqual(first);
     expect(await db.select().from(notifications).all()).toHaveLength(1);
+  });
+});
+
+describe('recurring expenses', () => {
+  let local: DataSource;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    local = createLocalDataSource(db, { files: createMemoryFileStore(), images: fakeImages() });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Monthly parking from 2026-09-22: its first occurrence is today (NOW). */
+  const parking = {
+    date: '2026-09-22',
+    category: 'parking',
+    title: 'Garaje',
+    description: 'Plaza 12',
+    cost: 80,
+    recurrenceMonths: 1,
+  } as const;
+
+  /** Copies (not series) of a vehicle, oldest first. */
+  const copies = async (vehicleId: string) =>
+    (
+      await db
+        .select()
+        .from(expenses)
+        .where(eq(expenses.vehicleId, vehicleId))
+        .orderBy(asc(expenses.date))
+        .all()
+    ).filter((row) => row.recurrenceMonths === null);
+  const copyDates = async (vehicleId: string) => (await copies(vehicleId)).map((row) => row.date);
+  const watermark = async (id: string) =>
+    (await db.select().from(expenses).where(eq(expenses.id, id)).get())?.recurrenceLastDate;
+  const setWatermark = (id: string, date: string | null) =>
+    db.update(expenses).set({ recurrenceLastDate: date }).where(eq(expenses.id, id));
+
+  it('creates the due copies and notifies them once when listing the inbox', async () => {
+    const vehicle = await addVehicle({ name: 'Mi coche' });
+    const series = await local.expenses.create(vehicle.id, parking);
+    expect(await watermark(series.id)).toBeNull();
+
+    const list = notificationListSchema.parse(await local.notifications.list());
+
+    expect(await copies(vehicle.id)).toEqual([
+      {
+        id: expect.any(String),
+        vehicleId: vehicle.id,
+        date: '2026-10-22',
+        category: 'parking',
+        title: 'Garaje',
+        description: 'Plaza 12',
+        cost: 80,
+        recurrenceMonths: null,
+        recurrenceEndDate: null,
+        recurrenceLastDate: null,
+        createdAt: NOW,
+        updatedAt: NOW,
+      },
+    ]);
+    expect(await watermark(series.id)).toBe('2026-10-22');
+    const draft = recurringExpenseNotification(
+      { id: series.id, title: 'Garaje' },
+      { ...vehicle, name: 'Mi coche' },
+      '2026-10-22',
+    );
+    expect(await rows()).toEqual([
+      { ...draft, id: expect.any(String), userId: LOCAL_USER_ID, readAt: null, createdAt: NOW },
+    ]);
+    expect(list.items).toEqual([
+      {
+        id: expect.any(String),
+        type: 'expense_recurring_created',
+        title: 'Garaje',
+        body: 'Mi coche',
+        link: `/vehicles/${vehicle.id}`,
+        readAt: null,
+        createdAt: NOW.toISOString(),
+      },
+    ]);
+
+    // Listing again creates nothing new; deleting the copy does not bring it back.
+    expect((await local.notifications.list()).total).toBe(1);
+    const [copy] = await copies(vehicle.id);
+    await local.expenses.remove(vehicle.id, copy?.id ?? '');
+    expect((await local.notifications.list()).total).toBe(1);
+    expect(await copies(vehicle.id)).toEqual([]);
+
+    // The next occurrence, a month later (a Monday: no odometer nudge).
+    vi.setSystemTime(at('2026-11-23T10:00:00.000Z'));
+    expect((await local.notifications.list()).total).toBe(2);
+    expect(await copyDates(vehicle.id)).toEqual(['2026-11-22']);
+  });
+
+  it('catches up missed occurrences capped per run', async () => {
+    const vehicle = await addVehicle();
+    const series = await local.expenses.create(vehicle.id, { ...parking, date: '2024-04-22' });
+    expect(await watermark(series.id)).toBe('2026-09-22');
+    // The app was not opened since the anchor: 30 pending occurrences.
+    await setWatermark(series.id, '2024-04-22');
+
+    expect((await local.notifications.list()).total).toBe(24);
+    expect(await copyDates(vehicle.id)).toHaveLength(24);
+    expect((await copyDates(vehicle.id))[0]).toBe('2024-05-22');
+    expect(await watermark(series.id)).toBe('2026-04-22');
+    expect((await local.notifications.list()).total).toBe(30);
+    expect((await copyDates(vehicle.id)).at(-1)).toBe('2026-10-22');
+    expect((await local.notifications.list()).total).toBe(30);
+  });
+
+  it('skips inactive vehicles and the time before the reminder hour', async () => {
+    const archived = await addVehicle({ archivedAt: LONG_AGO });
+    const sold = await addVehicle({ soldAt: '2026-01-01' });
+    for (const vehicle of [archived, sold]) {
+      await db.insert(expenses).values({ ...parking, vehicleId: vehicle.id });
+    }
+    const active = await addVehicle();
+    await local.expenses.create(active.id, parking);
+    // 12:00 in Madrid, before 13:00.
+    await setSettings({ reminderHour: 13 });
+
+    expect((await local.notifications.list()).total).toBe(0);
+    expect(await db.select().from(expenses).all()).toHaveLength(3);
+
+    vi.setSystemTime(at('2026-10-22T11:00:00.000Z'));
+    expect((await local.notifications.list()).total).toBe(1);
+    expect(await copyDates(active.id)).toEqual(['2026-10-22']);
+    expect(await copies(archived.id)).toEqual([]);
+    expect(await copies(sold.id)).toEqual([]);
   });
 });

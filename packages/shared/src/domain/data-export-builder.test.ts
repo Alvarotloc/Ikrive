@@ -86,6 +86,9 @@ const expense = (id: string, vehicleId: string) => ({
   title: null,
   description: `peaje ${id}`,
   cost: 12.4,
+  recurrenceMonths: null,
+  recurrenceEndDate: null,
+  recurrenceLastDate: null,
   createdAt: at(9),
   updatedAt: at(10),
 });
@@ -223,12 +226,38 @@ describe('buildDataExport', () => {
         title: null,
         description: 'peaje e3',
         cost: 12.4,
+        recurrenceMonths: null,
+        recurrenceEndDate: null,
+        recurrenceLastDate: null,
         createdAt: '2026-01-01T10:09:00.000Z',
         updatedAt: '2026-01-01T10:10:00.000Z',
       },
     ]);
     const empty = buildDataExport(input({ rows: { ...rows(), expenses: [] } })).document;
     expect(empty.vehicles.map((v) => v.expenses)).toEqual([[], []]);
+  });
+
+  it('exports the expense recurrence', () => {
+    const series = {
+      ...expense('e4', 'v1'),
+      recurrenceMonths: 12,
+      recurrenceEndDate: '2030-01-04',
+      recurrenceLastDate: '2027-01-04',
+    };
+    const { document } = buildDataExport(input({ rows: { ...rows(), expenses: [series] } }));
+    expect(document.vehicles[0]?.expenses).toEqual([
+      expect.objectContaining({
+        id: 'e4',
+        recurrenceMonths: 12,
+        recurrenceEndDate: '2030-01-04',
+        recurrenceLastDate: '2027-01-04',
+      }),
+    ]);
+    expect(dataExportSchema.parse(document).vehicles[0]?.expenses[0]).toMatchObject({
+      recurrenceMonths: 12,
+      recurrenceEndDate: '2030-01-04',
+      recurrenceLastDate: '2027-01-04',
+    });
   });
 
   it('groups documents and their files by vehicle', () => {

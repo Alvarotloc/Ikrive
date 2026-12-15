@@ -107,6 +107,9 @@ const expense = (overrides: Partial<Vehicle['expenses'][number]> = {}): Vehicle[
   title: 'Seguro anual',
   description: null,
   cost: 420.5,
+  recurrenceMonths: null,
+  recurrenceEndDate: null,
+  recurrenceLastDate: null,
   createdAt: AT,
   updatedAt: AT,
   ...overrides,
@@ -240,6 +243,46 @@ describe('dataExportSchema', () => {
     const parsed = dataExportSchema.parse(document);
     expect(parsed.vehicles[0]?.expenses).toEqual([]);
     expect(parsed).toEqual({ ...document, vehicles: [{ ...old, expenses: [] }] });
+  });
+
+  it('defaults the expense recurrence to null in a v1 document', () => {
+    // An expense written before recurring expenses existed: no recurrence keys.
+    const {
+      recurrenceMonths: _months,
+      recurrenceEndDate: _end,
+      recurrenceLastDate: _last,
+      ...old
+    } = expense();
+    const document = fixture([vehicle({ expenses: [old as Vehicle['expenses'][number]] })]);
+    const parsed = dataExportSchema.parse(document);
+    expect(parsed.vehicles[0]?.expenses).toEqual([expense()]);
+    const series = expense({
+      recurrenceMonths: 12,
+      recurrenceEndDate: '2030-03-01',
+      recurrenceLastDate: '2025-03-01',
+    });
+    expect(dataExportSchema.parse(fixture([vehicle({ expenses: [series] })])).vehicles[0]?.expenses).toEqual([
+      series,
+    ]);
+  });
+
+  it('rejects an expense recurrence out of range or ending before its date', () => {
+    for (const recurrenceMonths of [0, 121, 1.5]) {
+      rejects(fixture([vehicle({ expenses: [expense({ recurrenceMonths })] })]));
+    }
+    rejects(
+      fixture([vehicle({ expenses: [expense({ recurrenceMonths: 1, recurrenceEndDate: '2024-02-29' })] })]),
+    );
+    rejects(fixture([vehicle({ expenses: [expense({ recurrenceLastDate: '01/03/2024' })] })]));
+    const result = dataExportSchema.safeParse(
+      fixture([vehicle({ expenses: [expense({ recurrenceMonths: 1, recurrenceEndDate: '2024-02-29' })] })]),
+    );
+    expect(result.error?.issues.map((issue) => issue.path.at(-1))).toEqual(['recurrenceEndDate']);
+    expect(
+      dataExportSchema.safeParse(
+        fixture([vehicle({ expenses: [expense({ recurrenceMonths: 1, recurrenceEndDate: '2024-03-01' })] })]),
+      ).success,
+    ).toBe(true);
   });
 
   it('defaults documents to an empty array in a v1 document', () => {

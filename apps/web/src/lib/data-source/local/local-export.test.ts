@@ -193,10 +193,42 @@ describe('local data export', () => {
     expect(dataExportSchema.safeParse(document).success).toBe(true);
     const [first, second] = document.vehicles;
     // In date order, like the API's export.
-    expect(first?.expenses).toEqual([earlier, later].map(({ vehicleId: _vehicleId, ...fields }) => fields));
+    expect(first?.expenses).toEqual(
+      [earlier, later].map(({ vehicleId: _vehicleId, nextRecurrenceDate: _next, ...fields }) => ({
+        ...fields,
+        recurrenceLastDate: null,
+      })),
+    );
     expect(second?.id).toBe(empty.id);
     expect(second?.expenses).toEqual([]);
     expect((await loadLocalExportRows(db)).expenses.map((row) => row.id)).toEqual([earlier.id, later.id]);
+  });
+
+  it('exports the expense recurrence', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 11:00 in Madrid: today is 2026-12-15.
+    vi.setSystemTime(new Date('2026-12-15T10:00:00Z'));
+    const { vehicle } = await seed();
+    const series = await local.expenses.create(vehicle.id, {
+      date: '2026-07-15',
+      category: 'parking',
+      cost: 80,
+      recurrenceMonths: 1,
+      recurrenceEndDate: '2030-07-15',
+    });
+
+    const { document } = await unzip((await exportBlob()).blob);
+
+    expect(dataExportSchema.safeParse(document).success).toBe(true);
+    const [exported] = document.vehicles[0]?.expenses ?? [];
+    expect(exported).toMatchObject({
+      id: series.id,
+      recurrenceMonths: 1,
+      recurrenceEndDate: '2030-07-15',
+      // The watermark set on activation (the last occurrence before today).
+      recurrenceLastDate: '2026-11-15',
+    });
+    expect(exported).not.toHaveProperty('nextRecurrenceDate');
   });
 
   it('exports documents and their files', async () => {

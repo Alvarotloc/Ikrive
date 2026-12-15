@@ -28,7 +28,7 @@ import {
 } from '@ikrive/shared';
 import { eq } from 'drizzle-orm';
 import type { AsyncRemoteCallback } from 'drizzle-orm/sqlite-proxy';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-client';
 import { fakeImages } from '@/test/fake-images';
 import { createMemoryFileStore, type MemoryFileStore } from '@/test/memory-file-store';
@@ -524,6 +524,9 @@ describe('local DataSource', () => {
       title: 'Seguro anual',
       description: null,
       cost: 420.5,
+      recurrenceMonths: null,
+      recurrenceEndDate: null,
+      nextRecurrenceDate: null,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
     });
@@ -631,6 +634,221 @@ describe('local DataSource', () => {
 
     expect(writes()).toEqual([]);
     expect(await local.expenses.list(vehicle.id)).toEqual([expense]);
+  });
+
+  describe('expense recurrence', () => {
+    // 10:00 UTC is 11:00 in Europe/Madrid (the default time zone): today is 2026-12-15.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-15T10:00:00Z'));
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const watermark = async (id: string) =>
+      (await db.select().from(expenses).where(eq(expenses.id, id)).get())?.recurrenceLastDate;
+    const setWatermark = (id: string, date: string | null) =>
+      db.update(expenses).set({ recurrenceLastDate: date }).where(eq(expenses.id, id));
+    const insurance = { date: '2025-05-10', category: 'insurance', cost: 420.5 } as const;
+
+    it('stores the expense recurrence like the API', async () => {
+      const vehicle = await createVehicle();
+      const created = expenseSchema.parse(
+        await local.expenses.create(vehicle.id, {
+          ...insurance,
+          date: '2026-12-01',
+          recurrenceMonths: 12,
+          recurrenceEndDate: '2030-12-01',
+        }),
+      );
+      expect(created).toMatchObject({
+        recurrenceMonths: 12,
+        recurrenceEndDate: '2030-12-01',
+        nextRecurrenceDate: '2027-12-01',
+      });
+      expect(created).not.toHaveProperty('recurrenceLastDate');
+      expect(await local.expenses.list(vehicle.id)).toEqual([created]);
+
+      const monthly = expenseSchema.parse(
+        await local.expenses.update(vehicle.id, created.id, { recurrenceMonths: 1 }),
+      );
+      expect(monthly).toMatchObject({
+        recurrenceMonths: 1,
+        recurrenceEndDate: '2030-12-01',
+        nextRecurrenceDate: '2027-01-01',
+      });
+      expect(await local.expenses.update(vehicle.id, created.id, { cost: 10 })).toMatchObject({
+        recurrenceMonths: 1,
+        recurrenceEndDate: '2030-12-01',
+      });
+
+      // Without an interval there is no end date.
+      expect(await local.expenses.update(vehicle.id, created.id, { recurrenceMonths: null })).toMatchObject({
+        recurrenceMonths: null,
+        recurrenceEndDate: null,
+        nextRecurrenceDate: null,
+      });
+      expect(
+        await local.expenses.create(vehicle.id, { ...insurance, recurrenceEndDate: '2027-01-01' }),
+      ).toMatchObject({
+        recurrenceMonths: null,
+        recurrenceEndDate: null,
+      });
+    });
+
+    it('rejects an invalid expense recurrence without writing', async () => {
+      const vehicle = await createVehicle();
+      const expense = await local.expenses.create(vehicle.id, {
+        ...insurance,
+        recurrenceMonths: 12,
+        recurrenceEndDate: '2025-06-01',
+      });
+      statements = [];
+
+      for (const recurrenceMonths of [0, 121, 1.5]) {
+        expect(
+          await problemOf(local.expenses.create(vehicle.id, { ...insurance, recurrenceMonths })),
+        ).toMatchObject({
+          status: 400,
+          title: 'Validation failed',
+          errors: [{ path: 'recurrenceMonths' }],
+        });
+        expect(
+          await problemOf(local.expenses.update(vehicle.id, expense.id, { recurrenceMonths })),
+        ).toMatchObject({
+          status: 400,
+          errors: [{ path: 'recurrenceMonths' }],
+        });
+      }
+      const endBeforeDate = {
+        type: 'about:blank',
+        title: 'Validation failed',
+        status: 400,
+        detail: 'The recurrence end date cannot be before the expense date',
+        errors: [
+          { path: 'recurrenceEndDate', message: 'The recurrence end date cannot be before the expense date' },
+        ],
+      };
+      expect(
+        await problemOf(
+          local.expenses.create(vehicle.id, {
+            ...insurance,
+            recurrenceMonths: 12,
+            recurrenceEndDate: '2025-05-09',
+          }),
+        ),
+      ).toEqual(endBeforeDate);
+      expect(await problemOf(local.expenses.update(vehicle.id, expense.id, { date: '2025-06-02' }))).toEqual(
+        endBeforeDate,
+      );
+      expect(
+        await problemOf(local.expenses.update(vehicle.id, expense.id, { recurrenceEndDate: '2025-05-01' })),
+      ).toEqual(endBeforeDate);
+
+      expect(writes()).toEqual([]);
+      expect(await local.expenses.list(vehicle.id)).toEqual([expense]);
+    });
+
+    it('does not backfill when activating or changing a recurrence', async () => {
+      const vehicle = await createVehicle();
+      // Five months ago, monthly: the watermark is the last occurrence before today.
+      const created = await local.expenses.create(vehicle.id, {
+        ...insurance,
+        date: '2026-07-15',
+        recurrenceMonths: 1,
+      });
+      expect(created.nextRecurrenceDate).toBe('2026-12-15');
+      expect(await watermark(created.id)).toBe('2026-11-15');
+
+      // From null to monthly on an old expense; removing keeps the watermark, reactivating takes the max.
+      const old = await local.expenses.create(vehicle.id, { ...insurance, date: '2026-06-20' });
+      expect(
+        (await local.expenses.update(vehicle.id, old.id, { recurrenceMonths: 1 })).nextRecurrenceDate,
+      ).toBe('2026-12-20');
+      expect(await watermark(old.id)).toBe('2026-11-20');
+      await local.expenses.update(vehicle.id, old.id, { recurrenceMonths: null });
+      expect(await watermark(old.id)).toBe('2026-11-20');
+      await setWatermark(old.id, '2026-08-20');
+      await local.expenses.update(vehicle.id, old.id, { recurrenceMonths: 1 });
+      expect(await watermark(old.id)).toBe('2026-11-20');
+      await local.expenses.update(vehicle.id, old.id, { recurrenceMonths: null });
+      await setWatermark(old.id, '2026-12-20');
+      expect(
+        (await local.expenses.update(vehicle.id, old.id, { recurrenceMonths: 1 })).nextRecurrenceDate,
+      ).toBe('2027-01-20');
+      expect(await watermark(old.id)).toBe('2026-12-20');
+
+      // An occurrence that falls today stays as the next one.
+      const quarterly = await local.expenses.create(vehicle.id, {
+        ...insurance,
+        date: '2026-09-15',
+        recurrenceMonths: 3,
+      });
+      expect(quarterly.nextRecurrenceDate).toBe('2026-12-15');
+      expect(await watermark(quarterly.id)).toBeNull();
+
+      // Changing the interval or the anchor of a series: never before today, never back.
+      const series = await local.expenses.create(vehicle.id, {
+        ...insurance,
+        date: '2026-07-15',
+        recurrenceMonths: 1,
+      });
+      await setWatermark(series.id, '2026-08-15');
+      await local.expenses.update(vehicle.id, series.id, { cost: 99, recurrenceEndDate: '2028-01-01' });
+      expect(await watermark(series.id)).toBe('2026-08-15');
+      expect(
+        (await local.expenses.update(vehicle.id, series.id, { recurrenceMonths: 2 })).nextRecurrenceDate,
+      ).toBe('2027-01-15');
+      expect(await watermark(series.id)).toBe('2026-11-15');
+      expect(
+        (await local.expenses.update(vehicle.id, series.id, { date: '2026-07-01', recurrenceMonths: 1 }))
+          .nextRecurrenceDate,
+      ).toBe('2027-01-01');
+      expect(await watermark(series.id)).toBe('2026-12-01');
+      await local.expenses.update(vehicle.id, series.id, { date: '2026-06-30' });
+      expect(await watermark(series.id)).toBe('2026-12-01');
+    });
+
+    it('does not move back a watermark moved while an edit was in flight', async () => {
+      // A database that runs `between` right after the edit reads the expense, before it writes it.
+      const memory = createMemorySqlite();
+      let between: (() => Promise<unknown>) | null = null;
+      const gapDb = await openLocalDatabase(async (sql, params, method) => {
+        const result = await memory(sql, params, method);
+        if (between && /^select .* from "expenses"/i.test(sql)) {
+          const run = between;
+          between = null;
+          await run();
+        }
+        return result;
+      });
+      const gapLocal = createLocalDataSource(gapDb, { files: createMemoryFileStore(), images: fakeImages() });
+      const setRaw = (id: string, date: string) =>
+        memory('update "expenses" set "recurrence_last_date" = ? where "id" = ?', [date, id], 'run');
+      const stored = async (id: string) =>
+        (await gapDb.select().from(expenses).where(eq(expenses.id, id)).get())?.recurrenceLastDate;
+
+      const vehicle = await gapLocal.vehicles.create({ make: 'Seat', model: 'Ibiza' });
+      const series = await gapLocal.expenses.create(vehicle.id, {
+        ...insurance,
+        date: '2026-07-15',
+        recurrenceMonths: 1,
+      });
+      // The generation is behind; it catches up to today while the edit is in flight.
+      await setRaw(series.id, '2026-09-15');
+      between = () => setRaw(series.id, '2026-12-15');
+      await gapLocal.expenses.update(vehicle.id, series.id, { cost: 99 });
+      expect(await stored(series.id)).toBe('2026-12-15');
+
+      // An edit that raises it (new anchor, cutoff 2026-12-01) keeps the later one.
+      await setRaw(series.id, '2026-09-15');
+      between = () => setRaw(series.id, '2026-12-15');
+      const edited = await gapLocal.expenses.update(vehicle.id, series.id, { date: '2026-07-01' });
+      expect(await stored(series.id)).toBe('2026-12-15');
+      expect(edited.nextRecurrenceDate).toBe('2027-01-01');
+      expect(between).toBeNull();
+    });
   });
 
   it('creates, lists, edits and deletes documents like the API', async () => {

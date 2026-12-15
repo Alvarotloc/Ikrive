@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
 import { loadConfig } from '../src/config';
 import { createDb, runMigrations } from '../src/db/client';
-import { notifications } from '../src/db/schema';
+import { expenses, notifications } from '../src/db/schema';
 import { runJobCli } from '../src/jobs/cli';
 import { BACKUP_FILE_PATTERN } from '../src/lib/backup';
 import { signUp } from './helpers';
@@ -59,6 +59,15 @@ async function dataDirWithOverdueSchedule() {
     },
   });
   expect(schedule.statusCode).toBe(201);
+  // A monthly expense whose occurrence of NOW (2026-10-22) was not generated yet.
+  const expense = await app.inject({
+    method: 'POST',
+    url: `/api/vehicles/${(vehicle.json() as { id: string }).id}/expenses`,
+    headers,
+    payload: { date: '2026-09-22', category: 'parking', title: 'Garaje', cost: 80, recurrenceMonths: 1 },
+  });
+  expect(expense.statusCode).toBe(201);
+  db.update(expenses).set({ recurrenceLastDate: null }).run();
   await app.close();
   db.$client.close();
   return dataDir;
@@ -85,6 +94,47 @@ describe('job CLI', () => {
     try {
       expect(db.select().from(notifications).all()).toMatchObject([
         { type: 'schedule_overdue', title: 'Cambio de aceite' },
+      ]);
+    } finally {
+      db.$client.close();
+    }
+  });
+
+  it('runs recurring-expenses from the CLI', async () => {
+    const dataDir = await dataDirWithOverdueSchedule();
+    const stdout = output();
+    const stderr = output();
+
+    const code = await runJobCli(['recurring-expenses'], {
+      env: envFor(dataDir),
+      stdout: stdout.stream,
+      stderr: stderr.stream,
+      now: NOW,
+    });
+
+    expect(code).toBe(0);
+    expect(JSON.parse(stdout.text())).toEqual({
+      job: 'recurring-expenses',
+      evaluated: 1,
+      created: 1,
+      failed: 0,
+    });
+    expect(stderr.text()).toBe('');
+    const db = createDb(join(dataDir, 'ikrive.db'));
+    try {
+      expect(
+        db
+          .select()
+          .from(expenses)
+          .all()
+          .map((row) => row.date),
+      ).toEqual(expect.arrayContaining(['2026-09-22', '2026-10-22']));
+      expect(db.select().from(notifications).all()).toMatchObject([
+        {
+          type: 'expense_recurring_created',
+          title: 'Garaje',
+          dedupeKey: expect.stringMatching(/:2026-10-22$/),
+        },
       ]);
     } finally {
       db.$client.close();
@@ -129,7 +179,7 @@ describe('job CLI', () => {
       });
 
       expect(code).toBe(1);
-      expect(stderr.text()).toBe('Usage: job <reminders|odometer-nudge|backup>\n');
+      expect(stderr.text()).toBe('Usage: job <reminders|odometer-nudge|backup|recurring-expenses>\n');
       expect(stdout.text()).toBe('');
       expect(existsSync(join(dataDir, 'ikrive.db'))).toBe(false);
     }
