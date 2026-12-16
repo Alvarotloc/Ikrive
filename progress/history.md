@@ -1316,3 +1316,16 @@
   - Los errores de recurrencia y del gasto de la renovación (`superRefine`) aparecen en un segundo intento si falla un campo base.
   - Dos toasts si falla el gasto al renovar.
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-16 — #129 stats-charts-long-history
+
+- **Rama:** `feat/stats-charts-long-history`. Gate 1 aprobado sin cambios. #122 (release v0.5.0) se deja para después del resto de la fase 10.
+- **Cambios:** `apps/web/src/features/stats/series-density.ts` (`seriesDensity(length, plotWidth)`, `longSeriesTickCount`). En `stats-charts.tsx`, una serie de más de 60 puntos se pinta sin puntos en «Consumo por tramo» y sin animación de entrada, y su eje X lleva ⌊ancho del área de trazado / 70 px⌋ etiquetas, entre 2 y 6 (`interval` numérico, sin medir cada etiqueta en el DOM). El ancho se mide con `onResize` del `ResponsiveContainer` (`usePlotWidth`). `Y_AXIS_WIDTH` y `margin` explícito (`TIME_SERIES_MARGIN`, T16) salen de constantes. Las barras siguen siendo una por mes; «Gasto por categoría», datos y tooltips no cambian.
+- **Cambios de diseño durante la implementación:** 6 etiquetas fijas → 4 fijas → según el ancho. Las dos primeras opciones se solapaban en el móvil, porque el área de trazado mide ~200 px y no 266. Con 70 px salen 2 etiquetas en el móvil y 4 en escritorio. En Gate 2 el humano pidió el `margin` explícito (T16). La medida real del ancho de las etiquetas, en vez de los 70 px fijos, queda para #132.
+- **Pruebas manuales (T11):** build propio con 3000 repostajes, sin solape a 390 px ni a 1280 px; capturas fuera del repo (`progress/impl_stats-charts-long-history.md`).
+- **Revisión:** APPROVED, y de nuevo APPROVED tras T16 (`progress/review_stats-charts-long-history.md`).
+- **Backlog:** añadida #132 `consumption-axis-year` (`sdd: false`): año en el eje de «Consumo por tramo» y número de etiquetas según el ancho medido del texto.
+- **Tests:** web 1137, api 955, shared 387, db 3, e2e 6. `pnpm harness --full` en verde.
+- **Avisos aceptados:** el primer fotograma en el móvil pinta 5 etiquetas antes de medir; la última etiqueta no siempre es la del último punto.
+- **Gate 2:** «merge» → PR.
+- **Reapertura (CI del PR #129):** `keeps the key figures and the category chart with a long history` superó el timeout de 5 s en la CI (5101 ms); los `ERROR [Better Auth]` del log eran stderr esperado de los tests de OIDC. Solo cambian los tests: cada uno monta la sección una vez, fixture `mediumHistory` (120 tramos y 120 meses) donde basta una serie larga, y R9 compara con valores fijos. El más lento baja de 1571 a 657 ms en local; con el código revertido fallan 4 tests. La primera vuelta del implementer lanzó varias ejecuciones de vitest a la vez y agotó la RAM del humano; se relanzó con una sola ejecución y `--maxWorkers=4`. Revisión APPROVED. web 1140. Gate 2: «merge» → push al PR.

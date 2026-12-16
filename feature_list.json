@@ -2175,7 +2175,7 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 130,
@@ -2206,6 +2206,24 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 132,
+      "name": "consumption-axis-year",
+      "phase": "10",
+      "title": "Año en las etiquetas del eje de «Consumo por tramo»",
+      "description": "Detectado en T11 de #129: el eje X de «Consumo por tramo» (stats-charts.tsx) usa format.shortDate («2 ene», «17 may»), sin año. Con historiales de varios años no se sabe a qué año pertenece cada etiqueta. Mostrar el año cuando la serie abarca más de un año natural, sin que las etiquetas se solapen en móvil. Va después de #129. Aprovecha para sustituir el hueco fijo de 70 px por etiqueta (LONG_SERIES_TICK_SPACING, de #129) por el ancho medido de las etiquetas, para que funcione con cualquier idioma, tamaño de letra o formato.",
+      "acceptance": [
+        "Si los tramos de «Consumo por tramo» abarcan más de un año natural, cada etiqueta del eje X incluye el año (p. ej. «2 ene 2017»); si todos caen en el mismo año, se ven como ahora",
+        "El tooltip no cambia",
+        "Un test de componente cubre los dos casos (un año y varios años)",
+        "El número de etiquetas de las series largas se calcula con el ancho real de las etiquetas formateadas (p. ej. canvas measureText con la fuente del eje, una vez por gráfico y no por etiqueta) en lugar del hueco fijo de 70 px; un test unitario cubre el cálculo",
+        "Las etiquetas no se solapan en móvil ni en escritorio con fechas largas (año incluido) y con el tamaño de letra del navegador aumentado",
+        "Una captura móvil con 3000 repostajes muestra que las etiquetas no se solapan",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": false,
       "status": "pending"
     }
   ]
