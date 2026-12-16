@@ -9,7 +9,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: 'bg-primary text-primary-foreground',
-        accent: 'bg-accent text-accent-foreground hover:bg-accent-strong',
+        // Inset ring instead of a border: it outlines the mint fill against a white card without changing the size.
+        accent: 'bg-accent text-accent-foreground inset-ring inset-ring-accent-strong hover:bg-accent-strong',
         outline: 'border bg-card text-foreground',
         ghost: 'text-muted-foreground hover:translate-y-0 hover:bg-muted hover:text-foreground',
         destructive: 'bg-destructive text-white',
