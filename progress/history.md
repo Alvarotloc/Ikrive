@@ -1329,3 +1329,13 @@
 - **Avisos aceptados:** el primer fotograma en el móvil pinta 5 etiquetas antes de medir; la última etiqueta no siempre es la del último punto.
 - **Gate 2:** «merge» → PR.
 - **Reapertura (CI del PR #129):** `keeps the key figures and the category chart with a long history` superó el timeout de 5 s en la CI (5101 ms); los `ERROR [Better Auth]` del log eran stderr esperado de los tests de OIDC. Solo cambian los tests: cada uno monta la sección una vez, fixture `mediumHistory` (120 tramos y 120 meses) donde basta una serie larga, y R9 compara con valores fijos. El más lento baja de 1571 a 657 ms en local; con el código revertido fallan 4 tests. La primera vuelta del implementer lanzó varias ejecuciones de vitest a la vez y agotó la RAM del humano; se relanzó con una sola ejecución y `--maxWorkers=4`. Revisión APPROVED. web 1140. Gate 2: «merge» → push al PR.
+
+## 2026-12-16 — #130 accent-button-contrast
+
+- **Rama:** `feat/accent-button-contrast`. `sdd: false`, sin spec ni Gate 1.
+- **Hallazgo:** el texto del botón accent ya cumplía AA (claro 9.00 / hover 7.58; oscuro 8.43 / hover 6.60). Lo que se veía flojo en móvil era el relleno menta contra la tarjeta blanca (1.31:1). El humano eligió la opción 1: borde sutil, sin cambiar colores del tema.
+- **Cambios:** variante `accent` de `button.tsx` con `inset-ring inset-ring-accent-strong` (box-shadow interior de 1 px, no cambia el tamaño). Borde frente a `card`: 1.56 en claro, 1.83 en oscuro. Afecta a los 11 usos del botón accent.
+- **Tests:** `apps/web/src/theme-contrast.test.ts` (lee `index.css`, contraste WCAG del texto y del borde frente a `card`/`background`) y `components/ui/button.test.tsx`. web 1155, api 955, shared 387, db 3, e2e 6, mobile 45; checks ejecutados de uno en uno con `--maxWorkers=4` por la restricción de CPU.
+- **Revisión:** APPROVED (`progress/review_accent-button-contrast.md`).
+- **Avisos aceptados:** el borde no llega a 3:1 (WCAG 1.4.11, no obligatorio aquí); en hover el borde se funde con el relleno; solo hay capturas de Ajustes; Biome ignora `components/ui`.
+- **Gate 2:** «merge» → PR.
