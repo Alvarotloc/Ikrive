@@ -1,8 +1,10 @@
 import { DEFAULT_USER_SETTINGS, type FuelType, type VehicleStats } from '@ikrive/shared';
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Suspense } from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MockRoutes, mockApi, renderWithProviders } from '@/test/render';
+import { createStatsFormatters } from './format';
+import { longSeriesTickCount } from './series-density';
 import { VehicleStatsSection } from './vehicle-stats-section';
 
 // Testing Library normalizes the rendered text (the non-breaking space before the symbol becomes a
@@ -59,6 +61,48 @@ const withData: VehicleStats = {
   },
 };
 
+/** `YYYY-MM-DD` plus `days`, in UTC. */
+const addDays = (iso: string, days: number) =>
+  new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+/** `YYYY-MM` plus `months`. */
+const addMonths = (month: string, months: number) => {
+  const [year, index] = month.split('-').map(Number) as [number, number];
+  const total = year * 12 + index - 1 + months;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+};
+
+/**
+ * About 3000 refuels over 20 years: the key figures and the category spending of `withData`, 3000
+ * consecutive segments, each with its own distance and consumption, and 240 months.
+ */
+const longHistory: VehicleStats = {
+  ...withData,
+  series: {
+    consumptionBySegment: Array.from({ length: 3000 }, (_, i) => {
+      const distance = 300 + i;
+      const consumption = 3 + i / 100;
+      return {
+        startDate: addDays('2006-01-01', i * 2),
+        endDate: addDays('2006-01-01', i * 2 + 2),
+        distance,
+        quantity: Math.round(distance * consumption) / 100,
+        consumption,
+      };
+    }),
+    distanceByMonth: Array.from({ length: 240 }, (_, i) => ({
+      month: addMonths('2006-01', i),
+      distance: 1_000 + i,
+    })),
+    // Every third month has no maintenance: Recharts draws no bar for a 0.
+    spendingByMonth: Array.from({ length: 240 }, (_, i) => ({
+      month: addMonths('2006-01', i),
+      fuel: 50 + i,
+      maintenance: i % 3 === 0 ? 0 : 20 + i,
+      expenses: 10 + i,
+    })),
+  },
+};
+
 /** A vehicle with no readings, refuels nor maintenance, only a purchase price. */
 const withoutData: VehicleStats = {
   distance: { driven: null, perYear: null, perMonth: null },
@@ -107,7 +151,13 @@ beforeAll(async () => {
   vi.unstubAllGlobals();
 });
 
+/** Width of every chart container as the fake ResizeObserver reports it. */
+let observedWidth = 480;
+/** Width of the plot area of a time series chart 480 px wide: minus the Y axis (56) and the margins (10). */
+const DEFAULT_PLOT_WIDTH = 414;
+
 beforeEach(() => {
+  observedWidth = 480;
   // jsdom has no layout: every element measures 0×0, so Recharts' ResponsiveContainer would draw
   // nothing. This ResizeObserver reports a chart-sized box instead (the setup unstubs it).
   vi.stubGlobal(
@@ -117,7 +167,7 @@ beforeEach(() => {
         private readonly callback: (entries: { contentRect: { width: number; height: number } }[]) => void,
       ) {}
       observe() {
-        this.callback([{ contentRect: { width: 480, height: 240 } }]);
+        this.callback([{ contentRect: { width: observedWidth, height: 240 } }]);
       }
       unobserve() {}
       disconnect() {}
@@ -280,5 +330,209 @@ describe('VehicleStatsSection', () => {
     expect(figure.querySelectorAll('.recharts-bar')).toHaveLength(3);
     const legend = [...figure.querySelectorAll('.recharts-legend-item-text')];
     expect(legend.map((item) => item.textContent)).toEqual(['Combustible', 'Mantenimiento', 'Otros gastos']);
+  });
+});
+
+// The formatters of the charts with the default settings (Spanish, km, EUR, gasoline).
+const statsFormat = createStatsFormatters({
+  locale: 'es',
+  currency: 'EUR',
+  distanceUnit: 'km',
+  quantityUnitLabel: 'L',
+});
+const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeZone: 'UTC' });
+const formatDate = (iso: string) => dateFormat.format(new Date(`${iso}T00:00:00Z`));
+const formatDistance = (value: number) =>
+  `${new Intl.NumberFormat('es', { maximumFractionDigits: 0 }).format(value)} km`;
+const normalize = (text: string | null | undefined) => (text ?? '').replace(/\s/g, ' ');
+
+type Segment = VehicleStats['series']['consumptionBySegment'][number];
+type SpendingMonth = VehicleStats['series']['spendingByMonth'][number];
+
+/** The date range of a segment as its tooltip shows it. */
+const segmentRange = (segment: Segment) =>
+  `${formatDate(segment.startDate)} – ${formatDate(segment.endDate)}`;
+
+const pointDots = (figure: HTMLElement) => figure.querySelectorAll('.recharts-line-dots circle');
+const xAxisTicks = (figure: HTMLElement) =>
+  figure.querySelectorAll('.recharts-xAxis .recharts-cartesian-axis-tick');
+const barRectangles = (figure: HTMLElement) => figure.querySelectorAll('.recharts-bar-rectangle');
+
+/** A chart once Recharts has drawn it. */
+async function chart(name: string) {
+  const figure = await screen.findByRole('figure', { name });
+  await waitFor(() => expect(figure.querySelector('.recharts-wrapper svg')).not.toBeNull());
+  return figure;
+}
+
+/** Moves the pointer over the middle of a chart and returns its tooltip once it shows. */
+async function hover(figure: HTMLElement) {
+  fireEvent.mouseMove(figure.querySelector('.recharts-wrapper') as HTMLElement, {
+    clientX: 240,
+    clientY: 120,
+  });
+  const label = await waitFor(() => {
+    const element = figure.querySelector('.recharts-tooltip-wrapper .recharts-tooltip-label');
+    expect(element?.textContent).toBeTruthy();
+    return element as HTMLElement;
+  });
+  const items = [...figure.querySelectorAll('.recharts-tooltip-wrapper .recharts-tooltip-item')];
+  return { label: normalize(label.textContent), items: items.map((item) => normalize(item.textContent)) };
+}
+
+/** The tooltip of «Consumo por tramo» and the segment of `segments` it belongs to, found by its dates. */
+async function hoverSegment(segments: Segment[]) {
+  const tooltip = await hover(await chart('Consumo por tramo'));
+  const segment = segments.find((candidate) => tooltip.label.startsWith(segmentRange(candidate)));
+  expect(segment).toBeDefined();
+  return { tooltip, segment: segment as Segment };
+}
+
+/** What the tooltip of a segment shows: its dates and distance, then its consumption. */
+const segmentTooltip = (segment: Segment) => ({
+  label: `${segmentRange(segment)}${formatDistance(segment.distance)}`,
+  items: [`Consumo : ${statsFormat.consumption(segment.consumption)}`],
+});
+
+const keyFigures = [
+  'Distancia al año',
+  'Consumo medio',
+  'Combustible por km',
+  'Mantenimiento por km',
+  'Otros gastos por km',
+  'Coste total',
+];
+
+describe('VehicleStatsSection with a long history', () => {
+  it('does not paint a dot per segment with 3000 segments', async () => {
+    setup(longHistory);
+
+    const figure = await chart('Consumo por tramo');
+    expect(figure.querySelector('svg')).not.toBeNull();
+    expect(figure.querySelector('.recharts-line-curve')).not.toBeNull();
+    expect(pointDots(figure)).toHaveLength(0);
+    expect(xAxisTicks(figure).length).toBeGreaterThan(0);
+    expect(xAxisTicks(figure).length).toBeLessThanOrEqual(longSeriesTickCount(DEFAULT_PLOT_WIDTH));
+  });
+
+  it('paints a dot of radius 3 per segment with few segments', async () => {
+    setup(withData);
+
+    const consumption = await chart('Consumo por tramo');
+    const dots = [...pointDots(consumption)];
+    expect(dots).toHaveLength(2);
+    for (const dot of dots) expect(dot).toHaveAttribute('r', '3');
+    // Recharts' default interval: one label per point while they fit.
+    for (const name of ['Distancia por mes', 'Consumo por tramo', 'Gasto por mes']) {
+      expect(xAxisTicks(await chart(name))).toHaveLength(2);
+    }
+  });
+
+  it('shows the segment tooltip of a short series', async () => {
+    setup(withData);
+
+    const { tooltip, segment } = await hoverSegment(withData.series.consumptionBySegment);
+    // The reference format: dates, distance and consumption of the segment.
+    expect(segment).toBe(withData.series.consumptionBySegment[0]);
+    expect(tooltip).toEqual({ label: '5 ene 2025 – 1 feb 2025640 km', items: ['Consumo : 6,44 L/100 km'] });
+    expect(tooltip).toEqual(segmentTooltip(segment));
+  });
+
+  it('shows the same segment tooltip with 3000 segments', async () => {
+    setup(longHistory);
+
+    const { tooltip, segment } = await hoverSegment(longHistory.series.consumptionBySegment);
+    // Distances and consumptions are different in every segment: they are those of the hovered one.
+    expect(tooltip).toEqual(segmentTooltip(segment));
+  });
+
+  it('keeps one bar per month and its tooltip with 240 months', async () => {
+    setup(longHistory);
+    const { distanceByMonth, spendingByMonth } = longHistory.series;
+
+    const distance = await chart('Distancia por mes');
+    expect(barRectangles(distance)).toHaveLength(distanceByMonth.length);
+    expect(xAxisTicks(distance).length).toBeLessThanOrEqual(longSeriesTickCount(DEFAULT_PLOT_WIDTH));
+
+    const spending = await chart('Gasto por mes');
+    const nonZero = spendingByMonth.flatMap(({ fuel, maintenance, expenses }) =>
+      [fuel, maintenance, expenses].filter((value) => value !== 0),
+    );
+    expect(barRectangles(spending)).toHaveLength(nonZero.length);
+    expect(xAxisTicks(spending).length).toBeLessThanOrEqual(longSeriesTickCount(DEFAULT_PLOT_WIDTH));
+
+    const tooltip = await hover(spending);
+    const month = spendingByMonth.find((candidate) => tooltip.label === statsFormat.month(candidate.month));
+    expect(month).toBeDefined();
+    const { fuel, maintenance, expenses } = month as SpendingMonth;
+    expect(tooltip.items).toEqual([
+      `Combustible : ${money(fuel)}`,
+      `Mantenimiento : ${money(maintenance)}`,
+      `Otros gastos : ${money(expenses)}`,
+    ]);
+  });
+
+  it('fits the X axis labels to the chart width', async () => {
+    const timeSeries = ['Distancia por mes', 'Consumo por tramo', 'Gasto por mes'];
+    const tickCounts = async () => {
+      const counts: number[] = [];
+      for (const name of timeSeries) counts.push(xAxisTicks(await chart(name)).length);
+      return counts;
+    };
+
+    // A phone: the plot area is 266 − 56 − 10 = 200 px, room for 2 labels.
+    observedWidth = 266;
+    setup(longHistory);
+    expect(await tickCounts()).toEqual([2, 2, 2]);
+    cleanup();
+
+    // A wide screen: 934 px, more than the 6 labels at most.
+    observedWidth = 1000;
+    setup(longHistory);
+    expect(await tickCounts()).toEqual([6, 6, 6]);
+    cleanup();
+
+    // A short series keeps Recharts' default: one label per point.
+    observedWidth = 266;
+    setup(withData);
+    expect(await tickCounts()).toEqual([2, 2, 2]);
+  });
+
+  it('draws the plot area as wide as the X axis calculation assumes', async () => {
+    // Recharts clips the plot area to this rectangle: its width is the container minus the Y axis and the margins.
+    const plotArea = async (name: string) => {
+      const rect = (await chart(name)).querySelector('.recharts-wrapper svg defs clipPath rect');
+      return { x: Number(rect?.getAttribute('x')), width: Number(rect?.getAttribute('width')) };
+    };
+    const timeSeries = ['Distancia por mes', 'Consumo por tramo', 'Gasto por mes'];
+
+    setup(longHistory);
+    for (const name of timeSeries) expect(await plotArea(name)).toEqual({ x: 61, width: DEFAULT_PLOT_WIDTH });
+    cleanup();
+
+    observedWidth = 266;
+    setup(longHistory);
+    for (const name of timeSeries) expect(await plotArea(name)).toEqual({ x: 61, width: 200 });
+  });
+
+  it('keeps the key figures and the category chart with a long history', async () => {
+    const figures = async () => {
+      const texts: string[] = [];
+      for (const label of keyFigures) texts.push(normalize((await metric(label)).textContent));
+      const categories = await chart('Gasto por categoría');
+      const ticks = [
+        ...categories.querySelectorAll('.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'),
+      ];
+      return { texts, categories: ticks.map((tick) => tick.textContent) };
+    };
+
+    setup(withData);
+    const short = await figures();
+    cleanup();
+
+    setup(longHistory);
+    const long = await figures();
+    expect(long).toEqual(short);
+    expect(long.categories).toEqual(['Seguro', 'Neumáticos', 'Aceite', 'Varios']);
   });
 });
