@@ -19,7 +19,9 @@ CUANDO el usuario pasa el puntero sobre «Consumo por tramo» con una serie larg
 El sistema DEBE pasar a cada gráfico su serie completa, sin agregar, muestrear ni recortar puntos.
 
 ## R5
-MIENTRAS la serie de «Consumo por tramo», «Distancia por mes» o «Gasto por mes» sea larga, el sistema DEBE pintar como mucho 6 etiquetas en su eje X.
+MIENTRAS la serie de «Consumo por tramo», «Distancia por mes» o «Gasto por mes» sea larga, el sistema DEBE pintar en su eje X como mucho N etiquetas, con N = ⌊ancho medido del área de trazado / 70 px⌋ acotado entre 2 y 6.
+
+«Área de trazado»: el ancho del `ResponsiveContainer` menos el eje Y (56 px) y los márgenes laterales del gráfico (5 + 5 px). Historial: 6 etiquetas fijas → 4 fijas → según el ancho (decisiones del humano del 2026-12-16, ver la decisión 3 del design).
 
 ## R6
 MIENTRAS la serie de un gráfico sea corta, el sistema DEBE elegir las etiquetas de su eje X como ahora (`interval` por defecto de Recharts, `preserveEnd`).
