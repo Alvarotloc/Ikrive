@@ -103,6 +103,20 @@ const longHistory: VehicleStats = {
   },
 };
 
+/**
+ * A long history that is lighter to draw than `longHistory`, for the tests that need a long series (more than
+ * `LONG_SERIES_THRESHOLD` points) but not 3000 segments: 120 segments and 120 months. 120 is a multiple of
+ * 2, 5 and 6, so the X axis shows exactly the labels that fit (`interval` = 120 / labels − 1).
+ */
+const mediumHistory: VehicleStats = {
+  ...longHistory,
+  series: {
+    consumptionBySegment: longHistory.series.consumptionBySegment.slice(0, 120),
+    distanceByMonth: longHistory.series.distanceByMonth.slice(0, 120),
+    spendingByMonth: longHistory.series.spendingByMonth.slice(0, 120),
+  },
+};
+
 /** A vehicle with no readings, refuels nor maintenance, only a purchase price. */
 const withoutData: VehicleStats = {
   distance: { driven: null, perYear: null, perMonth: null },
@@ -472,67 +486,79 @@ describe('VehicleStatsSection with a long history', () => {
     ]);
   });
 
-  it('fits the X axis labels to the chart width', async () => {
-    const timeSeries = ['Distancia por mes', 'Consumo por tramo', 'Gasto por mes'];
-    const tickCounts = async () => {
-      const counts: number[] = [];
-      for (const name of timeSeries) counts.push(xAxisTicks(await chart(name)).length);
-      return counts;
-    };
+  // One mount per test: drawing the four charts is most of the time of each test and a CI runner is about
+  // four times slower than a laptop, so two mounts in one test came close to its 5 s timeout.
+  const timeSeries = ['Distancia por mes', 'Consumo por tramo', 'Gasto por mes'];
+  const tickCounts = async () => {
+    const counts: number[] = [];
+    for (const name of timeSeries) counts.push(xAxisTicks(await chart(name)).length);
+    return counts;
+  };
 
+  it.each([
     // A phone: the plot area is 266 − 56 − 10 = 200 px, room for 2 labels.
-    observedWidth = 266;
-    setup(longHistory);
-    expect(await tickCounts()).toEqual([2, 2, 2]);
-    cleanup();
-
+    { width: 266, labels: 2 },
     // A wide screen: 934 px, more than the 6 labels at most.
-    observedWidth = 1000;
-    setup(longHistory);
-    expect(await tickCounts()).toEqual([6, 6, 6]);
-    cleanup();
+    { width: 1000, labels: 6 },
+  ])('fits the X axis labels to the chart width ($width px)', async ({ width, labels }) => {
+    observedWidth = width;
+    setup(mediumHistory);
+    expect(await tickCounts()).toEqual([labels, labels, labels]);
+  });
 
-    // A short series keeps Recharts' default: one label per point.
+  it("keeps Recharts' default X axis labels on a short series at the chart width", async () => {
+    // One label per point, also where a long series would show 2.
     observedWidth = 266;
     setup(withData);
     expect(await tickCounts()).toEqual([2, 2, 2]);
   });
 
-  it('draws the plot area as wide as the X axis calculation assumes', async () => {
-    // Recharts clips the plot area to this rectangle: its width is the container minus the Y axis and the margins.
-    const plotArea = async (name: string) => {
-      const rect = (await chart(name)).querySelector('.recharts-wrapper svg defs clipPath rect');
-      return { x: Number(rect?.getAttribute('x')), width: Number(rect?.getAttribute('width')) };
-    };
-    const timeSeries = ['Distancia por mes', 'Consumo por tramo', 'Gasto por mes'];
+  it.each([
+    { width: 480, plotWidth: DEFAULT_PLOT_WIDTH },
+    { width: 266, plotWidth: 200 },
+  ])(
+    'draws the plot area as wide as the X axis calculation assumes ($width px)',
+    async ({ width, plotWidth }) => {
+      // Recharts clips the plot area to this rectangle: its width is the container minus the Y axis and the margins.
+      const plotArea = async (name: string) => {
+        const rect = (await chart(name)).querySelector('.recharts-wrapper svg defs clipPath rect');
+        return { x: Number(rect?.getAttribute('x')), width: Number(rect?.getAttribute('width')) };
+      };
 
-    setup(longHistory);
-    for (const name of timeSeries) expect(await plotArea(name)).toEqual({ x: 61, width: DEFAULT_PLOT_WIDTH });
-    cleanup();
-
-    observedWidth = 266;
-    setup(longHistory);
-    for (const name of timeSeries) expect(await plotArea(name)).toEqual({ x: 61, width: 200 });
-  });
+      observedWidth = width;
+      setup(mediumHistory);
+      for (const name of timeSeries) expect(await plotArea(name)).toEqual({ x: 61, width: plotWidth });
+    },
+  );
 
   it('keeps the key figures and the category chart with a long history', async () => {
-    const figures = async () => {
-      const texts: string[] = [];
-      for (const label of keyFigures) texts.push(normalize((await metric(label)).textContent));
-      const categories = await chart('Gasto por categoría');
-      const ticks = [
-        ...categories.querySelectorAll('.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'),
-      ];
-      return { texts, categories: ticks.map((tick) => tick.textContent) };
+    setup(mediumHistory);
+
+    // The figures of `withData`, the same as with its short series.
+    const values: Record<string, string> = {
+      'Distancia al año': '14.600 km',
+      'Consumo medio': '6,54 L/100 km',
+      'Combustible por km': `${money(0.085, 'EUR', { min: 2, max: 3 })}/km`,
+      'Mantenimiento por km': `${money(0.041, 'EUR', { min: 2, max: 3 })}/km`,
+      'Otros gastos por km': `${money(0.045, 'EUR', { min: 2, max: 3 })}/km`,
+      'Coste total': money(20_058.7),
     };
+    for (const label of keyFigures) {
+      expect(await within(await metric(label)).findByText(values[label] as string)).toBeInTheDocument();
+    }
+    expect(
+      within(await metric('Coste total')).getByText(
+        `Compra ${money(18_000)} · combustible ${money(1_020.5)} · mantenimiento ${money(494.4)} · otros gastos ${money(543.8)}`,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('—')).not.toBeInTheDocument();
 
-    setup(withData);
-    const short = await figures();
-    cleanup();
-
-    setup(longHistory);
-    const long = await figures();
-    expect(long).toEqual(short);
-    expect(long.categories).toEqual(['Seguro', 'Neumáticos', 'Aceite', 'Varios']);
+    const categories = await chart('Gasto por categoría');
+    const ticks = [
+      ...categories.querySelectorAll('.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value'),
+    ];
+    expect(ticks.map((tick) => tick.textContent)).toEqual(['Seguro', 'Neumáticos', 'Aceite', 'Varios']);
+    expect(within(categories).getByText('Mantenimiento')).toBeInTheDocument();
+    expect(within(categories).getByText('Otros gastos')).toBeInTheDocument();
   });
 });
