@@ -1,5 +1,5 @@
 import type { FuelType, VehicleStats } from '@ikrive/shared';
-import { type CSSProperties, type ReactNode, useId } from 'react';
+import { type CSSProperties, type ReactNode, useCallback, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Bar,
@@ -14,11 +14,26 @@ import {
   YAxis,
 } from 'recharts';
 import { categorySpendingRows } from './category-spending';
+import { seriesDensity } from './series-density';
 import { useStatsFormat } from './use-stats-format';
 
 const CHART_HEIGHT = 240;
 // The first paint uses this size until the container is measured (and in jsdom, which never measures it).
 const INITIAL_DIMENSION = { width: 480, height: CHART_HEIGHT };
+/** Width of the Y axis of the three time series charts. */
+const Y_AXIS_WIDTH = 56;
+/** Left and right margins of the three time series charts together (5 + 5 px). */
+const CHART_MARGIN_X = 10;
+/** Margins of the three time series charts: set here so that `usePlotWidth` does not rely on Recharts' default. */
+const TIME_SERIES_MARGIN = { top: 5, right: CHART_MARGIN_X / 2, bottom: 5, left: CHART_MARGIN_X / 2 };
+
+/** Width of the plot area (the container minus the Y axis and the side margins), and the callback that measures it. */
+function usePlotWidth(): [number, (width: number) => void] {
+  const [plotWidth, setPlotWidth] = useState(INITIAL_DIMENSION.width - Y_AXIS_WIDTH - CHART_MARGIN_X);
+  // React does not render again when the width has not changed.
+  const onResize = useCallback((width: number) => setPlotWidth(width - Y_AXIS_WIDTH - CHART_MARGIN_X), []);
+  return [plotWidth, onResize];
+}
 
 /** Height of a row of «Spending per category»: below it the axis would skip category names. */
 const CATEGORY_ROW_HEIGHT = 22;
@@ -54,6 +69,7 @@ export function ChartFigure({
   empty,
   emptyText,
   height = CHART_HEIGHT,
+  onResize,
   children,
 }: {
   title: string;
@@ -61,6 +77,8 @@ export function ChartFigure({
   emptyText: string;
   /** Height of the chart, `CHART_HEIGHT` by default. */
   height?: number;
+  /** Called with the measured width of the chart container. */
+  onResize?: (width: number) => void;
   children: ReactNode;
 }) {
   // Not every browser (nor jsdom) names a figure after its caption: link them explicitly.
@@ -76,7 +94,12 @@ export function ChartFigure({
       {empty ? (
         <p className="py-3 text-sm text-muted-foreground">{emptyText}</p>
       ) : (
-        <ResponsiveContainer width="100%" height={height} initialDimension={{ ...INITIAL_DIMENSION, height }}>
+        <ResponsiveContainer
+          width="100%"
+          height={height}
+          initialDimension={{ ...INITIAL_DIMENSION, height }}
+          onResize={(width) => onResize?.(width)}
+        >
           {children}
         </ResponsiveContainer>
       )}
@@ -93,6 +116,13 @@ export function StatsCharts({ stats, fuelType }: { stats: VehicleStats; fuelType
   const format = useStatsFormat(fuelType);
   const { distanceByMonth, consumptionBySegment, spendingByMonth } = stats.series;
   const byCategory = categorySpendingRows(stats.spending, t);
+  const [distanceWidth, onDistanceResize] = usePlotWidth();
+  const [consumptionWidth, onConsumptionResize] = usePlotWidth();
+  const [spendingWidth, onSpendingResize] = usePlotWidth();
+  // Long histories keep every point, but drop the dots, the entry animation and the labels that do not fit.
+  const distance = seriesDensity(distanceByMonth.length, distanceWidth);
+  const consumption = seriesDensity(consumptionBySegment.length, consumptionWidth);
+  const spending = seriesDensity(spendingByMonth.length, spendingWidth);
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -100,11 +130,24 @@ export function StatsCharts({ stats, fuelType }: { stats: VehicleStats; fuelType
         title={t('stats.charts.distanceByMonth')}
         empty={distanceByMonth.length === 0}
         emptyText={t('stats.empty.distanceByMonth')}
+        onResize={onDistanceResize}
       >
-        <BarChart data={distanceByMonth}>
+        <BarChart data={distanceByMonth} margin={TIME_SERIES_MARGIN}>
           <CartesianGrid vertical={false} stroke={COLORS.grid} />
-          <XAxis dataKey="month" tickFormatter={format.month} tick={tick} {...axis} />
-          <YAxis tickFormatter={format.number} tick={tick} width={56} allowDecimals={false} {...axis} />
+          <XAxis
+            dataKey="month"
+            tickFormatter={format.month}
+            tick={tick}
+            interval={distance.interval}
+            {...axis}
+          />
+          <YAxis
+            tickFormatter={format.number}
+            tick={tick}
+            width={Y_AXIS_WIDTH}
+            allowDecimals={false}
+            {...axis}
+          />
           <Tooltip
             contentStyle={tooltipStyle}
             cursor={tooltipCursor}
@@ -116,6 +159,7 @@ export function StatsCharts({ stats, fuelType }: { stats: VehicleStats; fuelType
             name={t('stats.series.distance')}
             fill={COLORS.primary}
             radius={[4, 4, 0, 0]}
+            isAnimationActive={distance.animate}
           />
         </BarChart>
       </ChartFigure>
@@ -124,11 +168,24 @@ export function StatsCharts({ stats, fuelType }: { stats: VehicleStats; fuelType
         title={t('stats.charts.consumptionBySegment')}
         empty={consumptionBySegment.length === 0}
         emptyText={t('stats.empty.consumptionBySegment')}
+        onResize={onConsumptionResize}
       >
-        <LineChart data={consumptionBySegment}>
+        <LineChart data={consumptionBySegment} margin={TIME_SERIES_MARGIN}>
           <CartesianGrid vertical={false} stroke={COLORS.grid} />
-          <XAxis dataKey="endDate" tickFormatter={format.shortDate} tick={tick} {...axis} />
-          <YAxis tickFormatter={format.number} tick={tick} width={56} allowDecimals={false} {...axis} />
+          <XAxis
+            dataKey="endDate"
+            tickFormatter={format.shortDate}
+            tick={tick}
+            interval={consumption.interval}
+            {...axis}
+          />
+          <YAxis
+            tickFormatter={format.number}
+            tick={tick}
+            width={Y_AXIS_WIDTH}
+            allowDecimals={false}
+            {...axis}
+          />
           <Tooltip
             contentStyle={tooltipStyle}
             labelFormatter={(_, payload) => {
@@ -149,7 +206,8 @@ export function StatsCharts({ stats, fuelType }: { stats: VehicleStats; fuelType
             name={t('stats.series.consumption')}
             stroke={COLORS.primary}
             strokeWidth={2}
-            dot={{ r: 3, fill: COLORS.primary }}
+            dot={consumption.long ? false : { r: 3, fill: COLORS.primary }}
+            isAnimationActive={consumption.animate}
             type="linear"
           />
         </LineChart>
@@ -159,11 +217,18 @@ export function StatsCharts({ stats, fuelType }: { stats: VehicleStats; fuelType
         title={t('stats.charts.spendingByMonth')}
         empty={spendingByMonth.length === 0}
         emptyText={t('stats.empty.spendingByMonth')}
+        onResize={onSpendingResize}
       >
-        <BarChart data={spendingByMonth}>
+        <BarChart data={spendingByMonth} margin={TIME_SERIES_MARGIN}>
           <CartesianGrid vertical={false} stroke={COLORS.grid} />
-          <XAxis dataKey="month" tickFormatter={format.month} tick={tick} {...axis} />
-          <YAxis tickFormatter={format.number} tick={tick} width={56} {...axis} />
+          <XAxis
+            dataKey="month"
+            tickFormatter={format.month}
+            tick={tick}
+            interval={spending.interval}
+            {...axis}
+          />
+          <YAxis tickFormatter={format.number} tick={tick} width={Y_AXIS_WIDTH} {...axis} />
           <Tooltip
             contentStyle={tooltipStyle}
             cursor={tooltipCursor}
@@ -175,12 +240,19 @@ export function StatsCharts({ stats, fuelType }: { stats: VehicleStats; fuelType
             wrapperStyle={{ fontSize: 13 }}
             formatter={(value) => <span style={{ color: 'var(--color-foreground)' }}>{value}</span>}
           />
-          <Bar dataKey="fuel" name={t('stats.series.fuel')} stackId="spending" fill={COLORS.fuel} />
+          <Bar
+            dataKey="fuel"
+            name={t('stats.series.fuel')}
+            stackId="spending"
+            fill={COLORS.fuel}
+            isAnimationActive={spending.animate}
+          />
           <Bar
             dataKey="maintenance"
             name={t('stats.series.maintenance')}
             stackId="spending"
             fill={COLORS.maintenance}
+            isAnimationActive={spending.animate}
           />
           <Bar
             dataKey="expenses"
@@ -188,6 +260,7 @@ export function StatsCharts({ stats, fuelType }: { stats: VehicleStats; fuelType
             stackId="spending"
             fill={COLORS.expenses}
             radius={[4, 4, 0, 0]}
+            isAnimationActive={spending.animate}
           />
         </BarChart>
       </ChartFigure>
