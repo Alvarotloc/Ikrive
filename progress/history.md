@@ -1328,3 +1328,4 @@
 - **Tests:** web 1137, api 955, shared 387, db 3, e2e 6. `pnpm harness --full` en verde.
 - **Avisos aceptados:** el primer fotograma en el móvil pinta 5 etiquetas antes de medir; la última etiqueta no siempre es la del último punto.
 - **Gate 2:** «merge» → PR.
+- **Reapertura (CI del PR #129):** `keeps the key figures and the category chart with a long history` superó el timeout de 5 s en la CI (5101 ms); los `ERROR [Better Auth]` del log eran stderr esperado de los tests de OIDC. Solo cambian los tests: cada uno monta la sección una vez, fixture `mediumHistory` (120 tramos y 120 meses) donde basta una serie larga, y R9 compara con valores fijos. El más lento baja de 1571 a 657 ms en local; con el código revertido fallan 4 tests. La primera vuelta del implementer lanzó varias ejecuciones de vitest a la vez y agotó la RAM del humano; se relanzó con una sola ejecución y `--maxWorkers=4`. Revisión APPROVED. web 1140. Gate 2: «merge» → push al PR.

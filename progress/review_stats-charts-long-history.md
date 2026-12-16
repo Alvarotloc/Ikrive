@@ -2,6 +2,46 @@
 
 **Veredicto:** APPROVED
 
+## Reapertura (2026-12-16): tests largos cerca del timeout en la CI
+
+Se revisa solo el diff sin commitear: `apps/web/src/features/stats/vehicle-stats-section.test.tsx`, el cambio de `feature_list.json` (#129 de `done` a `in_progress`), `progress/current.md` y la sección nueva de `progress/impl_stats-charts-long-history.md`.
+
+### Alcance
+- [x] `git diff HEAD --stat -- apps packages docker` muestra un solo fichero, el test. No hay cambios en el código de producción.
+- [x] No se sube ningún timeout. El diff no añade `timeout`, `testTimeout` ni un tercer argumento a `it`/`it.each`. La configuración de vitest no cambia.
+- [x] `feature_list.json` solo cambia el `status` de #129.
+
+### Trazabilidad requirements ↔ tests, después del cambio
+- R1: [x] `does not paint a dot per segment with 3000 segments`. Sin cambios y con `longHistory`.
+- R2: [x] `paints a dot of radius 3 per segment with few segments`. Sin cambios.
+- R3: [x] `shows the same segment tooltip with 3000 segments` y `shows the segment tooltip of a short series`. Sin cambios.
+- R4/R8: [x] `keeps one bar per month and its tooltip with 240 months`. Sin cambios y con `longHistory`.
+- R5: [x] `fits the X axis labels to the chart width (266 px)` → exactamente `[2,2,2]`, y `(1000 px)` → `[6,6,6]`. Coinciden con N = ⌊(ancho − 66) / 70⌋ acotado entre 2 y 6: 200/70 → 2 y 934/70 → 13, que se acota a 6. Con 120 puntos, `interval` = ⌈120/N⌉ − 1, así que salen exactamente N etiquetas. Área de trazado: `draws the plot area … (480 px)` → `{x: 61, width: 414}` y `(266 px)` → `{x: 61, width: 200}`, en los tres gráficos temporales. Afirman lo mismo que antes.
+- R6: [x] `keeps Recharts' default X axis labels on a short series at the chart width`. Con `withData` a 266 px salen `[2,2,2]`: es el mismo caso que antes, ahora como test aparte. También lo cubre `series-density.test.ts`, que no cambia.
+- R7: [x] `series-density.test.ts`, que no cambia.
+- R9: [x] `keeps the key figures and the category chart with a long history`. Ahora no compara con un montaje de `withData`, sino con los valores literales de `withData`. Comprueba las seis cifras con su formato (`14.600 km`, `6,54 L/100 km`, €/km a 3 decimales, coste total), el desglose completo del coste total, que no aparece ninguna «—», las categorías del eje Y en orden y la leyenda. Es igual de estricto que antes: cualquier cambio en una cifra o en una categoría con el historial largo hace fallar el test. Además, ya no depende de que el montaje corto sea correcto. Los literales coinciden con los del primer test del fichero (allí en mi/USD) y con los datos de `withData`, que `longHistory` y `mediumHistory` heredan con `...`.
+- R10: [x] El implementer pasó `pnpm harness --full` en verde (web 1140 tests). Por el límite de recursos, no lo he repetido. Lo pasará el leader antes del merge.
+
+### `mediumHistory`
+- [x] Tiene 120 tramos y 120 meses, más del doble de `LONG_SERIES_THRESHOLD` (60). Así entra en la rama `long` de `seriesDensity`, que es lo que prueban R5, el área de trazado y R9. La cobertura con 3000 tramos y 240 meses se mantiene en R1, R3 y R4/R8, que siguen usando `longHistory`.
+- [x] Que 120 sea múltiplo de 2 y de 6 hace exacta la igualdad de R5. Con 3000 y 240 también lo era, así que la afirmación no se debilita.
+
+### Sigue fallando con el código revertido
+- [x] El informe del implementer dice que, con `stats-charts.tsx` de `main`, fallan los dos casos de R5 (`[40,40,40]` y `[120,120,120]`), R1 y R4/R8, y que el diff del fichero quedó vacío al restaurarlo. Lo he comprobado sobre el código: en `main` los gráficos usan `interval` `preserveEnd` y pintan los puntos, así que con 120 puntos salen muchas más de 2 o 6 etiquetas. `git status` confirma que `stats-charts.tsx` no tiene cambios. No he repetido la mutación, porque mi rol no me permite modificar ficheros en `apps/`, ni siquiera de forma temporal.
+- R9 y los tests del área de trazado pasan también con `main`, como en la revisión anterior. Es lo esperado: R9 es un requisito de no regresión, y el área de trazado protege T16 frente a cambios futuros.
+
+### Ejecución
+Hice una sola ejecución, `vitest run src/features/stats/vehicle-stats-section.test.tsx --maxWorkers=4`, con `pgrep -f vitest` vacío antes y después. Pasaron los 20 tests en 10,53 s. El test más lento fue el de R9, con 667 ms; antes tardaba 1223 ms en local y 5101 ms en la CI. Todos los tests montan la sección una sola vez.
+
+### Hallazgos
+Ninguno.
+
+### Avisos para el humano (no bloquean)
+- La estimación de unos 2,8 s en la CI para el test más lento es una extrapolación del implementer (×4,2). Se confirmará cuando vuelva a pasar la CI del PR.
+- R9 se comprueba ahora con 120 puntos y no con 3000. Las cifras no dependen de la longitud de la serie: salen de `stats`, y el componente solo cambia entre corta y larga, cosa que se cumple con 120.
+
+## Revisión anterior (Gate 2, T16)
+
 Segunda revisión tras el cambio pedido en Gate 2 (T16: `margin` explícito a partir de `CHART_MARGIN_X`). El resto del diff no ha cambiado respecto a la revisión anterior, salvo el test nuevo y la ampliación de los acceptance de #132 (que pasa a cubrir la medida real del ancho de las etiquetas; es otra feature y aquí no se evalúa).
 
 Revisado contra el spec vigente (R5 con N = ⌊área de trazado / 70 px⌋ acotado entre 2 y 6, decisión del humano del 2026-12-16). La entrada #132 de `feature_list.json` se ignora, como pidió el leader.

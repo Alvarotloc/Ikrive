@@ -93,3 +93,85 @@ apps/web         Test Files 139 passed, Tests 1137 passed
 - T8: el «caso gemelo con `withData`» es un test aparte, `shows the segment tooltip of a short series`, y no un bloque dentro del test de T8. Fija el formato de referencia literal y comprueba que el helper `segmentTooltip` lo reproduce. El test de 3000 tramos usa ese mismo helper.
 - Ninguna otra.
 - Nota para el leader (no es desviación del código): `design.md`, apartado de riesgos («El ancho del eje Y está escrito a mano»), sigue diciendo que «el gráfico no fija `margin`», lo que contradice la decisión 3 y T16. No lo he editado porque el spec no es mío; conviene actualizar esa frase.
+
+## Reapertura: tests largos cerca del timeout (CI del PR #129)
+
+En la CI, `keeps the key figures and the category chart with a long history` pasó del timeout de 5 s (5101 ms). Solo se han cambiado los tests de `apps/web/src/features/stats/vehicle-stats-section.test.tsx`. No se ha tocado el código de producción ni ningún timeout.
+
+### Causa
+
+Lo que cuesta en cada test es montar la sección y dibujar los cuatro gráficos, unos 400 ms en local incluso con `withData`. El fixture de 3000 tramos solo añade unos 200 ms. Los tests lentos eran los que montaban dos o tres veces: el de las cifras (2 montajes), el de las etiquetas por ancho (3) y el del área de trazado (2). La CI va de 3,3 a 4,2 veces más lenta que esta máquina.
+
+### Cambios (solo en el test)
+
+- Fixture nuevo, `mediumHistory`: los 120 primeros tramos y meses de `longHistory`. Es una serie larga (más de 60 puntos), y como 120 es múltiplo de 2, 5 y 6, el eje X sigue mostrando exactamente las etiquetas que caben. Lo usan los tests de R5 por ancho, el del área de trazado y el de R9. Los tests de R1, R3 y R4/R8 siguen con `longHistory` (3000 tramos y 240 meses) y no se han tocado.
+- Cada test monta una sola vez:
+  - `fits the X axis labels to the chart width` pasa a ser un `it.each` con dos casos, `(266 px)` → 2 etiquetas y `(1000 px)` → 6.
+  - El caso de la serie corta a 266 px es ahora un test aparte, `keeps Recharts' default X axis labels on a short series at the chart width`.
+  - `draws the plot area as wide as the X axis calculation assumes` pasa a ser un `it.each`, `(480 px)` → 414 y `(266 px)` → 200.
+- `keeps the key figures and the category chart with a long history` ya no monta `withData` para comparar. Comprueba los valores fijos de `withData` con los ajustes por defecto:
+  - las seis cifras clave y el desglose del coste total;
+  - que no aparece ninguna «—»;
+  - las categorías en orden (`Seguro`, `Neumáticos`, `Aceite`, `Varios`) y la leyenda.
+
+  Es el mismo estilo que el primer test del describe antiguo.
+- No ha hecho falta un `beforeAll` para el fixture largo. El calentamiento de Recharts ya lo hace el `beforeAll` del fichero (convención de #94/#102), y el primer test largo no tarda más que el segundo (592 frente a 598 ms). Montar la sección una sola vez y compartirla entre tests chocaría con el `cleanup` de `src/test/setup.ts`, que la desmonta después de cada test.
+
+### Tiempos (ms)
+
+«Antes» es una ejecución de `vitest run <fichero> --maxWorkers=4` en esta máquina, más la CI del PR. «Después» es una ejecución en la misma máquina. «CI estimada» multiplica el tiempo local por 4,2, la peor proporción CI/local de los tests de antes.
+
+| Test | CI antes | Local antes | Local después | CI estimada |
+|---|---|---|---|---|
+| keeps the key figures and the category chart with a long history | 5101 (timeout) | 1223 | 657 | ~2760 |
+| fits the X axis labels to the chart width | 4560 | 1571 | 533 (266 px) / 477 (1000 px) / 412 (serie corta) | ~2240 como máximo |
+| draws the plot area as wide as the X axis calculation assumes | 3439 | 1140 | 491 (480 px) / 450 (266 px) | ~2060 como máximo |
+| keeps one bar per month and its tooltip with 240 months | 2159 | 613 | 553 (sin cambios) | ~2320 |
+| does not paint a dot per segment with 3000 segments | — | 616 | 592 (sin cambios) | ~2490 |
+| shows the same segment tooltip with 3000 segments | — | 593 | 598 (sin cambios) | ~2510 |
+| Fichero entero | 29 s | 12,06 s | 10,54 s | — |
+
+El test más lento del fichero tarda ahora unos 660 ms en local, antes 1571. Ninguno pasa de un montaje.
+
+### Sigue fallando si se revierte el código
+
+Se cambió `stats-charts.tsx` por su versión de `main` (copia de seguridad en `/tmp/claude-1000/s/843581373413/scratchpad/mutation-fOx0a5/`) y se ejecutó el fichero. Fallan 4 tests:
+- `does not paint a dot per segment with 3000 segments` (`circle r="3"`);
+- `keeps one bar per month and its tooltip with 240 months` (80 etiquetas, se esperaban como mucho 5);
+- `fits the X axis labels to the chart width (266 px)` (`[40, 40, 40]`, se esperaba `[2, 2, 2]`);
+- `fits the X axis labels to the chart width (1000 px)` (`[120, 120, 120]`, se esperaba `[6, 6, 6]`).
+
+Después se restauró el fichero, y `git diff` sobre él sale vacío.
+
+Los tests del área de trazado siguen pasando con `main`, como antes. Vigilan el margen de T16 y no la regla de etiquetas. La comprobación de mutación con `left: 20` no se ha repetido: el test sigue leyendo el `x` (61) del `clipPath` en cada caso, y esa comprobación no depende del fixture.
+
+Ejecuciones de vitest: 1 antes del cambio y 3 después (una de tiempos y dos con el código revertido, una para contar los fallos y otra para ver qué tests fallaban). Todas fueron de una en una y con `pgrep -f vitest` vacío antes de cada una. Al final se ejecutó una sola vez `pnpm harness --full`.
+
+### Trazabilidad (cambios)
+
+| R | Test |
+|---|---|
+| R5 | `fits the X axis labels to the chart width (266 px)` y `(1000 px)`. Área de trazado: `draws the plot area as wide as the X axis calculation assumes (480 px)` y `(266 px)` |
+| R6 | `keeps Recharts' default X axis labels on a short series at the chart width` (en lugar del caso `withData` de `fits the X axis labels…`) y `paints a dot of radius 3 per segment with few segments` |
+| R9 | `keeps the key figures and the category chart with a long history` (ahora con valores fijos) |
+
+R1, R2, R3, R4, R7 y R8 conservan los mismos tests que en la tabla de arriba.
+
+### `pnpm harness --full`
+
+```
+[OK]    Feature activa: #129 stats-charts-long-history (in_progress)
+[OK]    pnpm lint
+[OK]    pnpm typecheck
+packages/shared  Test Files 47 passed, Tests 387 passed
+packages/db      Tests 3 passed
+e2e              Tests 6 passed
+apps/api         Test Files 62 passed, Tests 955 passed
+apps/web         Test Files 139 passed, Tests 1140 passed
+[OK]    pnpm test
+[OK]    Arnés en verde.
+```
+
+### Desviaciones
+
+- Ninguna sobre el spec. Los nombres de los tests de R5 cambian: ahora llevan sufijo de ancho, y el caso corto es un test aparte.
