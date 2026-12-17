@@ -707,7 +707,11 @@
     "revokeTitle": "Revoke the token “{{name}}”?",
     "revokeDescription": "Scripts and integrations that use it will stop working right away.",
     "revoked": "Token revoked",
-    "revokeError": "Could not revoke the token"
+    "revokeError": "Could not revoke the token",
+    "docs": "View the API documentation",
+    "docsInNewTab": "(opens in a new tab)",
+    "docsInBrowser": "(opens in the browser)",
+    "docsError": "Could not open the documentation"
   },
   "stats": {
     "title": "Statistics",
