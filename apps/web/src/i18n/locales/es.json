@@ -124,6 +124,20 @@
       "link": "Vincular con {{name}}",
       "relink": "Volver a vincular",
       "linkedDone": "Cuenta vinculada. Ya puedes entrar con el proveedor."
+    },
+    "password": {
+      "title": "Contraseña",
+      "description": "Al cambiarla se cierra la sesión en tus demás dispositivos. Los tokens de API siguen funcionando: revócalos aparte si hace falta.",
+      "current": "Contraseña actual",
+      "new": "Contraseña nueva",
+      "confirm": "Repite la contraseña nueva",
+      "mismatch": "Las contraseñas no coinciden.",
+      "submit": "Cambiar contraseña",
+      "changed": "Contraseña cambiada",
+      "wrongCurrent": "La contraseña actual no es correcta.",
+      "invalidNew": "La contraseña debe tener entre {{min}} y {{max}} caracteres.",
+      "tooManyAttempts": "Demasiados intentos. Espera unos segundos y vuelve a probar.",
+      "error": "No se ha podido cambiar la contraseña. Vuelve a intentarlo."
     }
   },
   "units": {

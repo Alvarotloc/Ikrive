@@ -186,6 +186,10 @@ export interface DataSource {
     /** Starts linking (`POST /api/auth/oidc/link`): the URL of the provider to navigate to. */
     startLink(): Promise<{ url: string }>;
   };
+  account: {
+    /** Whether the account has a password (`GET /api/auth/list-accounts`): not if it only signs in with OIDC. */
+    hasPassword(): Promise<boolean>;
+  };
   calendarFeed: {
     get(): Promise<CalendarFeed>;
     enable(): Promise<CalendarFeedSecret>;
