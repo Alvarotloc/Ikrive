@@ -1,5 +1,15 @@
 import type { FuelType, VehicleStats } from '@ikrive/shared';
-import { type CSSProperties, type ReactNode, useCallback, useId, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Bar,
@@ -14,7 +24,17 @@ import {
   YAxis,
 } from 'recharts';
 import { categorySpendingRows } from './category-spending';
-import { seriesDensity } from './series-density';
+import { spansSeveralYears } from './format';
+import {
+  type AxisFont,
+  axisFont,
+  calibrate,
+  createTextMeasurer,
+  type DrawnLabel,
+  LONG_SERIES_THRESHOLD,
+  seriesDensity,
+  widestLabel,
+} from './series-density';
 import { useStatsFormat } from './use-stats-format';
 
 const CHART_HEIGHT = 240;
@@ -35,6 +55,77 @@ function usePlotWidth(): [number, (width: number) => void] {
   return [plotWidth, onResize];
 }
 
+/** Font size of the axis labels, in px. */
+const TICK_FONT_SIZE = 12;
+/** The font of the axis labels until the chart is drawn: the size of `tick` in the browser's sans-serif font. */
+const INITIAL_AXIS_FONT = axisFont(null, TICK_FONT_SIZE);
+
+/** What the X axis labels of a chart are measured with: their font and one of them as the browser draws it. */
+interface AxisLabelMeasure {
+  font: AxisFont;
+  drawn: DrawnLabel | null;
+}
+
+const sameMeasure = (a: AxisLabelMeasure, b: AxisLabelMeasure) =>
+  a.font.font === b.font.font &&
+  a.font.size === b.font.size &&
+  a.drawn?.text === b.drawn?.text &&
+  a.drawn?.width === b.drawn?.width;
+
+/**
+ * Width of the widest X axis label of a long series (`formatLabel` of the `key` of each point), and the ref of
+ * the chart figure whose axis it is measured in. On every render, the font and the drawn width of the first
+ * label are read once (one computed style and one text length per chart, not one per label); then every
+ * label is measured with a canvas in that font, scaled to the drawn width.
+ * Short series are not measured: Recharts' default interval measures their few labels itself.
+ */
+function useXAxisLabelWidth<K extends string>(
+  series: readonly Record<K, string>[],
+  key: K,
+  formatLabel: (value: string) => string,
+): [number, RefObject<HTMLElement | null>] {
+  const figureRef = useRef<HTMLElement>(null);
+  const [measure, setMeasure] = useState<AxisLabelMeasure>({ font: INITIAL_AXIS_FONT, drawn: null });
+  const long = series.length > LONG_SERIES_THRESHOLD;
+
+  useLayoutEffect(() => {
+    if (!long) return;
+    const figure = figureRef.current;
+    // The first label is always the first point's (`interval` counts from it): the same text on every render.
+    const label = figure?.querySelector<SVGTextElement>(
+      '.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value',
+    );
+    let next: AxisLabelMeasure = { font: INITIAL_AXIS_FONT, drawn: null };
+    if (label) {
+      // jsdom has no text layout.
+      const width = typeof label.getComputedTextLength === 'function' ? label.getComputedTextLength() : 0;
+      next = {
+        font: axisFont(getComputedStyle(label), TICK_FONT_SIZE),
+        drawn: width > 0 ? { text: label.textContent, width } : null,
+      };
+    } else if (figure) {
+      // Before Recharts draws a label: the font of the chart in the size of `tick`.
+      const { fontFamily, fontStyle, fontWeight } = getComputedStyle(figure);
+      next = {
+        font: axisFont({ fontFamily, fontStyle, fontWeight, fontSize: '' }, TICK_FONT_SIZE),
+        drawn: null,
+      };
+    }
+    // The same measure keeps the same state, so React does not render again.
+    setMeasure((current) => (sameMeasure(current, next) ? current : next));
+  });
+
+  const width = useMemo(() => {
+    if (!long) return 0;
+    const measureText = calibrate(createTextMeasurer(measure.font), measure.drawn);
+    return widestLabel(
+      series.map((point) => formatLabel(point[key])),
+      measureText,
+    );
+  }, [long, series, key, formatLabel, measure]);
+  return [width, figureRef];
+}
+
 /** Height of a row of «Spending per category»: below it the axis would skip category names. */
 const CATEGORY_ROW_HEIGHT = 22;
 /** What the category chart takes besides its rows: the number axis, the legend and the margins. */
@@ -52,7 +143,7 @@ const COLORS = {
   text: 'var(--color-muted-foreground)',
 };
 
-const tick = { fill: COLORS.text, fontSize: 12 };
+const tick = { fill: COLORS.text, fontSize: TICK_FONT_SIZE };
 const axis = { stroke: COLORS.grid };
 const tooltipStyle: CSSProperties = {
   background: 'var(--color-card)',
@@ -70,6 +161,7 @@ export function ChartFigure({
   emptyText,
   height = CHART_HEIGHT,
   onResize,
+  figureRef,
   children,
 }: {
   title: string;
@@ -79,12 +171,15 @@ export function ChartFigure({
   height?: number;
   /** Called with the measured width of the chart container. */
   onResize?: (width: number) => void;
+  /** Ref of the `figure` element. */
+  figureRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
   // Not every browser (nor jsdom) names a figure after its caption: link them explicitly.
   const captionId = useId();
   return (
     <figure
+      ref={figureRef}
       aria-labelledby={captionId}
       className="grid min-w-0 content-start gap-3 rounded-lg border bg-card/70 p-4"
     >
@@ -119,10 +214,23 @@ export function StatsCharts({ stats, fuelType }: { stats: VehicleStats; fuelType
   const [distanceWidth, onDistanceResize] = usePlotWidth();
   const [consumptionWidth, onConsumptionResize] = usePlotWidth();
   const [spendingWidth, onSpendingResize] = usePlotWidth();
+  // With segments in more than one year, an axis label without its year could be any of them.
+  const consumptionWithYear = useMemo(
+    () => spansSeveralYears(consumptionBySegment.map((segment) => segment.endDate)),
+    [consumptionBySegment],
+  );
+  const consumptionTick = consumptionWithYear ? format.shortDateWithYear : format.shortDate;
+  const [distanceLabelWidth, distanceRef] = useXAxisLabelWidth(distanceByMonth, 'month', format.month);
+  const [consumptionLabelWidth, consumptionRef] = useXAxisLabelWidth(
+    consumptionBySegment,
+    'endDate',
+    consumptionTick,
+  );
+  const [spendingLabelWidth, spendingRef] = useXAxisLabelWidth(spendingByMonth, 'month', format.month);
   // Long histories keep every point, but drop the dots, the entry animation and the labels that do not fit.
-  const distance = seriesDensity(distanceByMonth.length, distanceWidth);
-  const consumption = seriesDensity(consumptionBySegment.length, consumptionWidth);
-  const spending = seriesDensity(spendingByMonth.length, spendingWidth);
+  const distance = seriesDensity(distanceByMonth.length, distanceWidth, distanceLabelWidth);
+  const consumption = seriesDensity(consumptionBySegment.length, consumptionWidth, consumptionLabelWidth);
+  const spending = seriesDensity(spendingByMonth.length, spendingWidth, spendingLabelWidth);
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -131,6 +239,7 @@ export function StatsCharts({ stats, fuelType }: { stats: VehicleStats; fuelType
         empty={distanceByMonth.length === 0}
         emptyText={t('stats.empty.distanceByMonth')}
         onResize={onDistanceResize}
+        figureRef={distanceRef}
       >
         <BarChart data={distanceByMonth} margin={TIME_SERIES_MARGIN}>
           <CartesianGrid vertical={false} stroke={COLORS.grid} />
@@ -169,12 +278,13 @@ export function StatsCharts({ stats, fuelType }: { stats: VehicleStats; fuelType
         empty={consumptionBySegment.length === 0}
         emptyText={t('stats.empty.consumptionBySegment')}
         onResize={onConsumptionResize}
+        figureRef={consumptionRef}
       >
         <LineChart data={consumptionBySegment} margin={TIME_SERIES_MARGIN}>
           <CartesianGrid vertical={false} stroke={COLORS.grid} />
           <XAxis
             dataKey="endDate"
-            tickFormatter={format.shortDate}
+            tickFormatter={consumptionTick}
             tick={tick}
             interval={consumption.interval}
             {...axis}
@@ -218,6 +328,7 @@ export function StatsCharts({ stats, fuelType }: { stats: VehicleStats; fuelType
         empty={spendingByMonth.length === 0}
         emptyText={t('stats.empty.spendingByMonth')}
         onResize={onSpendingResize}
+        figureRef={spendingRef}
       >
         <BarChart data={spendingByMonth} margin={TIME_SERIES_MARGIN}>
           <CartesianGrid vertical={false} stroke={COLORS.grid} />

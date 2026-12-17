@@ -21,6 +21,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Importar un CSV en el modo «En este teléfono» es mucho más rápido: los registros se guardan por lotes en vez de uno a uno. Con 3000 repostajes de Fuelio, en un móvil Android el import pasa de unos 65 s a unos 3 s, con el mismo resultado.
 - El informe de venta se genera más rápido, en el servidor y en el modo «En este teléfono»: las fuentes ya no se descomprimen otra vez por cada letra. Con un historial corto, el informe tarda en el servidor una cuarta parte que antes.
 - La sección de estadísticas de la ficha abre más rápido con historiales largos: con más de 60 tramos el gráfico de consumo deja de pintar un punto por tramo, los ejes muestran menos fechas y los gráficos largos no se animan al aparecer. Las cifras y lo que muestra cada gráfico al pasar el dedo o el puntero no cambian.
+- El eje de «Consumo por tramo» muestra el año en cada fecha («2 ene 2017») cuando los tramos son de más de un año; si son todos del mismo año, se ve como antes. Con historiales largos, el número de fechas de los ejes se ajusta al ancho real de las etiquetas en el idioma, la letra y el tamaño de letra del navegador, para que no se monten unas sobre otras en el móvil.
 
 ## [0.4.0] - 2026-12-07
 
