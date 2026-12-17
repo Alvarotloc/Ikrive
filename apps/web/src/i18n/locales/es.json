@@ -707,7 +707,11 @@
     "revokeTitle": "¿Revocar el token «{{name}}»?",
     "revokeDescription": "Los scripts e integraciones que lo usen dejarán de funcionar al momento.",
     "revoked": "Token revocado",
-    "revokeError": "No se ha podido revocar el token"
+    "revokeError": "No se ha podido revocar el token",
+    "docs": "Ver la documentación de la API",
+    "docsInNewTab": "(se abre en una pestaña nueva)",
+    "docsInBrowser": "(se abre en el navegador)",
+    "docsError": "No se ha podido abrir la documentación"
   },
   "stats": {
     "title": "Estadísticas",

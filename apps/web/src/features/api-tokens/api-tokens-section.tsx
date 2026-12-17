@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type ApiToken, type CreateApiToken, createApiTokenSchema } from '@ikrive/shared';
 import { useQuery } from '@tanstack/react-query';
-import { KeyRound, Loader2 } from 'lucide-react';
-import { useState } from 'react';
+import { ExternalLink, KeyRound, Loader2 } from 'lucide-react';
+import { type MouseEvent, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -25,6 +25,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { useFormat } from '@/lib/format';
+import { isNativeApp } from '@/lib/platform';
+import { apiUrl } from '@/lib/server';
 import { apiTokensQuery, useCreateApiToken, useRevokeApiToken } from './queries';
 
 /** Expiry presets; the empty option («No expiry», the default) sends no `expiresInDays`. */
@@ -51,6 +53,7 @@ export function ApiTokensSection() {
       <CardHeader>
         <CardTitle>{t('apiTokens.title')}</CardTitle>
         <CardDescription>{t('apiTokens.description')}</CardDescription>
+        <ApiDocsLink />
       </CardHeader>
       <CardContent className="grid gap-5">
         <CreateTokenForm onCreated={setCreated} />
@@ -65,6 +68,40 @@ export function ApiTokensSection() {
         <TokenList onRevoked={(id) => setCreated((current) => (current?.id === id ? undefined : current))} />
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * Link to the API reference of the server (`/api/docs`, public). The web opens it in a new tab; the app, in
+ * the system browser, where the configured server is not the origin of the page.
+ */
+function ApiDocsLink() {
+  const { t } = useTranslation();
+  const native = isNativeApp();
+  const url = apiUrl('/api/docs');
+
+  const openNative = async (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    try {
+      const { openInBrowser } = await import('@/lib/native-browser');
+      await openInBrowser(url);
+    } catch {
+      toast.error(t('apiTokens.docsError'));
+    }
+  };
+
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={native ? openNative : undefined}
+      className="self-start rounded-sm text-sm font-semibold text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      {t('apiTokens.docs')}
+      <ExternalLink aria-hidden className="ml-1.5 inline size-4 align-text-bottom" />{' '}
+      <span className="sr-only">{t(native ? 'apiTokens.docsInBrowser' : 'apiTokens.docsInNewTab')}</span>
+    </a>
   );
 }
 

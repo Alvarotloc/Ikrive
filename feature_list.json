@@ -2206,7 +2206,7 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 132,
@@ -2225,6 +2225,22 @@
       ],
       "sdd": false,
       "status": "done"
+    },
+    {
+      "id": 133,
+      "name": "api-docs-subpath",
+      "phase": "11",
+      "title": "Página /api/docs con el servidor en una subruta",
+      "description": "Detectado en el spec de #131: la página de referencia de #118 (apps/api/src/modules/openapi/routes.ts) pide sus recursos en /api/docs/… y la especificación en /api/openapi.json con rutas absolutas. Si el proxy publica el servidor en una subruta (https://host/ikrive) y la quita antes de pasar la petición, la página no carga, y el enlace de la app nativa (#131) lleva a ella. Usar rutas relativas en la página, en init.js y en las peticiones de «Try it out». Solo cubre la documentación de la API: servir la SPA en una subruta queda fuera. Va después de #131.",
+      "acceptance": [
+        "Detrás de un proxy que publica el servidor en /ikrive, /ikrive/api/docs carga la hoja de estilos, los scripts y la especificación sin pedir nada fuera de /ikrive",
+        "«Try it out» envía las peticiones a /ikrive/api/…",
+        "En la raíz del dominio, /api/docs y «Try it out» funcionan igual que ahora y la CSP no cambia",
+        "Un test comprueba que los recursos de la página y la URL de la especificación se resuelven bien con y sin subruta",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
     }
   ]
 }

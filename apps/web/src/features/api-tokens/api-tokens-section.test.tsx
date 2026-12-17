@@ -1,10 +1,21 @@
 import type { ApiToken } from '@ikrive/shared';
 import { DEFAULT_USER_SETTINGS } from '@ikrive/shared';
-import { screen, waitFor, within } from '@testing-library/react';
+import { createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Toaster, toast } from 'sonner';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createTestQueryClient, type MockRoutes, mockApi, renderWithProviders } from '@/test/render';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { trackImports } from '@/test/module-imports';
+import {
+  createTestQueryClient,
+  type MockRoutes,
+  mockApi,
+  renderWithProviders,
+  setServerMode,
+} from '@/test/render';
 import { ApiTokensSection } from './api-tokens-section';
+
+const browser = vi.hoisted(() => ({ openInBrowser: vi.fn<(url: string) => Promise<void>>() }));
+vi.mock('@/lib/native-browser', () => ({ openInBrowser: browser.openInBrowser }));
+const nativeBrowser = trackImports('@/lib/native-browser', () => ({ openInBrowser: browser.openInBrowser }));
 
 const TOKENS = '/me/api-tokens';
 const VALUE = `ikv_${'a'.repeat(43)}`;
@@ -103,6 +114,62 @@ const row = (name: string) => {
 describe('ApiTokensSection', () => {
   afterEach(() => {
     toast.dismiss();
+  });
+
+  describe('API docs link', () => {
+    beforeEach(() => {
+      browser.openInBrowser.mockReset().mockResolvedValue(undefined);
+    });
+
+    /** Clicks `link` and returns the event, to know whether the default navigation was cancelled. */
+    const click = (link: HTMLElement) => {
+      const event = createEvent.click(link);
+      fireEvent(link, event);
+      return event;
+    };
+
+    it('links to the API docs in a new tab on the web', async () => {
+      setup(fakeServer().routes);
+      await screen.findByText('Todavía no has creado ningún token.');
+
+      const link = screen.getByRole('link', {
+        name: 'Ver la documentación de la API (se abre en una pestaña nueva)',
+      });
+      expect(link).toHaveAttribute('href', '/api/docs');
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+
+      expect(click(link).defaultPrevented).toBe(false);
+      expect(nativeBrowser.loaded).toBe(false);
+      expect(browser.openInBrowser).not.toHaveBeenCalled();
+    });
+
+    it('opens the API docs of the configured server in the system browser in the app', async () => {
+      vi.stubEnv('MODE', 'native');
+      setServerMode('https://ikrive.example.com');
+      setup(fakeServer().routes);
+
+      const link = screen.getByRole('link', {
+        name: 'Ver la documentación de la API (se abre en el navegador)',
+      });
+      expect(link).toHaveAttribute('href', 'https://ikrive.example.com/api/docs');
+
+      expect(click(link).defaultPrevented).toBe(true);
+      await waitFor(() => expect(browser.openInBrowser).toHaveBeenCalledTimes(1));
+      expect(browser.openInBrowser).toHaveBeenCalledWith('https://ikrive.example.com/api/docs');
+      expect(screen.queryByText('No se ha podido abrir la documentación')).not.toBeInTheDocument();
+    });
+
+    it('shows an error when the system browser cannot be opened', async () => {
+      vi.stubEnv('MODE', 'native');
+      setServerMode('https://ikrive.example.com');
+      browser.openInBrowser.mockRejectedValue(new Error('No browser'));
+      const { user } = setup(fakeServer().routes);
+
+      await user.click(screen.getByRole('link', { name: /^Ver la documentación de la API/ }));
+
+      expect(await screen.findByText('No se ha podido abrir la documentación')).toBeInTheDocument();
+    });
   });
 
   describe('create', () => {

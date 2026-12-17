@@ -1349,3 +1349,14 @@
 - **Tests:** web 1168, api 955, shared 387, db 3, e2e 6, mobile 45; checks ejecutados de uno en uno con `--maxWorkers=4` por la restricción de CPU. Antes del merge se repitieron lint, typecheck y los tests de web.
 - **Avisos aceptados:** con letra muy grande o a 320 px puede quedar una sola etiqueta; si la fuente web carga tarde no se vuelve a medir hasta el siguiente render; dos tests dependen del fallback sin canvas y del número de canvas creados.
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-17 — #131 api-docs-link
+
+- **Rama:** `feat/api-docs-link`. Gate 1 aprobado con una corrección: enlace con `underline` fijo en vez de `hover:underline`.
+- **Cambios:** `ApiDocsLink` en la tarjeta «Tokens de API» (`api-tokens-section.tsx`), con `apiUrl('/api/docs')`. En la web abre una pestaña nueva; en la app, `openInBrowser` (`@capacitor/browser`, cargado con `import()`) y un toast si falla. El nombre accesible dice dónde se abre. En modo local no aparece. Sin cambios en la API ni dependencias nuevas.
+- **Prueba manual en Android 16:** APK debug instalada encima, con los datos conservados. Con un servidor de prueba, el enlace abre `/api/docs` en una Custom Tab (Firefox), la página carga y Atrás vuelve a Ajustes. El aviso de error se comprobó simulando el fallo del plugin. En modo local no hay tarjeta ni enlace.
+- **Revisión:** APPROVED a la primera (`progress/review_api-docs-link.md`). Después, el leader movió la frase del enlace en `docs/api.md` al punto de `/api/docs`, por un aviso del reviewer.
+- **Backlog:** añadida #133 `api-docs-subpath`: `/api/docs` usa rutas absolutas y no carga si el servidor se publica en una subruta.
+- **Tests:** web 1172, api 955, shared 387, db 3, e2e 6, mobile 45. `pnpm harness --full` en verde, con 4 workers y un paquete a la vez.
+- **Avisos aceptados:** una app nueva contra un servidor v0.4.0 o anterior abre un 404; «Try it out» no se probó en el móvil.
+- **Gate 2:** «merge» → PR.
