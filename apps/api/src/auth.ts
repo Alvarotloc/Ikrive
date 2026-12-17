@@ -1,3 +1,4 @@
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@ikrive/shared';
 import { APIError, type BetterAuthOptions, betterAuth, createLogger } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { getOAuthState, getSessionFromCtx, isAPIError } from 'better-auth/api';
@@ -99,7 +100,11 @@ export function createAuth(db: Db, config: Config, oidc: OidcDeps | null = null)
     // Native clients authenticate with `Authorization: Bearer <set-auth-token>` instead of the cookie.
     plugins: [bearer(), ...(oidc ? [oidcPlugin({ ...oidc, baseUrl: trimSlashes(config.BASE_URL) })] : [])],
     database: drizzleAdapter(db, { provider: 'sqlite', schema }),
-    emailAndPassword: { enabled: true, minPasswordLength: 8 },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: PASSWORD_MIN_LENGTH,
+      maxPasswordLength: PASSWORD_MAX_LENGTH,
+    },
     user: {
       additionalFields: {
         role: { type: 'string', required: false, defaultValue: 'user', input: false },
