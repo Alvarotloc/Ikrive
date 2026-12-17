@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createStatsFormatters, type StatsFormatOptions } from './format';
+import { createStatsFormatters, type StatsFormatOptions, spansSeveralYears } from './format';
 
 const es: StatsFormatOptions = { locale: 'es', currency: 'EUR', distanceUnit: 'km', quantityUnitLabel: 'L' };
 const en: StatsFormatOptions = {
@@ -38,5 +38,17 @@ describe('createStatsFormatters', () => {
     expect(createStatsFormatters(en).month('2025-01')).toBe('Jan 2025');
     expect(createStatsFormatters(es).shortDate('2025-03-01')).toBe('1 mar');
     expect(createStatsFormatters(en).shortDate('2025-03-01')).toBe('Mar 1');
+    expect(createStatsFormatters(es).shortDateWithYear('2017-01-02')).toBe('2 ene 2017');
+    expect(createStatsFormatters(en).shortDateWithYear('2017-01-02')).toBe('Jan 2, 2017');
+  });
+});
+
+describe('spansSeveralYears', () => {
+  it('tells whether the dates fall in more than one calendar year', () => {
+    expect(spansSeveralYears([])).toBe(false);
+    expect(spansSeveralYears(['2025-01-01'])).toBe(false);
+    expect(spansSeveralYears(['2025-01-01', '2025-12-31'])).toBe(false);
+    expect(spansSeveralYears(['2024-12-31', '2025-01-01'])).toBe(true);
+    expect(spansSeveralYears(['2025-03-01', '2025-06-01', '2026-02-01'])).toBe(true);
   });
 });
