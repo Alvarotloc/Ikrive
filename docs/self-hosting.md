@@ -47,7 +47,7 @@ Requisitos: Docker con el plugin `docker compose`.
 docker compose pull && docker compose up -d
 ```
 
-Descarga la última imagen y recrea el contenedor; las migraciones nuevas se aplican al arrancar. Haz antes una [copia del volumen](#copia-del-volumen-data). Para fijar una versión concreta en lugar de `latest`, cambia la etiqueta de `image` en `docker-compose.yml` (por ejemplo `ghcr.io/alvarotloc/ikrive:0.4.0` o `:0.4`).
+Descarga la última imagen y recrea el contenedor; las migraciones nuevas se aplican al arrancar. Haz antes una [copia del volumen](#copia-del-volumen-data). Para fijar una versión concreta en lugar de `latest`, cambia la etiqueta de `image` en `docker-compose.yml` (por ejemplo `ghcr.io/alvarotloc/ikrive:0.5.0` o `:0.5`).
 
 ## Variables de entorno
 
@@ -76,7 +76,7 @@ Se leen del `.env` (`env_file` en `docker-compose.yml`). Los booleanos admiten `
 | `HOST` | `0.0.0.0` | Interfaz en la que escucha el servidor. **Lo fija la imagen**: no lo cambies |
 | `DATA_DIR` | `./data` (`/data` en la imagen) | Carpeta de la base de datos y de los ficheros subidos. **Lo fija la imagen**: monta el volumen en `/data` en lugar de cambiarlo |
 | `WEB_DIST_DIR` | — (`/app/public` en la imagen) | Carpeta con la web compilada que sirve la API. **Lo fija la imagen**: no lo cambies |
-| `IKRIVE_VERSION` | `0.0.0-dev` (`0.0.0` en una imagen construida sin `--build-arg VERSION`) | Versión que muestra la instancia y que se guarda en los exports. **La fija la imagen** al construirse a partir del tag (por ejemplo `v0.4.0`); un `docker build` local sin `--build-arg VERSION=…` la deja en `0.0.0` |
+| `IKRIVE_VERSION` | `0.0.0-dev` (`0.0.0` en una imagen construida sin `--build-arg VERSION`) | Versión que muestra la instancia y que se guarda en los exports. **La fija la imagen** al construirse a partir del tag (por ejemplo `v0.5.0`); un `docker build` local sin `--build-arg VERSION=…` la deja en `0.0.0` |
 
 ## Inicio de sesión con OIDC (SSO)
 
@@ -218,7 +218,7 @@ Para restaurarlo, en otra cuenta o en otra instancia, usa *Ajustes › Importar 
 - El zip no puede superar `IMPORT_MAX_MB` (ni su contenido descomprimido) y cada fichero sigue limitado por `MAX_UPLOAD_MB`.
 - Un mismo export no se importa dos veces en la misma cuenta: el segundo intento se rechaza (`409`) con el aviso «Este export ya se importó en tu cuenta».
 - Cada dato debe cumplir los mismos límites que al crearlo: si alguno no los cumple, se rechaza el import entero (`400`) sin guardar nada.
-- Importa el zip en la misma versión de Ikrive o en una posterior. En una anterior a v0.4.0 se pierden sin aviso los otros gastos y los documentos con sus archivos.
+- Importa el zip en la misma versión de Ikrive o en una posterior. En una anterior a v0.4.0 se pierden sin aviso los otros gastos y los documentos con sus archivos; en v0.4.0, los gastos recurrentes se importan como gastos normales, también sin aviso.
 
 Para traer el historial de otra app (Fuelio, Drivvo, LubeLogger o un CSV cualquiera) a un vehículo, usa *Ajustes › Importar desde otra app*, con vista previa antes de guardar.
 
@@ -233,8 +233,9 @@ Ikrive funciona entero en tu red local. Solo necesitas exponerlo a internet si q
 - `/api/auth/*`: el registro y el inicio de sesión. Con OIDC configurado incluye `/api/auth/oidc/login` (también el de la app, `?client=app`), `/api/auth/callback/oidc`, `/api/auth/oidc/complete`, `/api/auth/oidc/link` (vincular la cuenta desde Ajustes, con sesión) y `/api/auth/oidc/exchange` (la app canjea el código de un solo uso por su sesión). Cada una admite 20 peticiones por minuto y por IP. Ikrive no guarda su query en el log, pero el log de accesos de un proxy inverso sí la registra si no lo configuras.
 - `/api/public/auth-config`: si hay login con OIDC disponible y el nombre del proveedor, sin ningún secreto.
 - `/api/health`: el estado y la versión de la instancia.
+- `/api/docs` y `/api/openapi.json`: la [documentación de la API](api.md#referencia-de-la-api), sin ningún dato de los usuarios.
 
-El resto de la API exige sesión (cookie o token de la app).
+El resto de la API exige sesión (cookie o token de la app) o un [token personal de API](api.md#crear-un-token).
 
 La [app de Android](mobile.md) necesita llegar al servidor desde el móvil: en casa le basta la LAN; fuera, una VPN o el proxy inverso con HTTPS de abajo.
 

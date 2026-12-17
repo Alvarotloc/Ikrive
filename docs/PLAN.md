@@ -45,7 +45,7 @@ Ikrive es una aplicación open source y autoalojada (Docker) para gestionar tus 
 | 7. Pulido y release v0.1.0 | ✅ Hecha |
 | 8. App móvil | ✅ Hecha |
 | 9. Adopción y gastos reales (v0.4.0) | ✅ Hecha |
-| 10. Fiabilidad e integración (v0.5.0) | ⏳ Pendiente |
+| 10. Fiabilidad e integración (v0.5.0) | ✅ Hecha |
 | 11. Costes, correo e idiomas (v0.6.0) | ⏳ Pendiente |
 
 **Pendientes conocidos:**
@@ -289,7 +289,13 @@ Nuevo (2026-12-09):
 - **Tokens de API y OpenAPI:** tokens personales para scripts e integraciones (sin acceso a admin ni a la gestión de la cuenta) y especificación OpenAPI generada desde los esquemas zod, con un ejemplo de Home Assistant que envía el kilometraje. Solo con servidor. Features: `api-tokens-api`, `api-tokens-web` y `api-openapi-docs`.
 - **Aviso por fecha estimada:** un plan por km avisa también cuando, al ritmo actual, vencerá dentro de su plazo en días. En servidor y en local. Feature: `schedule-estimated-date-alert`.
 - **Gastos recurrentes:** un gasto con intervalo en meses se crea solo cuando toca, y renovar un documento puede registrar a la vez su coste como gasto. En servidor y en local. Features: `recurring-expenses-api` y `recurring-expenses-web`. La API, el job, el modo local y el export/import están en `recurring-expenses-api`; el formulario y la renovación de documentos, en `recurring-expenses-web`.
-- **Cierre:** `release-v0-5-0`.
+
+Añadido durante la fase:
+
+- **Estadísticas con historiales largos:** gráficos ligeros con miles de tramos, y el año en el eje de «Consumo por tramo». Features: `stats-charts-long-history` y `consumption-axis-year`.
+- **Botón de acento:** borde sutil para que se distinga sobre las tarjetas. Feature: `accent-button-contrast`.
+- **Documentación de la API a mano:** la tarjeta «Tokens de API» de Ajustes enlaza a `/api/docs`. Feature: `api-docs-link`.
+- **Cierre:** `release-v0-5-0`. Con v0.5.0 la fase 10 queda cerrada.
 
 ### Fase 11: costes, correo e idiomas
 Para la release v0.6.0.

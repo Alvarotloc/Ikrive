@@ -6,22 +6,51 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-17
+
+Copias de seguridad automáticas, tokens y documentación de la API, gastos recurrentes y avisos que se adelantan según tu ritmo de km. Cierra la fase de fiabilidad e integración.
+
+### Antes de actualizar
+
+- **Si usas la app de Android con «Mi servidor», actualiza el servidor antes que la app.** Con la app v0.5.0 y un servidor v0.4.0, la ficha de un vehículo que tenga otros gastos da error al abrirse. En el modo «En este teléfono» no te afecta.
+- **Un zip exportado con v0.5.0 pierde los gastos recurrentes en una versión anterior.** Si lo importas en una instancia con v0.4.0, los gastos se conservan, pero **sin ningún aviso** dejan de ser recurrentes y no se crean los siguientes. No se soporta volver a una versión anterior: guarda la [copia del volumen](docs/self-hosting.md#copia-del-volumen-data) de antes de actualizar si quieres poder hacerlo.
+- **Puedes recibir avisos de mantenimiento nuevos tras actualizar.** Algunos planes por km que estaban «Al día» pueden pasar a «Próximo» por la fecha estimada a tu ritmo actual, y avisan una vez.
+
 ### Added
 
-- **Gastos recurrentes** (en el servidor y en el modo «En este teléfono»): en el formulario de *Otros gastos*, la casilla «Gasto recurrente» pide cada cuántos meses se repite y, opcionalmente, hasta cuándo; la lista marca los gastos recurrentes con su intervalo y la siguiente fecha («Sin más repeticiones» cuando ya terminó). Un gasto puede repetirse cada cierto número de meses (de 1 a 120), con fecha de fin opcional, y la API devuelve la fecha de la siguiente vez (`nextRecurrenceDate`). Cuando llega, se crea solo un gasto igual con esa fecha, a la hora de aviso del usuario, y se avisa en la app y por sus canales («Gasto recurrente registrado»). Marcar como recurrente un gasto antiguo no crea los periodos pasados. Si el servidor estuvo parado, se crean los que falten (hasta 24 por gasto en cada ejecución). Quitar la recurrencia o borrar el gasto deja de crear más y conserva los ya creados. El job `recurring-expenses` corre cada hora con `REMINDERS_ENABLED` y se puede lanzar a mano; el export/import conserva la recurrencia y los zips anteriores se siguen importando.
-- **Renovar un documento con su coste**: el diálogo «Renovar documento» tiene un campo opcional para el coste de la renovación. Si se rellena, al guardar se añade también a *Otros gastos* con fecha de hoy, la categoría propuesta según el tipo de documento (seguro → Seguro, permiso → Impuestos, ITV y otros → Varios), el título del documento y, si se marca, como gasto recurrente; todo se puede cambiar antes de guardar. Si un gasto recurrente anterior ya cubre ese documento, deja el coste vacío para no duplicarlo. Si el documento se renueva pero el gasto no se puede añadir, la renovación se conserva y un aviso pide añadirlo desde *Otros gastos*. Renovar sin coste funciona como antes. En el servidor y en el modo «En este teléfono».
-- **Documentación de la API** (solo con servidor): cada instancia sirve en `/api/openapi.json` la especificación OpenAPI 3.1 de su API, generada a partir de los mismos esquemas que validan las peticiones, y en `/api/docs` una página de referencia (Swagger UI) para probar las peticiones con un token, sin cargar nada de fuera. No incluye las rutas de administración, de la cuenta ni de gestión de tokens. La tarjeta *Ajustes › Tokens de API* enlaza a esa página (en la app se abre en el navegador). La guía [docs/api.md](docs/api.md) explica cómo crear un token y trae un ejemplo de Home Assistant que envía el kilometraje del coche.
-- **Tokens de API personales** (solo con servidor): `POST`, `GET` y `DELETE /api/me/api-tokens` crean, listan y revocan tokens de larga duración para scripts e integraciones (p. ej. Home Assistant enviando el kilometraje). Se usan con `Authorization: Bearer ikv_…`, actúan como su usuario en sus datos y nunca en las rutas de administración, de la cuenta o de gestionar tokens. El valor solo se muestra al crearlo, pueden caducar entre 1 y 365 días después y dejan de funcionar si se revocan o se desactiva la cuenta. Se crean, se ven (nombre, creación, último uso y caducidad) y se revocan desde *Ajustes › Tokens de API*, en la web y en la app con servidor; la sección no aparece en el modo «En este teléfono».
-- **Copias de seguridad automáticas** (solo con servidor): con `BACKUP_CRON` configurada, el servidor guarda en `/data/backups` un zip con la base de datos y los adjuntos sin pararse, y conserva las `BACKUP_RETENTION` más recientes (7 por defecto). Si una copia falla, los administradores reciben un aviso en la app y por sus canales. También se puede lanzar a mano con el job `backup`. Cómo configurarlas y restaurarlas, en [docs/self-hosting.md](docs/self-hosting.md#copias-automáticas).
+#### Copias de seguridad automáticas
+
+- Con `BACKUP_CRON` configurada, el servidor guarda en `/data/backups` un zip con la base de datos y los adjuntos sin pararse, y conserva las `BACKUP_RETENTION` más recientes (7 por defecto). Sin `BACKUP_CRON` no se hace ninguna copia automática. Solo con servidor.
+- Si una copia falla, los administradores reciben un aviso en la app y por sus canales.
+- También se puede lanzar a mano con el job `backup`. Cómo configurarlas y restaurarlas, en [docs/self-hosting.md](docs/self-hosting.md#copias-automáticas).
+
+#### Gastos recurrentes
+
+- En el formulario de *Otros gastos*, la casilla **Gasto recurrente** pide cada cuántos meses se repite (de 1 a 120) y, opcionalmente, hasta cuándo. La lista marca los gastos recurrentes con su intervalo y la siguiente fecha («Sin más repeticiones» cuando ya terminó).
+- Cuando llega la fecha se crea solo un gasto igual, a tu hora de aviso, y se avisa en la app y por tus canales («Gasto recurrente registrado»). Marcar como recurrente un gasto antiguo no crea los periodos pasados; quitar la recurrencia o borrar el gasto deja de crear más y conserva los ya creados.
+- **Renovar un documento con su coste**: el diálogo «Renovar documento» tiene un campo opcional para el coste. Si se rellena, se añade también a *Otros gastos* con fecha de hoy, la categoría propuesta según el tipo de documento (seguro → Seguro, permiso → Impuestos, ITV y otros → Varios), el título del documento y, si se marca, como gasto recurrente; todo se puede cambiar antes de guardar. Si un gasto recurrente anterior ya cubre ese documento, deja el coste vacío para no duplicarlo. Si el gasto no se puede añadir, la renovación se conserva y un aviso pide añadirlo desde *Otros gastos*.
+- Con servidor, el job `recurring-expenses` corre cada hora con `REMINDERS_ENABLED` y se puede lanzar a mano; si el servidor estuvo parado, crea los gastos que falten (hasta 24 por gasto en cada ejecución). La API devuelve la siguiente fecha en `nextRecurrenceDate`.
+- El export y el import conservan la recurrencia, y los zips de versiones anteriores se siguen importando.
+- Funciona con servidor y en el modo «En este teléfono».
+
+#### API e integraciones
+
+- **Tokens de API personales** (*Ajustes › Tokens de API*, en la web y en la app con servidor): tokens de larga duración para scripts e integraciones, que se crean, se ven (nombre, creación, último uso y caducidad) y se revocan desde Ajustes o con `POST`, `GET` y `DELETE /api/me/api-tokens`. El valor solo se muestra al crearlo, pueden caducar entre 1 y 365 días después y dejan de funcionar si se revocan o se desactiva la cuenta.
+- Se usan con `Authorization: Bearer ikv_…` y actúan como su usuario en sus datos, nunca en las rutas de administración, de la cuenta o de gestionar tokens.
+- **Documentación de la API**: cada instancia sirve en `/api/openapi.json` la especificación OpenAPI 3.1 de su API y en `/api/docs` una página de referencia (Swagger UI) para probar las peticiones con un token, sin cargar nada de fuera. La tarjeta *Tokens de API* enlaza a esa página (en la app se abre en el navegador). Las dos rutas son públicas y no incluyen las de administración, de la cuenta ni de gestión de tokens.
+- La guía [docs/api.md](docs/api.md) explica cómo crear un token y trae un ejemplo de Home Assistant que envía el kilometraje del coche.
+- Solo con servidor.
 
 ### Changed
 
-- Los planes de mantenimiento por km avisan como «Próximo» cuando, al ritmo de km actual (media de los últimos 90 días), vencerán dentro de sus días de aviso, aunque falten más km que el margen de aviso en km. Funciona igual en el servidor y en el modo «En este teléfono». La notificación es la misma y no se repite cuando después se alcanza el margen en km; la ficha del vehículo indica «Próximo por la fecha estimada a tu ritmo actual». Al actualizar, algunos planes que estaban «Al día» pueden pasar a «Próximo» y avisar una vez. Una fecha estimada ya pasada nunca marca el plan como «Vencido».
+- Los planes de mantenimiento por km avisan como «Próximo» cuando, al ritmo de km actual (media de los últimos 90 días), vencerán dentro de sus días de aviso, aunque falten más km que el margen de aviso en km. Funciona igual en el servidor y en el modo «En este teléfono». La notificación es la misma y no se repite cuando después se alcanza el margen en km; la ficha del vehículo indica «Próximo por la fecha estimada a tu ritmo actual». Una fecha estimada ya pasada nunca marca el plan como «Vencido».
 - La ficha del vehículo muestra los repostajes, mantenimientos y otros gastos de 20 en 20, con botones para ir a la primera, anterior, siguiente y última página. Con historiales largos (p. ej. 3000 repostajes importados de otra app) la ficha abre rápido y los lectores de pantalla pueden recorrerla; el orden y los totales no cambian.
 - Importar un CSV en el modo «En este teléfono» es mucho más rápido: los registros se guardan por lotes en vez de uno a uno. Con 3000 repostajes de Fuelio, en un móvil Android el import pasa de unos 65 s a unos 3 s, con el mismo resultado.
 - El informe de venta se genera más rápido, en el servidor y en el modo «En este teléfono»: las fuentes ya no se descomprimen otra vez por cada letra. Con un historial corto, el informe tarda en el servidor una cuarta parte que antes.
 - La sección de estadísticas de la ficha abre más rápido con historiales largos: con más de 60 tramos el gráfico de consumo deja de pintar un punto por tramo, los ejes muestran menos fechas y los gráficos largos no se animan al aparecer. Las cifras y lo que muestra cada gráfico al pasar el dedo o el puntero no cambian.
 - El eje de «Consumo por tramo» muestra el año en cada fecha («2 ene 2017») cuando los tramos son de más de un año; si son todos del mismo año, se ve como antes. Con historiales largos, el número de fechas de los ejes se ajusta al ancho real de las etiquetas en el idioma, la letra y el tamaño de letra del navegador, para que no se monten unas sobre otras en el móvil.
+- El botón de acento (verde menta) lleva un borde sutil para que se distinga mejor sobre las tarjetas, en claro y en oscuro.
+- Dependencias con vulnerabilidades conocidas actualizadas a versiones corregidas.
 
 ## [0.4.0] - 2026-12-07
 
@@ -206,7 +235,8 @@ Primera versión pública.
 - Guía de autoalojamiento ([docs/self-hosting.md](docs/self-hosting.md)): instalación, variables de entorno, copias de seguridad y exposición a internet.
 - Capturas del README generadas con Playwright (`pnpm screenshots`) y tests E2E contra el build de producción.
 
-[Unreleased]: https://github.com/alvarotloc/ikrive/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/alvarotloc/ikrive/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/alvarotloc/ikrive/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/alvarotloc/ikrive/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/alvarotloc/ikrive/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/alvarotloc/ikrive/compare/v0.1.0...v0.2.0

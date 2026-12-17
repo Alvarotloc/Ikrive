@@ -6,16 +6,18 @@
 
 - 🚗 **Vehicles**: make, model, plate, VIN, photo and mileage.
 - 🔧 **Maintenance**: oil changes, tyres, inspections, repairs… with their invoices attached.
-- ⏰ **Reminders** by date or by mileage, with a weekly nudge to update the odometer (in-app and push via ntfy, Gotify, Apprise or webhook) and a calendar feed.
-- ⛽ **Fuel-ups, other expenses and statistics**: insurance, tax, tolls, parking and fines alongside fuel and maintenance; km per year, consumption, cost per km and total cost of ownership.
-- 📑 **Documents with an expiry date**: insurance policy, registration, inspection… with their files, a reminder before they expire and a calendar event.
+- ⏰ **Reminders** by date or by mileage, ahead of time at your current driving pace, with a weekly nudge to update the odometer (in-app and push via ntfy, Gotify, Apprise or webhook) and a calendar feed.
+- ⛽ **Fuel-ups, other expenses and statistics**: insurance, tax, tolls, parking and fines alongside fuel and maintenance; km per year, consumption, cost per km and total cost of ownership. Recurring expenses are added on their own.
+- 📑 **Documents with an expiry date**: insurance policy, registration, inspection… with their files, a reminder before they expire and a calendar event; renewing one can also record its cost.
 - 📄 **Sale report**: a PDF (and a public link) with the full history and invoices, to sell better and faster.
 - 📦 **Your data is yours**: bring your history from Fuelio, Drivvo, LubeLogger or any CSV, export and import in a zip, installable PWA and several accounts on the same instance.
+- 💾 **Automatic backups**: the server saves a zip with the database and the files on the schedule you choose and keeps the latest ones.
+- 🔌 **API for your integrations**: personal tokens, an API reference on your own instance and a [Home Assistant example](docs/api.md).
 - 🔑 **Single sign-on (optional)**: log in with your OIDC identity provider (Authentik, Keycloak, Authelia…).
 
 The app is available in English and Spanish.
 
-> Status: **v0.4.0**, with CSV import from other apps, other expenses, documents with an expiry date and OIDC login, plus an Android app that connects to your server or keeps the data only on the phone ([docs/mobile.md](docs/mobile.md)). Changes in the [CHANGELOG](CHANGELOG.md).
+> Status: **v0.5.0**, with automatic backups, API tokens and reference, recurring expenses and reminders based on your driving pace, plus an Android app that connects to your server or keeps the data only on the phone ([docs/mobile.md](docs/mobile.md)). Changes in the [CHANGELOG](CHANGELOG.md).
 
 ![Home with the garage](docs/screenshots/dashboard.png)
 
@@ -50,7 +52,7 @@ The [self-hosting guide](docs/self-hosting.md) covers the rest (in Spanish for n
 
 - [Configuration: every environment variable](docs/self-hosting.md#variables-de-entorno)
 - [Updating to a new version](docs/self-hosting.md#actualizar)
-- [Backups: the `/data` volume and per-user export](docs/self-hosting.md#copias-de-seguridad)
+- [Backups: automatic, the `/data` volume and per-user export](docs/self-hosting.md#copias-de-seguridad)
 - [Exposing it to the internet for public links](docs/self-hosting.md#exposición-a-internet)
 - [Running the reminder jobs by hand](docs/self-hosting.md#lanzar-los-jobs-a-mano)
 - [Logging in with OIDC (SSO)](docs/self-hosting.md#inicio-de-sesión-con-oidc-sso)
@@ -85,6 +87,7 @@ Architecture and contribution details in [CONTRIBUTING.md](CONTRIBUTING.md) (in 
 - [x] Export/import, PWA and v0.1.0 release
 - [x] Mobile: [Android app](docs/mobile.md) with a «My server» mode and an «On this phone» mode without a server (v0.2.0), and camera photos (v0.3.0)
 - [x] v0.4.0: import from Fuelio, Drivvo, LubeLogger and generic CSV files, other expenses (insurance, tax, tolls…), documents with an expiry date and OIDC/SSO login
+- [x] v0.5.0: automatic backups, personal API tokens and API reference (with a Home Assistant example), recurring expenses and reminders by estimated date
 
 ## License
 
