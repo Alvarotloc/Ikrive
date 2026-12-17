@@ -6,14 +6,16 @@
 
 - 🚗 **Vehículos**: marca, modelo, matrícula, VIN, foto y kilometraje.
 - 🔧 **Mantenimiento**: cambios de aceite, neumáticos, ITV, averías… con sus facturas adjuntas.
-- ⏰ **Recordatorios** por fecha o por kilometraje, con aviso semanal para actualizar los km (in-app y push vía ntfy, Gotify, Apprise o webhook) y feed de calendario.
-- ⛽ **Repostajes, otros gastos y estadísticas**: seguro, impuestos, peajes, parking y multas junto al combustible y el mantenimiento; km al año, consumo, coste por km y coste total de propiedad.
-- 📑 **Documentos con caducidad**: póliza, permiso de circulación, ITV… con sus archivos, aviso antes de que caduquen y evento en el calendario.
+- ⏰ **Recordatorios** por fecha o por kilometraje, que se adelantan según tu ritmo de km, con aviso semanal para actualizar los km (in-app y push vía ntfy, Gotify, Apprise o webhook) y feed de calendario.
+- ⛽ **Repostajes, otros gastos y estadísticas**: seguro, impuestos, peajes, parking y multas junto al combustible y el mantenimiento; km al año, consumo, coste por km y coste total de propiedad. Los gastos recurrentes se añaden solos.
+- 📑 **Documentos con caducidad**: póliza, permiso de circulación, ITV… con sus archivos, aviso antes de que caduquen y evento en el calendario; al renovarlos puedes registrar también su coste.
 - 📄 **Informe de venta**: un PDF (y un enlace público) con todo el historial y las facturas para vender mejor y más rápido.
 - 📦 **Tus datos son tuyos**: trae tu historial desde Fuelio, Drivvo, LubeLogger o cualquier CSV, export e import en un zip, PWA instalable y varias cuentas en la misma instancia.
+- 💾 **Copias de seguridad automáticas**: el servidor guarda un zip con la base de datos y los archivos con el horario que elijas y conserva las más recientes.
+- 🔌 **API para tus integraciones**: tokens personales, referencia de la API en tu propia instancia y un [ejemplo de Home Assistant](docs/api.md).
 - 🔑 **Inicio de sesión único (opcional)**: entra con tu proveedor de identidad OIDC (Authentik, Keycloak, Authelia…).
 
-> Estado: **v0.4.0**, con importación de CSV desde otras apps, otros gastos, documentos con caducidad y login con OIDC, además de la app de Android conectada a tu servidor o con los datos solo en el teléfono ([docs/mobile.md](docs/mobile.md)). Cambios en el [CHANGELOG](CHANGELOG.md).
+> Estado: **v0.5.0**, con copias de seguridad automáticas, tokens y referencia de la API, gastos recurrentes y avisos según tu ritmo de km, además de la app de Android conectada a tu servidor o con los datos solo en el teléfono ([docs/mobile.md](docs/mobile.md)). Cambios en el [CHANGELOG](CHANGELOG.md).
 
 ![Inicio con el garaje](docs/screenshots/dashboard.png)
 
@@ -65,7 +67,7 @@ pnpm lint         # Biome
 pnpm typecheck
 pnpm test:e2e     # E2E con Playwright contra el build de producción
 pnpm screenshots  # regenera las capturas de docs/screenshots/
-pnpm --filter @ikrive/api job reminders   # lanza un job contra la BD de DATA_DIR (reminders | odometer-nudge)
+pnpm --filter @ikrive/api job reminders   # lanza un job contra la BD de DATA_DIR (reminders | odometer-nudge | recurring-expenses | backup)
 ```
 
 Más detalles sobre la arquitectura y cómo contribuir en [CONTRIBUTING.md](CONTRIBUTING.md). Las dudas e ideas van a [Discussions](https://github.com/Alvarotloc/Ikrive/discussions) y los fallos a [Issues](https://github.com/Alvarotloc/Ikrive/issues). Para informar de una vulnerabilidad, consulta [SECURITY.md](SECURITY.md). Quien participa sigue el [código de conducta](CODE_OF_CONDUCT.md).
@@ -81,6 +83,7 @@ Más detalles sobre la arquitectura y cómo contribuir en [CONTRIBUTING.md](CONT
 - [x] Exportar/importar, PWA y release v0.1.0
 - [x] App móvil: [app de Android](docs/mobile.md) con modo «Mi servidor» y modo «En este teléfono» sin servidor (v0.2.0), y fotos con la cámara (v0.3.0)
 - [x] v0.4.0: importar desde Fuelio, Drivvo, LubeLogger y CSV genéricos, otros gastos (seguro, impuestos, peajes…), documentos con caducidad y login OIDC/SSO
+- [x] v0.5.0: copias de seguridad automáticas, tokens personales y referencia de la API (con un ejemplo de Home Assistant), gastos recurrentes y avisos por fecha estimada
 
 ## Licencia
 
