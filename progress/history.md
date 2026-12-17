@@ -1339,3 +1339,13 @@
 - **Revisión:** APPROVED (`progress/review_accent-button-contrast.md`).
 - **Avisos aceptados:** el borde no llega a 3:1 (WCAG 1.4.11, no obligatorio aquí); en hover el borde se funde con el relleno; solo hay capturas de Ajustes; Biome ignora `components/ui`.
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-17 — #132 consumption-axis-year
+
+- **Rama:** `feat/consumption-axis-year`. `sdd: false`, sin spec ni Gate 1.
+- **Cambios:** el eje X de «Consumo por tramo» lleva el año (`shortDateWithYear`) si las `endDate` de los tramos caen en más de un año natural (`spansSeveralYears`); el tooltip no cambia. En `series-density.ts`, el hueco fijo de 70 px se sustituye por el ancho de la etiqueta más ancha + 12 px (`longSeriesTickCount(plotWidth, labelWidth)`, entre 1 y 6). `useXAxisLabelWidth` mide con `OffscreenCanvas` (sin canvas, 0,6 × tamaño de letra por carácter) y calibra con una etiqueta ya pintada, porque con la letra mínima de Chrome el estilo computado no coincide con lo que se pinta.
+- **Pruebas manuales:** build propio con 3000 repostajes, sin solapes a 320, 390 y 1280 px ni con la letra aumentada; capturas fuera del repo (`progress/impl_consumption-axis-year.md`).
+- **Revisión:** APPROVED a la primera (`progress/review_consumption-axis-year.md`).
+- **Tests:** web 1168, api 955, shared 387, db 3, e2e 6, mobile 45; checks ejecutados de uno en uno con `--maxWorkers=4` por la restricción de CPU. Antes del merge se repitieron lint, typecheck y los tests de web.
+- **Avisos aceptados:** con letra muy grande o a 320 px puede quedar una sola etiqueta; si la fuente web carga tarde no se vuelve a medir hasta el siguiente render; dos tests dependen del fallback sin canvas y del número de canvas creados.
+- **Gate 2:** «merge» → PR.

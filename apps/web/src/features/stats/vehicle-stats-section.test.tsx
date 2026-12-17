@@ -1,10 +1,10 @@
 import { DEFAULT_USER_SETTINGS, type FuelType, type VehicleStats } from '@ikrive/shared';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Suspense } from 'react';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type MockRoutes, mockApi, renderWithProviders } from '@/test/render';
 import { createStatsFormatters } from './format';
-import { longSeriesTickCount } from './series-density';
+import { axisFont, createTextMeasurer, longSeriesTickCount, widestLabel } from './series-density';
 import { VehicleStatsSection } from './vehicle-stats-section';
 
 // Testing Library normalizes the rendered text (the non-breaking space before the symbol becomes a
@@ -170,8 +170,24 @@ let observedWidth = 480;
 /** Width of the plot area of a time series chart 480 px wide: minus the Y axis (56) and the margins (10). */
 const DEFAULT_PLOT_WIDTH = 414;
 
+/** Adds CSS to the document until the end of the test. */
+const stylesheets: HTMLStyleElement[] = [];
+function addStylesheet(css: string) {
+  const style = document.createElement('style');
+  style.textContent = css;
+  document.head.append(style);
+  stylesheets.push(style);
+}
+
+afterEach(() => {
+  for (const style of stylesheets.splice(0)) style.remove();
+});
+
 beforeEach(() => {
   observedWidth = 480;
+  // jsdom ignores SVG presentation attributes: give the axis labels the 12 px a browser takes from their
+  // `font-size`, which the charts read to measure them.
+  addStylesheet('.recharts-cartesian-axis-tick-value { font-size: 12px; }');
   // jsdom has no layout: every element measures 0×0, so Recharts' ResponsiveContainer would draw
   // nothing. This ResizeObserver reports a chart-sized box instead (the setup unstubs it).
   vi.stubGlobal(
@@ -355,6 +371,9 @@ const statsFormat = createStatsFormatters({
   quantityUnitLabel: 'L',
 });
 const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeZone: 'UTC' });
+/** Labels a long series fits at `plotWidth` px, with its labels measured as in jsdom (no canvas: estimated). */
+const fittingLabels = (plotWidth: number, labels: string[]) =>
+  longSeriesTickCount(plotWidth, widestLabel(labels, createTextMeasurer(axisFont(null, 12))));
 const formatDate = (iso: string) => dateFormat.format(new Date(`${iso}T00:00:00Z`));
 const formatDistance = (value: number) =>
   `${new Intl.NumberFormat('es', { maximumFractionDigits: 0 }).format(value)} km`;
@@ -370,6 +389,11 @@ const segmentRange = (segment: Segment) =>
 const pointDots = (figure: HTMLElement) => figure.querySelectorAll('.recharts-line-dots circle');
 const xAxisTicks = (figure: HTMLElement) =>
   figure.querySelectorAll('.recharts-xAxis .recharts-cartesian-axis-tick');
+/** The text of the X axis labels (Recharts draws them apart from the tick lines). */
+const xAxisLabels = (figure: HTMLElement) =>
+  [...figure.querySelectorAll('.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value')].map(
+    (label) => normalize(label.textContent),
+  );
 const barRectangles = (figure: HTMLElement) => figure.querySelectorAll('.recharts-bar-rectangle');
 
 /** A chart once Recharts has drawn it. */
@@ -425,8 +449,14 @@ describe('VehicleStatsSection with a long history', () => {
     expect(figure.querySelector('svg')).not.toBeNull();
     expect(figure.querySelector('.recharts-line-curve')).not.toBeNull();
     expect(pointDots(figure)).toHaveLength(0);
-    expect(xAxisTicks(figure).length).toBeGreaterThan(0);
-    expect(xAxisTicks(figure).length).toBeLessThanOrEqual(longSeriesTickCount(DEFAULT_PLOT_WIDTH));
+    const ticks = xAxisLabels(figure);
+    expect(ticks.length).toBeGreaterThan(0);
+    // 20 years of segments: every label has its year.
+    const labels = longHistory.series.consumptionBySegment.map((segment) =>
+      statsFormat.shortDateWithYear(segment.endDate),
+    );
+    expect(ticks.length).toBeLessThanOrEqual(fittingLabels(DEFAULT_PLOT_WIDTH, labels));
+    for (const tick of ticks) expect(labels).toContain(tick);
   });
 
   it('paints a dot of radius 3 per segment with few segments', async () => {
@@ -452,6 +482,25 @@ describe('VehicleStatsSection with a long history', () => {
     expect(tooltip).toEqual(segmentTooltip(segment));
   });
 
+  it('leaves the year out of the X axis labels when all the segments end in the same year', async () => {
+    setup(withData);
+
+    expect(xAxisLabels(await chart('Consumo por tramo'))).toEqual(['1 feb', '1 mar']);
+  });
+
+  it('adds the year to the X axis labels when the segments end in more than one year', async () => {
+    const segments: Segment[] = [
+      { startDate: '2024-11-25', endDate: '2024-12-20', distance: 640, quantity: 41.2, consumption: 6.44 },
+      { startDate: '2024-12-20', endDate: '2025-01-10', distance: 700, quantity: 46.5, consumption: 6.64 },
+    ];
+    setup({ ...withData, series: { ...withData.series, consumptionBySegment: segments } });
+
+    expect(xAxisLabels(await chart('Consumo por tramo'))).toEqual(['20 dic 2024', '10 ene 2025']);
+    // The tooltip does not change: the full dates of the segment, its distance and its consumption.
+    const { tooltip, segment } = await hoverSegment(segments);
+    expect(tooltip).toEqual(segmentTooltip(segment));
+  });
+
   it('shows the same segment tooltip with 3000 segments', async () => {
     setup(longHistory);
 
@@ -466,14 +515,15 @@ describe('VehicleStatsSection with a long history', () => {
 
     const distance = await chart('Distancia por mes');
     expect(barRectangles(distance)).toHaveLength(distanceByMonth.length);
-    expect(xAxisTicks(distance).length).toBeLessThanOrEqual(longSeriesTickCount(DEFAULT_PLOT_WIDTH));
+    const months = distanceByMonth.map((point) => statsFormat.month(point.month));
+    expect(xAxisTicks(distance).length).toBeLessThanOrEqual(fittingLabels(DEFAULT_PLOT_WIDTH, months));
 
     const spending = await chart('Gasto por mes');
     const nonZero = spendingByMonth.flatMap(({ fuel, maintenance, expenses }) =>
       [fuel, maintenance, expenses].filter((value) => value !== 0),
     );
     expect(barRectangles(spending)).toHaveLength(nonZero.length);
-    expect(xAxisTicks(spending).length).toBeLessThanOrEqual(longSeriesTickCount(DEFAULT_PLOT_WIDTH));
+    expect(xAxisTicks(spending).length).toBeLessThanOrEqual(fittingLabels(DEFAULT_PLOT_WIDTH, months));
 
     const tooltip = await hover(spending);
     const month = spendingByMonth.find((candidate) => tooltip.label === statsFormat.month(candidate.month));
@@ -496,14 +546,83 @@ describe('VehicleStatsSection with a long history', () => {
   };
 
   it.each([
-    // A phone: the plot area is 266 − 56 − 10 = 200 px, room for 2 labels.
-    { width: 266, labels: 2 },
+    // A phone: the plot area is 266 − 56 − 10 = 200 px. Without a canvas the labels are estimated at
+    // 7.2 px per character plus a 12 px gap: room for 2 months («ene 2006») and 3 dates of 2006 («29 ago»).
+    { width: 266, labels: [2, 3, 2] },
     // A wide screen: 934 px, more than the 6 labels at most.
-    { width: 1000, labels: 6 },
+    { width: 1000, labels: [6, 6, 6] },
   ])('fits the X axis labels to the chart width ($width px)', async ({ width, labels }) => {
     observedWidth = width;
     setup(mediumHistory);
-    expect(await tickCounts()).toEqual([labels, labels, labels]);
+    expect(await tickCounts()).toEqual(labels);
+  });
+
+  it('measures the X axis labels with a canvas in the font of the axis', async () => {
+    const fonts: string[] = [];
+    const measured = new Set<string>();
+    let canvases = 0;
+    // 10 px per character: wider than the estimate without a canvas, so the counts tell which one is used.
+    vi.stubGlobal(
+      'OffscreenCanvas',
+      class {
+        constructor() {
+          canvases++;
+        }
+        getContext() {
+          return {
+            set font(font: string) {
+              fonts.push(font);
+            },
+            measureText(text: string) {
+              measured.add(text);
+              return { width: text.length * 10 };
+            },
+          };
+        }
+      },
+    );
+    addStylesheet(`.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value {
+      font-family: Inter; font-style: italic; font-weight: 600; font-size: 12px;
+    }`);
+    setup(mediumHistory);
+
+    // 414 px: 4 months of 80 + 12 px and 5 dates of 60 + 12 px (the estimate would give 5 and 6).
+    expect(await tickCounts()).toEqual([4, 5, 4]);
+    // The font of the drawn labels (the first measure, before they are drawn, is in the font of the chart).
+    expect(fonts.at(-1)).toBe('italic 600 12px Inter');
+    const { distanceByMonth, consumptionBySegment } = mediumHistory.series;
+    for (const point of distanceByMonth) expect(measured).toContain(statsFormat.month(point.month));
+    for (const segment of consumptionBySegment)
+      expect(measured).toContain(statsFormat.shortDate(segment.endDate));
+    // One canvas per chart and font (the initial one, the chart's and the labels'), not one per label.
+    expect(canvases).toBeLessThanOrEqual(3 * 3);
+  });
+
+  it('scales the measures to the width of a drawn X axis label', async () => {
+    // The canvas measures 10 px per character, but the browser draws the labels at 5 px per character (as
+    // when the computed font is bigger than the drawn one): the labels are as narrow as they are drawn.
+    vi.stubGlobal(
+      'OffscreenCanvas',
+      class {
+        getContext() {
+          return { font: '', measureText: (text: string) => ({ width: text.length * 10 }) };
+        }
+      },
+    );
+    Object.defineProperty(SVGElement.prototype, 'getComputedTextLength', {
+      configurable: true,
+      value(this: SVGElement) {
+        return (this.textContent ?? '').length * 5;
+      },
+    });
+    try {
+      setup(mediumHistory);
+      // 414 px: months of 40 + 12 px and dates of 30 + 12 px, more than the 6 labels at most (10 px per
+      // character would give 4 and 5).
+      expect(await tickCounts()).toEqual([6, 6, 6]);
+    } finally {
+      Reflect.deleteProperty(SVGElement.prototype, 'getComputedTextLength');
+    }
   });
 
   it("keeps Recharts' default X axis labels on a short series at the chart width", async () => {
