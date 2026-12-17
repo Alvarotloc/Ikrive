@@ -162,6 +162,39 @@ describe('locales', () => {
     });
   });
 
+  it('has the change password texts in both languages', () => {
+    expect(es.settings.password).toEqual({
+      title: 'Contraseña',
+      description:
+        'Al cambiarla se cierra la sesión en tus demás dispositivos. Los tokens de API siguen funcionando: revócalos aparte si hace falta.',
+      current: 'Contraseña actual',
+      new: 'Contraseña nueva',
+      confirm: 'Repite la contraseña nueva',
+      mismatch: 'Las contraseñas no coinciden.',
+      submit: 'Cambiar contraseña',
+      changed: 'Contraseña cambiada',
+      wrongCurrent: 'La contraseña actual no es correcta.',
+      invalidNew: 'La contraseña debe tener entre {{min}} y {{max}} caracteres.',
+      tooManyAttempts: 'Demasiados intentos. Espera unos segundos y vuelve a probar.',
+      error: 'No se ha podido cambiar la contraseña. Vuelve a intentarlo.',
+    });
+    expect(en.settings.password).toEqual({
+      title: 'Password',
+      description:
+        'Changing it signs you out on your other devices. API tokens keep working: revoke them separately if needed.',
+      current: 'Current password',
+      new: 'New password',
+      confirm: 'Repeat the new password',
+      mismatch: 'The passwords do not match.',
+      submit: 'Change password',
+      changed: 'Password changed',
+      wrongCurrent: 'The current password is wrong.',
+      invalidNew: 'The password must be {{min}} to {{max}} characters long.',
+      tooManyAttempts: 'Too many attempts. Wait a few seconds and try again.',
+      error: 'The password could not be changed. Try again.',
+    });
+  });
+
   it('the CSV import texts mention the other expenses', () => {
     for (const locale of [es, en]) {
       const otherExpenses = locale.expenses.title.toLowerCase();

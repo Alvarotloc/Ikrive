@@ -377,7 +377,7 @@ describe('local mode', () => {
       ),
     ).toBeInTheDocument();
     expect(await screen.findByText(/^Activadas/)).toBeInTheDocument();
-    for (const title of ['Canales de notificación', 'Calendario', 'Tokens de API']) {
+    for (const title of ['Contraseña', 'Canales de notificación', 'Calendario', 'Tokens de API']) {
       expect(screen.queryByText(title)).not.toBeInTheDocument();
     }
     expect(screen.queryByRole('link', { name: /documentación de la API/ })).not.toBeInTheDocument();

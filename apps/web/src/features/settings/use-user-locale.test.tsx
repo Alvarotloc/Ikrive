@@ -46,6 +46,7 @@ describe('user locale', () => {
     const { user } = await renderSignedIn('/settings', {
       'GET /settings': { body: DEFAULT_USER_SETTINGS },
       'GET /public/auth-config': { body: { oidc: null } },
+      'GET /auth/list-accounts': { body: [{ providerId: 'credential' }] },
       'PATCH /settings': { body: { ...DEFAULT_USER_SETTINGS, locale: 'en' } },
     });
 

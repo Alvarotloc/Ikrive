@@ -85,6 +85,7 @@ describe('LocalRemindersRefresh', () => {
       'GET /me/api-tokens': { body: [] },
       'GET /settings': { body: DEFAULT_USER_SETTINGS },
       'GET /public/auth-config': { body: { oidc: null } },
+      'GET /auth/list-accounts': { body: [{ providerId: 'credential' }] },
     });
 
     const web = await renderApp('/settings');
