@@ -1085,6 +1085,7 @@ describe('local DataSource', () => {
       local.notificationChannels.update('c', { type: 'ntfy', enabled: false }),
       local.notificationChannels.remove('c'),
       local.notificationChannels.test('c'),
+      local.account.hasPassword(),
       local.calendarFeed.get(),
       local.calendarFeed.enable(),
       local.calendarFeed.disable(),

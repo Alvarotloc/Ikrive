@@ -124,6 +124,20 @@
       "link": "Link with {{name}}",
       "relink": "Link again",
       "linkedDone": "Account linked. You can now sign in with the provider."
+    },
+    "password": {
+      "title": "Password",
+      "description": "Changing it signs you out on your other devices. API tokens keep working: revoke them separately if needed.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Repeat the new password",
+      "mismatch": "The passwords do not match.",
+      "submit": "Change password",
+      "changed": "Password changed",
+      "wrongCurrent": "The current password is wrong.",
+      "invalidNew": "The password must be {{min}} to {{max}} characters long.",
+      "tooManyAttempts": "Too many attempts. Wait a few seconds and try again.",
+      "error": "The password could not be changed. Try again."
     }
   },
   "units": {

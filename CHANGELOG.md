@@ -6,6 +6,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+### Added
+
+- **Cambiar la contraseña** (*Ajustes › Contraseña*, en la web y en la app con servidor): pide la actual y la nueva, de 8 a 128 caracteres. Al cambiarla se cierra la sesión en los demás dispositivos y se mantiene en el que la cambia. Los tokens de API siguen funcionando. La tarjeta no aparece en las cuentas que solo entran con OIDC ni en el modo «En este teléfono».
+
 ## [0.5.0] - 2026-12-17
 
 Copias de seguridad automáticas, tokens y documentación de la API, gastos recurrentes y avisos que se adelantan según tu ritmo de km. Cierra la fase de fiabilidad e integración.

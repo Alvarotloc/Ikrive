@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { ChangePasswordSection } from '@/features/account/change-password-section';
 import { ApiTokensSection } from '@/features/api-tokens/api-tokens-section';
 import { CalendarFeedSection } from '@/features/calendar-feed/calendar-feed-section';
 import { calendarFeedQuery } from '@/features/calendar-feed/queries';
@@ -188,6 +189,7 @@ function SettingsPage() {
           </form>
         </CardContent>
       </Card>
+      {!local && <ChangePasswordSection />}
       {!isNativeApp() && <AccountLinkSection />}
       {!local && (
         <Suspense>

@@ -11,6 +11,8 @@ export const queryKeys = {
   authConfig: ['auth-config'] as const,
   /** Whether the signed-in account has its OIDC identity linked. */
   oidcLinked: ['oidc-linked'] as const,
+  /** Whether the signed-in account has a password (not if it only signs in with OIDC). */
+  hasPassword: ['has-password'] as const,
   /** Every account of the instance (admin only); any admin action refreshes it, locks included. */
   adminUsers: ['admin-users'] as const,
   csvImport: {

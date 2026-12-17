@@ -193,6 +193,12 @@ export const httpDataSource: DataSource = {
     // No body nor `content-type`: the server fixes where the provider sends the user back.
     startLink: () => authRequest<{ url: string }>('POST', '/oidc/link'),
   },
+  account: {
+    hasPassword: async () =>
+      (await authRequest<{ providerId: string }[]>('GET', '/list-accounts')).some(
+        (account) => account.providerId === 'credential',
+      ),
+  },
   calendarFeed: {
     get: () => api.get<CalendarFeed>(CALENDAR_FEED_PATH),
     enable: () => api.post<CalendarFeedSecret>(CALENDAR_FEED_PATH),

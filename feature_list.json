@@ -2064,7 +2064,7 @@
       "name": "cost-forecast",
       "phase": "11",
       "title": "Previsión de costes de los próximos 12 meses",
-      "description": "Estimación de lo que costará cada vehículo en los próximos 12 meses a partir de los planes de mantenimiento (con su coste medio histórico), los gastos recurrentes (#120) y el ritmo de km y consumo. Funciones puras en packages/shared, en servidor y en local. Va después de #120.",
+      "description": "Estimación de lo que costará cada vehículo en los próximos 12 meses a partir de los planes de mantenimiento (con su coste medio histórico), los gastos recurrentes (#120) y el ritmo de km y consumo. Funciones puras en packages/shared, en servidor y en local. Va después de #120, #128 y #136.",
       "acceptance": [
         "Funciones puras en packages/shared calculan la previsión por mes y por concepto (combustible, mantenimiento, gastos) con tests unitarios",
         "La ficha o las estadísticas del vehículo muestran la previsión y de qué sale cada parte",
@@ -2133,11 +2133,11 @@
       "name": "plug-in-hybrid-api",
       "phase": "11",
       "title": "Híbridos enchufables en la API y en local",
-      "description": "FUEL_TYPES no distingue un híbrido enchufable, y cada repostaje usa una sola unidad. Un PHEV registra combustible (L) y carga eléctrica (kWh) en el mismo vehículo, con consumos y costes separados en las estadísticas. En servidor, en local, en export/import y en el import CSV.",
+      "description": "El tipo plugin_hybrid ya existe en FUEL_TYPES, pero fuelQuantityUnit trata todos sus repostajes como combustible (L o gal) y no se puede registrar una carga en kWh. Un PHEV registra combustible y carga eléctrica en el mismo vehículo, con consumos y costes separados en las estadísticas. En servidor, en local, en export/import y en el import CSV.",
       "acceptance": [
-        "Existe el tipo de combustible de híbrido enchufable y sus repostajes indican si son de combustible o de carga",
+        "Cada repostaje de un plugin_hybrid indica si es de combustible (unidad de volumen del usuario) o de carga (kWh); el resto de tipos de combustible no admite mezclarlos",
         "Las estadísticas calculan consumo por separado (L/100 km y kWh/100 km) y el coste por km con ambos (tests en packages/shared)",
-        "Los vehículos y repostajes existentes no cambian",
+        "Los vehículos no cambian y los repostajes que ya tenga un plugin_hybrid siguen siendo de combustible, con la misma cantidad y precio",
         "El DataSource local y el zip de export/import lo soportan, y un zip antiguo se sigue importando",
         "pnpm harness --full pasa en verde"
       ],
@@ -2240,6 +2240,77 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 134,
+      "name": "dashboard-upcoming",
+      "phase": "11",
+      "title": "Lo próximo de todos los vehículos en Inicio",
+      "description": "Inicio solo muestra la foto, la matrícula y los km de cada vehículo: para saber qué toca hay que entrar en cada ficha. Añadir una lista con lo vencido y lo próximo de todos los vehículos activos: planes de mantenimiento, documentos con caducidad y gastos recurrentes. Con las mismas reglas de estado que la ficha, en servidor y en local. Va después de #123.",
+      "acceptance": [
+        "Inicio lista los planes y documentos vencidos o próximos y los siguientes gastos recurrentes de todos los vehículos activos, con lo vencido primero, y cada elemento enlaza a su vehículo",
+        "El estado de cada plan y documento coincide con el de la ficha del vehículo (mismas funciones de packages/shared)",
+        "Los vehículos vendidos o archivados y los de otros usuarios no aparecen (tests)",
+        "Sin nada pendiente se indica que todo está al día, y sin vehículos Inicio se ve como ahora",
+        "Funciona en servidor y en modo local",
+        "Todos los textos existen en es y en",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 135,
+      "name": "account-password-change",
+      "phase": "11",
+      "title": "Cambiar la contraseña desde Ajustes",
+      "description": "La web no ofrece cambiar la contraseña. Añadirlo en Ajustes con el flujo de Better Auth, pidiendo la contraseña actual y cerrando las demás sesiones. No depende de SMTP. Solo con servidor, en la web y en la app.",
+      "acceptance": [
+        "En Ajustes, el usuario cambia su contraseña con la actual y la nueva; después solo puede entrar con la nueva",
+        "Con la contraseña actual incorrecta o una nueva de menos de 8 caracteres no cambia nada y se muestra el error",
+        "Al cambiarla se cierran las demás sesiones y la actual sigue abierta, con cookie y con token de la app (tests)",
+        "La ruta tiene rate limit y un token de API no puede usarla",
+        "Una cuenta que solo entra con OIDC y el modo local no muestran la opción",
+        "Todos los textos existen en es y en",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "done"
+    },
+    {
+      "id": 136,
+      "name": "schedule-templates",
+      "phase": "11",
+      "title": "Planes de mantenimiento sugeridos",
+      "description": "Hoy cada plan se crea a mano. Ofrecer al crear un vehículo, y desde la ficha, una lista de planes sugeridos (aceite, filtros, frenos, ITV…) según el tipo de vehículo y el combustible, con intervalos editables. Son orientativos: manda el manual del fabricante. Definidos como datos en packages/shared, en servidor y en local.",
+      "acceptance": [
+        "Una función pura de packages/shared devuelve los planes sugeridos según tipo de vehículo, combustible y unidad de distancia, con tests (p. ej. un eléctrico no recibe cambio de aceite)",
+        "Tras crear un vehículo y desde su ficha, el usuario elige qué planes añadir y puede cambiar el intervalo y la última vez que se hizo antes de guardar",
+        "No se crea ningún plan sin confirmarlo, y se puede omitir el paso",
+        "La pantalla indica que los intervalos son orientativos y que manda el manual del fabricante",
+        "Funciona en servidor y en modo local",
+        "Todos los textos existen en es y en",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 137,
+      "name": "release-v0-6-0",
+      "phase": "11",
+      "title": "Release v0.6.0 y cierre de la fase 11",
+      "description": "CHANGELOG, versión de los package.json, estado de la fase en docs/PLAN.md y README. El tag v0.6.0 solo se sube con confirmación explícita del humano tras el merge. Va después del resto de features de la fase 11.",
+      "acceptance": [
+        "CHANGELOG.md tiene la sección [0.6.0] con fecha y [Unreleased] queda vacío",
+        "La versión de todos los package.json del monorepo es 0.6.0",
+        "docs/PLAN.md marca la fase 11 como hecha y el README refleja las funciones nuevas",
+        "Las notas de la release incluyen un apartado «Antes de actualizar» si alguna migración o cambio de configuración lo requiere",
+        "pnpm harness --full pasa en verde",
+        "Prueba manual en el APK de los híbridos enchufables, los planes sugeridos, la previsión de costes e Inicio en modo local"
+      ],
+      "sdd": false,
       "status": "pending"
     }
   ]

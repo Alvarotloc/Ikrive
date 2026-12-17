@@ -1371,3 +1371,15 @@
 - **Sin probar:** la CI, los E2E de Playwright y la imagen de Docker, antes del PR.
 - **Avisos aceptados:** la app v0.5.0 falla en la ficha de un vehículo con otros gastos contra un servidor v0.4.0 (documentado; el humano no lo considera un problema porque aún no hay más usuarios); una app v0.4.0 mostraría la clave de los tipos de aviso nuevos; las capturas del README son del 6 de noviembre.
 - **Gate 2:** «merge» → PR. El tag `v0.5.0` necesita confirmación aparte.
+
+## 2026-12-17 — #135 account-password-change
+
+- **Rama:** `feat/account-password-change`. Gate 1 aprobado sin cambios al spec.
+- **Cambios:** tarjeta «Contraseña» en Ajustes (`features/account/`) con la actual, la nueva y su repetición. Usa `/change-password` de Better Auth con `revokeOtherSessions: true`: cierra todas las sesiones y abre una nueva, por cookie en la web y por token en la app. Solo aparece si la cuenta tiene contraseña (`account.hasPassword()`, con `list-accounts`) y nunca en modo local. Límites de 8 a 128 caracteres en `packages/shared`, usados por la API, el registro y la tarjeta. Sin cambios de base de datos ni rutas nuevas.
+- **Decisiones del humano (Gate 1):** los tokens de API, el calendario iCal y los enlaces públicos sobreviven al cambio; el rate limit de Better Auth no se toca; una cuenta solo OIDC no puede crearse una contraseña.
+- **Revisión:** APPROVED a la segunda (`progress/review_account-password-change.md`). La primera pidió un test de la tarjeta oculta mientras carga (R13); el código de producción no cambió.
+- **Prueba en dispositivo** (HONOR, Android 16, APK debug con JDK 21 instalada encima, servidor temporal con BD nueva por USB): oculta en modo local, actual incorrecta, cambio con token nuevo y las demás sesiones en 401, y 429. Copia en `~/ikrive-backups/2026-12-17-pre-135/`; base de datos, archivos del usuario y estado del WebView restaurados y comprobados por sha256.
+- **Tests:** web 1207, api 961, shared 387, db 3, e2e unitarios 6, mobile 45, y el E2E nuevo `change-password.spec.ts`. `pnpm harness --full` en verde, con 4 workers y un paquete a la vez.
+- **Sin probar:** el error de red en el teléfono (cubierto por tests) y la suite E2E completa, antes del PR.
+- **Avisos aceptados:** Android tarda ~1 s en escribir el token en disco, y si la app muere antes pide entrar de nuevo (el del login tarda lo mismo); ningún test comprueba los 10 s de la ventana del rate limit.
+- **Gate 2:** «merge» → PR.

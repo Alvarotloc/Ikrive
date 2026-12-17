@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+/** Limits of a password, in characters: the ones the API enforces and the web checks before sending it. */
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 128;
+
 /**
  * What a visitor can know about the login before signing in (`GET /api/public/auth-config`):
  * the name of the OIDC provider, or `null` when OIDC is off or not available right now.

@@ -91,6 +91,7 @@ describe('saving a vehicle fails', () => {
       'GET /settings/calendar-feed': { body: { enabled: false, createdAt: null } },
       'GET /me/api-tokens': { body: [] },
       'GET /public/auth-config': { body: { oidc: null } },
+      'GET /auth/list-accounts': { body: [{ providerId: 'credential' }] },
       'PATCH /settings': serverError,
     });
     const { user } = await renderApp('/settings');

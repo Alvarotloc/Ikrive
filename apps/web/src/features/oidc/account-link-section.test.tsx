@@ -74,7 +74,8 @@ describe('AccountLinkSection', () => {
     await waitFor(() => expect(requests('/api/public/auth-config')).toHaveLength(1));
     expect(await screen.findByRole('heading', { name: 'Preferencias' })).toBeInTheDocument();
     expect(screen.queryByText(/Inicio de sesión con/)).not.toBeInTheDocument();
-    expect(requests('/api/auth/list-accounts')).toHaveLength(0);
+    // The one of the password card: this one asks for nothing.
+    await waitFor(() => expect(requests('/api/auth/list-accounts')).toHaveLength(1));
   });
 
   it('hides the section in the app', async () => {
@@ -85,7 +86,8 @@ describe('AccountLinkSection', () => {
     expect(await screen.findByRole('heading', { name: 'Preferencias' })).toBeInTheDocument();
     expect(screen.queryByText(/Inicio de sesión con/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Vincular/ })).not.toBeInTheDocument();
-    expect(requests('/api/auth/list-accounts')).toHaveLength(0);
+    // The one of the password card: this one asks for nothing.
+    await waitFor(() => expect(requests('/api/auth/list-accounts')).toHaveLength(1));
   });
 
   it.each([
