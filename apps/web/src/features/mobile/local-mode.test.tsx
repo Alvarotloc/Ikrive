@@ -380,6 +380,7 @@ describe('local mode', () => {
     for (const title of ['Canales de notificación', 'Calendario', 'Tokens de API']) {
       expect(screen.queryByText(title)).not.toBeInTheDocument();
     }
+    expect(screen.queryByRole('link', { name: /documentación de la API/ })).not.toBeInTheDocument();
   });
 
   it('settings show the data card with export only', async () => {

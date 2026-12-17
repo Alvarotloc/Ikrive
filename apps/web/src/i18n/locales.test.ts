@@ -147,6 +147,21 @@ describe('locales', () => {
     expect(en.auth.oidcErrors.account_not_linked).toMatch(/web/);
   });
 
+  it('has the API docs link texts in both languages', () => {
+    expect(es.apiTokens).toMatchObject({
+      docs: 'Ver la documentación de la API',
+      docsInNewTab: '(se abre en una pestaña nueva)',
+      docsInBrowser: '(se abre en el navegador)',
+      docsError: 'No se ha podido abrir la documentación',
+    });
+    expect(en.apiTokens).toMatchObject({
+      docs: 'View the API documentation',
+      docsInNewTab: '(opens in a new tab)',
+      docsInBrowser: '(opens in the browser)',
+      docsError: 'Could not open the documentation',
+    });
+  });
+
   it('the CSV import texts mention the other expenses', () => {
     for (const locale of [es, en]) {
       const otherExpenses = locale.expenses.title.toLowerCase();
