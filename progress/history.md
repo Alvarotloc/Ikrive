@@ -1360,3 +1360,14 @@
 - **Tests:** web 1172, api 955, shared 387, db 3, e2e 6, mobile 45. `pnpm harness --full` en verde, con 4 workers y un paquete a la vez.
 - **Avisos aceptados:** una app nueva contra un servidor v0.4.0 o anterior abre un 404; «Try it out» no se probó en el móvil.
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-17 — #122 release-v0-5-0
+
+- **Rama:** `feat/release-v0-5-0` (`sdd: false`, guiada por los `acceptance`). Cierra la fase 10.
+- **Cambios:** `CHANGELOG.md` `[0.5.0] - 2026-12-17` con «Antes de actualizar» (servidor antes que la app; un zip de v0.5.0 pierde la recurrencia en v0.4.0; avisos nuevos por la fecha estimada); `0.5.0` en los 7 `package.json`; `docs/PLAN.md` fase 10 ✅; README en/es, `docs/mobile.md`, `docs/self-hosting.md` y placeholder de `bug_report.yml`.
+- **Prueba manual en el APK** (HONOR, Android 16, APK debug, modo local, por adb y CDP): un plan por km pasa a «Próximo» por la fecha estimada y el de control sigue «Al día»; un gasto mensual crea el del día y no rellena el pasado; un aviso de cada tipo, sin duplicados al reabrir ni al entrar en el margen en km. La lectura que entra en el margen se puso en la base. Datos respaldados en `~/ikrive-backups/2026-12-17-pre-122/` y restaurados con sha256 idéntico.
+- **Revisión:** APPROVED a la primera (`progress/review_release-v0-5-0.md`).
+- **Tests:** api 955, web 1172, shared 387, db 3, e2e unitarios 6, mobile 45. `pnpm harness --full` en verde, con 4 workers y un paquete a la vez (`pnpm_config_workspace_concurrency=1`; pnpm 11 ignora `npm_config_…`).
+- **Sin probar:** la CI, los E2E de Playwright y la imagen de Docker, antes del PR.
+- **Avisos aceptados:** la app v0.5.0 falla en la ficha de un vehículo con otros gastos contra un servidor v0.4.0 (documentado; el humano no lo considera un problema porque aún no hay más usuarios); una app v0.4.0 mostraría la clave de los tipos de aviso nuevos; las capturas del README son del 6 de noviembre.
+- **Gate 2:** «merge» → PR. El tag `v0.5.0` necesita confirmación aparte.
