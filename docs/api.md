@@ -30,7 +30,7 @@ En esas rutas la API responde `403`. Un token que no existe, caducado o revocado
 
 Cada instancia sirve su propia documentación, sin cargar nada de fuera:
 
-- **`/api/docs`**: página de referencia navegable (Swagger UI). Con **Authorize** pegas el token (sin `Bearer`) y con **Try it out** pruebas las peticiones contra tu instancia.
+- **`/api/docs`**: página de referencia navegable (Swagger UI). Con **Authorize** pegas el token (sin `Bearer`) y con **Try it out** pruebas las peticiones contra tu instancia. Se abre también desde **Ajustes › Tokens de API**, con **Ver la documentación de la API**.
 - **`/api/openapi.json`**: la especificación OpenAPI 3.1, para generar un cliente o importarla en otra herramienta.
 
 Las dos son públicas: no describen nada que no esté en el código, que es abierto. La especificación no incluye las rutas de administración, de la cuenta ni de gestión de tokens.
