@@ -298,13 +298,21 @@ Añadido durante la fase:
 - **Cierre:** `release-v0-5-0`. Con v0.5.0 la fase 10 queda cerrada.
 
 ### Fase 11: costes, correo e idiomas
-Para la release v0.6.0.
+Objetivo: que Ikrive diga qué viene y cuánto va a costar, y que nadie se quede fuera por su coche, su idioma o su contraseña. Cierra con la release v0.6.0. Alcance definido el 2026-12-17.
 
-- **Previsión de costes:** lo que costará cada vehículo en los próximos 12 meses, a partir de planes, gastos recurrentes y ritmo de km. Feature: `cost-forecast`.
-- **Correo:** SMTP opcional como canal de notificación y, con él, recuperar la contraseña. Features: `smtp-email-channel` y `password-reset-email`.
-- **Idiomas:** preparar las traducciones de la comunidad y añadir al menos un idioma. Feature: `community-translations`.
-- **Híbridos enchufables:** repostajes de combustible y de carga en el mismo vehículo, con consumos separados. Features: `plug-in-hybrid-api` y `plug-in-hybrid-web`.
-- **Fuera por ahora:** compartir vehículos entre usuarios (cambia la autorización por propiedad en toda la API), el paso servidor → teléfono y el OCR de facturas.
+En este orden, que no es el de los `id` del backlog:
+
+1. **Cuenta y correo:** cambiar la contraseña desde Ajustes, SMTP opcional como canal de notificación y, con él, recuperar la contraseña. Solo con servidor. Features: `account-password-change`, `smtp-email-channel` y `password-reset-email`.
+2. **Híbridos enchufables:** repostajes de combustible y de carga en el mismo vehículo, con consumos separados. Features: `plug-in-hybrid-api` y `plug-in-hybrid-web`.
+3. **Anticipación:** planes de mantenimiento sugeridos según el vehículo, lo que costará cada uno en los próximos 12 meses (planes, gastos recurrentes y ritmo de km) y, en Inicio, lo próximo y lo vencido de todos los vehículos. La previsión va después de los híbridos para contar con los dos consumos. Features: `schedule-templates`, `cost-forecast` y `dashboard-upcoming`.
+4. **Idiomas:** preparar las traducciones de la comunidad y añadir al menos un idioma. Al final, para no traducir textos que aún cambian. Feature: `community-translations`.
+5. **Cierre:** `release-v0-6-0`.
+
+Sin orden fijo: `api-docs-subpath`, la página `/api/docs` con el servidor en una subruta.
+
+**Fuera de la fase:**
+- Candidatas para la fase 12: compartir vehículos entre usuarios (cambia la autorización por propiedad en toda la API), adjuntos en otros gastos, 2FA y gestión de neumáticos.
+- Sin fecha: el paso servidor → teléfono y el OCR de facturas.
 
 ## Diseño
 
