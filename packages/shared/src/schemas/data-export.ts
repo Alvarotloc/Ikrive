@@ -8,6 +8,7 @@ import { fuelLogFieldsSchema } from './fuel-logs';
 import { createMaintenanceRecordSchema } from './maintenance';
 import {
   appriseConfigSchema,
+  emailConfigSchema,
   gotifyConfigSchema,
   ntfyConfigSchema,
   webhookConfigSchema,
@@ -138,6 +139,7 @@ export const channelExportConfigSchemas = {
   gotify: gotifyConfigSchema.omit({ token: true }),
   apprise: appriseConfigSchema,
   webhook: webhookConfigSchema.omit({ token: true }),
+  email: emailConfigSchema,
 } as const satisfies Record<NotificationChannelType, z.ZodObject>;
 
 const notificationChannelExportSchema = z.discriminatedUnion('type', [
@@ -145,6 +147,7 @@ const notificationChannelExportSchema = z.discriminatedUnion('type', [
   z.object({ ...channelFields, type: z.literal('gotify'), config: channelExportConfigSchemas.gotify }),
   z.object({ ...channelFields, type: z.literal('apprise'), config: channelExportConfigSchemas.apprise }),
   z.object({ ...channelFields, type: z.literal('webhook'), config: channelExportConfigSchemas.webhook }),
+  z.object({ ...channelFields, type: z.literal('email'), config: channelExportConfigSchemas.email }),
 ]);
 
 type DataExportShape = z.infer<typeof dataExportObjectSchema>;

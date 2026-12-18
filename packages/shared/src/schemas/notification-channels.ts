@@ -43,10 +43,13 @@ export const webhookConfigSchema = z.object({
   url: channelUrlSchema,
   token: channelTokenSchema.optional(),
 });
+/** Nothing to configure: the mail always goes to the address of the account, read on each send. */
+export const emailConfigSchema = z.object({});
 export type NtfyConfig = z.infer<typeof ntfyConfigSchema>;
 export type GotifyConfig = z.infer<typeof gotifyConfigSchema>;
 export type AppriseConfig = z.infer<typeof appriseConfigSchema>;
 export type WebhookConfig = z.infer<typeof webhookConfigSchema>;
+export type EmailConfig = z.infer<typeof emailConfigSchema>;
 
 /** Stored type and config of a channel (the config includes the token). */
 export const notificationChannelConfigSchema = z.discriminatedUnion('type', [
@@ -54,6 +57,7 @@ export const notificationChannelConfigSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('gotify'), config: gotifyConfigSchema }),
   z.object({ type: z.literal('apprise'), config: appriseConfigSchema }),
   z.object({ type: z.literal('webhook'), config: webhookConfigSchema }),
+  z.object({ type: z.literal('email'), config: emailConfigSchema }),
 ]);
 export type NotificationChannelConfig = z.infer<typeof notificationChannelConfigSchema>;
 
@@ -62,6 +66,7 @@ export const createNotificationChannelSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('gotify'), enabled: z.boolean().default(true), config: gotifyConfigSchema }),
   z.object({ type: z.literal('apprise'), enabled: z.boolean().default(true), config: appriseConfigSchema }),
   z.object({ type: z.literal('webhook'), enabled: z.boolean().default(true), config: webhookConfigSchema }),
+  z.object({ type: z.literal('email'), enabled: z.boolean().default(true), config: emailConfigSchema }),
 ]);
 export type CreateNotificationChannel = z.infer<typeof createNotificationChannelSchema>;
 export type CreateNotificationChannelInput = z.input<typeof createNotificationChannelSchema>;
@@ -86,6 +91,11 @@ export const updateNotificationChannelSchema = z.discriminatedUnion('type', [
     type: z.literal('webhook'),
     enabled: z.boolean().optional(),
     config: webhookConfigSchema.optional(),
+  }),
+  z.object({
+    type: z.literal('email'),
+    enabled: z.boolean().optional(),
+    config: emailConfigSchema.optional(),
   }),
 ]);
 export type UpdateNotificationChannel = z.infer<typeof updateNotificationChannelSchema>;
@@ -116,6 +126,7 @@ export const notificationChannelSchema = z.discriminatedUnion('type', [
     config: z.object({ serverUrl: z.string(), key: z.string(), tag: z.string().nullable().optional() }),
   }),
   z.object({ ...channelDtoFields, type: z.literal('webhook'), config: z.object({ url: z.string() }) }),
+  z.object({ ...channelDtoFields, type: z.literal('email'), config: emailConfigSchema }),
 ]);
 export type NotificationChannel = z.infer<typeof notificationChannelSchema>;
 

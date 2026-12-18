@@ -52,5 +52,7 @@ export const clientConfigSchema = z.object({
   maxUploadMb: z.number().int().positive(),
   /** `BASE_URL` points to a host only reachable from the local network (public links will not work outside). */
   localBaseUrl: z.boolean(),
+  /** The server can send mail (`SMTP_*`), so email channels can be created. */
+  emailEnabled: z.boolean(),
 });
 export type ClientConfig = z.infer<typeof clientConfigSchema>;
