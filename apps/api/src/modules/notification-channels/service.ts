@@ -6,13 +6,15 @@ import {
   notificationChannelSchema,
   type UpdateNotificationChannel,
 } from '@ikrive/shared';
-import { BadRequestError, NotFoundError } from '../../lib/errors';
+import { BadRequestError, ConflictError, NotFoundError } from '../../lib/errors';
 import type { NotificationDispatcher } from './dispatcher';
 import type { NotificationChannelRow, NotificationChannelsRepository } from './repository';
 
 interface NotificationChannelsServiceDeps {
   repo: NotificationChannelsRepository;
   dispatcher: NotificationDispatcher;
+  /** Whether the server can send mail; only creating a channel depends on it. */
+  emailEnabled: boolean;
 }
 
 const storedToken = (row: NotificationChannelRow) => ('token' in row.config ? row.config.token : undefined);
@@ -32,7 +34,11 @@ const toDto = (row: NotificationChannelRow): NotificationChannel => {
   });
 };
 
-export function createNotificationChannelsService({ repo, dispatcher }: NotificationChannelsServiceDeps) {
+export function createNotificationChannelsService({
+  repo,
+  dispatcher,
+  emailEnabled,
+}: NotificationChannelsServiceDeps) {
   /** Other users' channels are reported as missing so their ids are not disclosed. */
   const requireChannel = (userId: string, id: string) => {
     const channel = repo.findOwned(userId, id);
@@ -46,6 +52,9 @@ export function createNotificationChannelsService({ repo, dispatcher }: Notifica
     },
 
     create(userId: string, { type, enabled, config }: CreateNotificationChannel): NotificationChannel {
+      if (type === 'email' && !emailEnabled) {
+        throw new ConflictError('Email channels need SMTP, which is not configured on this server');
+      }
       return toDto(repo.create({ userId, type, enabled, config }));
     },
 

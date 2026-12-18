@@ -14,6 +14,7 @@ import type { BackupSettings } from './lib/backup';
 import { isLocalBaseUrl } from './lib/base-url';
 import { isApiRequest, isApiRoute } from './lib/http';
 import { type LogStream, loggerOptions } from './lib/logging';
+import { createMailer } from './lib/mailer';
 import { swaggerOptions } from './lib/openapi';
 import { createFileStorage } from './lib/storage';
 import { APP_VERSION } from './lib/version';
@@ -240,10 +241,16 @@ export async function buildApp({ config, db, fetch = globalThis.fetch, logStream
   });
   const notificationsService = createNotificationsService(createNotificationsRepository(db));
   // Shared by the channels' test send and the admin job runs, so tests can replace `fetch` once.
-  const dispatcher = createNotificationDispatcher({ db, fetch, baseUrl: config.BASE_URL });
+  const dispatcher = createNotificationDispatcher({
+    db,
+    fetch,
+    mailer: createMailer(config.SMTP),
+    baseUrl: config.BASE_URL,
+  });
   const notificationChannelsService = createNotificationChannelsService({
     repo: createNotificationChannelsRepository(db),
     dispatcher,
+    emailEnabled: config.SMTP !== null,
   });
   const dataExportService = createDataExportService({
     repo: createDataExportRepository(db),
@@ -288,6 +295,7 @@ export async function buildApp({ config, db, fetch = globalThis.fetch, logStream
       await api.register(clientConfigRoutes, {
         maxUploadMb: config.MAX_UPLOAD_MB,
         localBaseUrl: isLocalBaseUrl(config.BASE_URL),
+        emailEnabled: config.SMTP !== null,
       });
       await api.register(meRoutes);
       await api.register(apiTokensRoutes, { service: apiTokensService });

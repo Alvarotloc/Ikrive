@@ -1287,6 +1287,34 @@ describe('data import', () => {
       ]);
     });
 
+    it('imports email channels with and without SMTP', async () => {
+      const smtp = { SMTP_HOST: 'smtp.example.com', SMTP_FROM: 'ikrive@example.com' };
+      const source = await createTestApp(smtp);
+      const ada = await newUser(source.app, 'ada@example.com', 'Ada');
+      await ada.api.post('/api/notification-channels', { type: 'email', enabled: false, config: {} });
+      const exported = await download(source.app, ada.cookie);
+      expect(exported.document.notificationChannels).toMatchObject([
+        { type: 'email', enabled: false, hasToken: false, config: {} },
+      ]);
+      expect(JSON.stringify(exported.document)).not.toContain('ada@example.com');
+
+      for (const env of [smtp, {}]) {
+        const { app, db } = await createTestApp(env);
+        const bob = await newUser(app, 'bob@example.com', 'Bob');
+
+        const response = await upload(app, bob.cookie, exported.zip);
+
+        expect(response.statusCode, response.body).toBe(201);
+        expect(response.json()).toMatchObject({
+          notificationChannels: 1,
+          skipped: { notificationChannels: 0 },
+        });
+        expect(db.select().from(notificationChannels).all()).toMatchObject([
+          { userId: bob.userId, type: 'email', enabled: false, config: {}, lastError: null },
+        ]);
+      }
+    });
+
     it('skips channels that need a token', async () => {
       const { app, db, dataDir, b, exported } = await setup();
       const at = exported.document.exportedAt;

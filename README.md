@@ -6,7 +6,7 @@
 
 - 🚗 **Vehicles**: make, model, plate, VIN, photo and mileage.
 - 🔧 **Maintenance**: oil changes, tyres, inspections, repairs… with their invoices attached.
-- ⏰ **Reminders** by date or by mileage, ahead of time at your current driving pace, with a weekly nudge to update the odometer (in-app and push via ntfy, Gotify, Apprise or webhook) and a calendar feed.
+- ⏰ **Reminders** by date or by mileage, ahead of time at your current driving pace, with a weekly nudge to update the odometer (in-app and via ntfy, Gotify, Apprise, webhook or email) and a calendar feed.
 - ⛽ **Fuel-ups, other expenses and statistics**: insurance, tax, tolls, parking and fines alongside fuel and maintenance; km per year, consumption, cost per km and total cost of ownership. Recurring expenses are added on their own.
 - 📑 **Documents with an expiry date**: insurance policy, registration, inspection… with their files, a reminder before they expire and a calendar event; renewing one can also record its cost.
 - 📄 **Sale report**: a PDF (and a public link) with the full history and invoices, to sell better and faster.
@@ -81,7 +81,7 @@ Architecture and contribution details in [CONTRIBUTING.md](CONTRIBUTING.md) (in 
 - [x] Foundations: monorepo, API, multi-user auth, settings, Docker and CI
 - [x] Vehicles and odometer
 - [x] Maintenance and invoices
-- [x] Reminders and notifications (in-app, ntfy, Gotify, Apprise)
+- [x] Reminders and notifications (in-app, ntfy, Gotify, Apprise, webhook, email)
 - [x] Fuel-ups and statistics
 - [x] Sale report (PDF and public link)
 - [x] Export/import, PWA and v0.1.0 release

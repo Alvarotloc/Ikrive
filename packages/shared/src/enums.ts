@@ -64,7 +64,7 @@ export type ScheduleStatus = (typeof SCHEDULE_STATUSES)[number];
 export const ODOMETER_SOURCES = ['manual', 'maintenance', 'fuel'] as const;
 export type OdometerSource = (typeof ODOMETER_SOURCES)[number];
 
-export const NOTIFICATION_CHANNEL_TYPES = ['ntfy', 'gotify', 'apprise', 'webhook'] as const;
+export const NOTIFICATION_CHANNEL_TYPES = ['ntfy', 'gotify', 'apprise', 'webhook', 'email'] as const;
 export type NotificationChannelType = (typeof NOTIFICATION_CHANNEL_TYPES)[number];
 
 /** In-app notification kinds; the web translates them, the stored title and body are user data. */

@@ -38,7 +38,7 @@ const invoicesWarning = /Las facturas se anexan tal cual/;
 function setup(routes: MockRoutes = {}, vehicle: Partial<ReportVehicle> = {}) {
   // The public links section of the dialog asks for the server config and the vehicle's links.
   const fetchMock = mockApi({
-    'GET /config': { body: { maxUploadMb: 1, localBaseUrl: false } },
+    'GET /config': { body: { maxUploadMb: 1, localBaseUrl: false, emailEnabled: false } },
     'GET /vehicles/v1/report-shares': { body: [] },
     ...routes,
   });

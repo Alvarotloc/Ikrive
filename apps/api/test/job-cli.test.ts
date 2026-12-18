@@ -6,10 +6,11 @@ import { describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
 import { loadConfig } from '../src/config';
 import { createDb, runMigrations } from '../src/db/client';
-import { expenses, notifications } from '../src/db/schema';
+import { expenses, notificationChannels, notifications, user } from '../src/db/schema';
 import { runJobCli } from '../src/jobs/cli';
 import { BACKUP_FILE_PATTERN } from '../src/lib/backup';
 import { signUp } from './helpers';
+import { startSmtpServer } from './smtp-server';
 
 /** 12:00 in Madrid on a Thursday: past the default reminder hour. */
 const NOW = new Date('2026-10-22T10:00:00.000Z');
@@ -195,6 +196,47 @@ describe('job CLI', () => {
     });
 
     await expect(run).rejects.toThrow(/Invalid configuration[\s\S]*OIDC_CLIENT_ID[\s\S]*OIDC_CLIENT_SECRET/);
+    expect(stdout.text()).toBe('');
+    expect(existsSync(join(dataDir, 'ikrive.db'))).toBe(false);
+  });
+
+  it('sends email channels with the SMTP settings', async () => {
+    const smtp = await startSmtpServer();
+    const dataDir = await dataDirWithOverdueSchedule();
+    const db = createDb(join(dataDir, 'ikrive.db'));
+    try {
+      const admin = db.select().from(user).get();
+      if (!admin) throw new Error('The admin does not exist');
+      db.insert(notificationChannels).values({ userId: admin.id, type: 'email', config: {} }).run();
+    } finally {
+      db.$client.close();
+    }
+    const stdout = output();
+
+    const code = await runJobCli(['reminders'], {
+      env: { ...envFor(dataDir), ...smtp.env },
+      stdout: stdout.stream,
+      stderr: output().stream,
+      now: NOW,
+    });
+
+    expect(code).toBe(0);
+    expect(JSON.parse(stdout.text())).toEqual({ job: 'reminders', evaluated: 1, created: 1, failed: 0 });
+    expect(smtp.mails).toMatchObject([
+      { to: ['admin@example.com'], headers: { subject: 'Mantenimiento vencido: Cambio de aceite' } },
+    ]);
+  });
+
+  it('rejects an incomplete SMTP configuration', async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'ikrive-cli-'));
+    const stdout = output();
+    const run = runJobCli(['reminders'], {
+      env: { ...envFor(dataDir), SMTP_HOST: 'smtp.example.com' },
+      stdout: stdout.stream,
+      stderr: output().stream,
+    });
+
+    await expect(run).rejects.toThrow(/Invalid configuration[\s\S]*SMTP_FROM is required/);
     expect(stdout.text()).toBe('');
     expect(existsSync(join(dataDir, 'ikrive.db'))).toBe(false);
   });

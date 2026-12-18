@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { NOTIFICATION_CHANNEL_TYPES, type NotificationChannel } from '@ikrive/shared';
+import { useQuery } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { meQuery } from '@/features/auth/queries';
+import { clientConfigQuery } from '@/lib/client-config';
 import {
   CHANNEL_FIELDS,
   type ChannelField,
@@ -42,6 +45,7 @@ export function ChannelFormDialog({ channel, open, onOpenChange }: ChannelFormDi
 }
 
 const TOKEN_HELP_ID = 'channel-token-help';
+const EMAIL_TARGET_ID = 'channel-email-target';
 
 /** Input props of each config field: URLs get the URL keyboard, the token is masked. */
 const FIELD_INPUT: Record<ChannelField, ComponentProps<'input'>> = {
@@ -63,6 +67,13 @@ function ChannelForm({ channel, onDone }: { channel: NotificationChannel | undef
   });
   const { errors, isSubmitting } = form.formState;
   const type = useWatch({ control: form.control, name: 'type' });
+  // Offered only once the server says that it can send mail: not while loading nor after an error.
+  const { data: config } = useQuery(clientConfigQuery);
+  const types = NOTIFICATION_CHANNEL_TYPES.filter(
+    (value) => value !== 'email' || config?.emailEnabled === true,
+  );
+  const { data: me } = useQuery({ ...meQuery, enabled: type === 'email' });
+  const emailTarget = type === 'email' ? me?.email : undefined;
   // The stored token is kept when the field is left blank, so it is never required when editing.
   const keepsToken = Boolean(channel?.hasToken);
   const tokenOptional = type !== 'gotify' || Boolean(channel);
@@ -95,8 +106,12 @@ function ChannelForm({ channel, onDone }: { channel: NotificationChannel | undef
             <option value={channel.type}>{t(`notificationChannels.types.${channel.type}`)}</option>
           </Select>
         ) : (
-          <Select id="channel-type" {...form.register('type')}>
-            {NOTIFICATION_CHANNEL_TYPES.map((value) => (
+          <Select
+            id="channel-type"
+            {...(emailTarget && { 'aria-describedby': EMAIL_TARGET_ID })}
+            {...form.register('type')}
+          >
+            {types.map((value) => (
               <option key={value} value={value}>
                 {t(`notificationChannels.types.${value}`)}
               </option>
@@ -104,6 +119,11 @@ function ChannelForm({ channel, onDone }: { channel: NotificationChannel | undef
           </Select>
         )}
       </FormField>
+      {emailTarget && (
+        <p id={EMAIL_TARGET_ID} className="text-sm break-words text-muted-foreground">
+          {t('notificationChannels.emailTarget', { email: emailTarget })}
+        </p>
+      )}
       {CHANNEL_FIELDS[type].map((field) => {
         const id = `channel-${field}`;
         const error = errors.config?.[field]?.message;

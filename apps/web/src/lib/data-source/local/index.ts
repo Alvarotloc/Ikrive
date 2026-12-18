@@ -26,7 +26,11 @@ export type { LocalDeps, LocalFileStore, LocalImages } from './files';
 export const LOCAL_ME: Me = { ...LOCAL_USER };
 
 /** `maxUploadMb` is the API's default; `localBaseUrl` because nothing on the phone is reachable from outside. */
-export const LOCAL_CLIENT_CONFIG: ClientConfig = { maxUploadMb: LOCAL_MAX_UPLOAD_MB, localBaseUrl: true };
+export const LOCAL_CLIENT_CONFIG: ClientConfig = {
+  maxUploadMb: LOCAL_MAX_UPLOAD_MB,
+  localBaseUrl: true,
+  emailEnabled: false,
+};
 
 /** Rejects with a 501 problem without touching the database: features that need a server or a later version. */
 const reject = async (): Promise<never> => {

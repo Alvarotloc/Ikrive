@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { Cron } from 'croner';
 import { z } from 'zod';
 
@@ -46,6 +47,53 @@ function isIssuerUrl(value: string): boolean {
   return /^https?:$/.test(url.protocol) && !url.username && !url.password;
 }
 
+/** Variables that SMTP always needs; the rest have a default or are optional. */
+const SMTP_REQUIRED = ['SMTP_HOST', 'SMTP_FROM'] as const;
+
+const SMTP_SECURITIES = ['starttls', 'tls', 'none'] as const;
+type SmtpSecurity = (typeof SMTP_SECURITIES)[number];
+
+/** Port of implicit TLS (`tls`); 587 is the one for mail submission, with STARTTLS. */
+const SMTP_TLS_PORT = 465;
+const SMTP_SUBMISSION_PORT = 587;
+
+const DEFAULT_SMTP_FROM_NAME = 'Ikrive';
+
+/** Outgoing mail (`config.SMTP`); without its variables, mail is off. */
+export interface SmtpConfig {
+  host: string;
+  port: number;
+  /** `starttls` is mandatory, never opportunistic; `tls` is implicit TLS; `none` does not encrypt. */
+  security: SmtpSecurity;
+  auth: { user: string; pass: string } | null;
+  from: { name: string; address: string };
+}
+
+const HOSTNAME = /^[a-z0-9_](?:[a-z0-9_.-]*[a-z0-9_])?$/i;
+
+/** A host name or an IP address, without scheme, port or brackets. */
+const isSmtpHost = (value: string) => isIP(value) !== 0 || HOSTNAME.test(value);
+
+function parseSmtpPort(value: string): number | null {
+  const port = /^\d{1,5}$/.test(value) ? Number(value) : 0;
+  return port >= 1 && port <= 65535 ? port : null;
+}
+
+const isSmtpSecurity = (value: string): value is SmtpSecurity =>
+  (SMTP_SECURITIES as readonly string[]).includes(value);
+
+/** `address` or `Name <address>`, on one line and with a single address; `null` when it is neither. */
+function parseSmtpFrom(value: string): SmtpConfig['from'] | null {
+  const match = /^(?:([^<>\r\n]*)<([^<>\s]+)>|([^<>\s]+))$/.exec(value);
+  if (!match) return null;
+  const name = (match[1] ?? '').trim().replace(/^"(.*)"$/, '$1');
+  const address = match[2] ?? match[3] ?? '';
+  const [, domain] = /^[\w.!#$%&'*+/=?^`{|}~-]+@([^@]+)$/.exec(address) ?? [];
+  // An `@` in the name means a list of addresses.
+  if (!domain || !HOSTNAME.test(domain) || name.includes('@')) return null;
+  return { name: name || DEFAULT_SMTP_FROM_NAME, address };
+}
+
 const INSECURE_DEV_SECRET = 'ikrive-insecure-development-secret-change-me';
 
 const envObjectSchema = z.object({
@@ -87,6 +135,12 @@ const envObjectSchema = z.object({
   OIDC_CLIENT_ID: optionalText,
   OIDC_CLIENT_SECRET: optionalText,
   OIDC_PROVIDER_NAME: optionalText,
+  SMTP_HOST: optionalText,
+  SMTP_PORT: optionalText,
+  SMTP_SECURITY: optionalText,
+  SMTP_USER: optionalText,
+  SMTP_PASSWORD: optionalText,
+  SMTP_FROM: optionalText,
 });
 
 /** Keys of the environment the API reads (documented in `docs/self-hosting.md`). */
@@ -118,8 +172,60 @@ function parseOidc(env: OidcEnv, ctx: z.RefinementCtx): OidcConfig | null {
   };
 }
 
+type SmtpEnv = Pick<
+  z.infer<typeof envObjectSchema>,
+  (typeof SMTP_REQUIRED)[number] | 'SMTP_PORT' | 'SMTP_SECURITY' | 'SMTP_USER' | 'SMTP_PASSWORD'
+>;
+
+/**
+ * SMTP configuration, `null` when it is off; adds an issue for each variable that is missing or invalid,
+ * never with its value.
+ */
+function parseSmtp(env: SmtpEnv, ctx: z.RefinementCtx): SmtpConfig | null {
+  if (Object.values(env).every((value) => value === undefined)) return null;
+  const issue = (key: keyof SmtpEnv, message: string) =>
+    ctx.addIssue({ code: 'custom', path: [key], message: `${key} ${message}` });
+
+  for (const key of SMTP_REQUIRED) if (!env[key]) issue(key, 'is required to enable SMTP');
+  const { SMTP_HOST: host, SMTP_USER: user, SMTP_PASSWORD: pass } = env;
+  if (user && !pass) issue('SMTP_PASSWORD', 'is required with SMTP_USER');
+  if (pass && !user) issue('SMTP_USER', 'is required with SMTP_PASSWORD');
+
+  if (host && !isSmtpHost(host)) {
+    issue('SMTP_HOST', 'must be a host name or an IP address, without scheme or port');
+  }
+  const port = env.SMTP_PORT === undefined ? undefined : parseSmtpPort(env.SMTP_PORT);
+  if (port === null) issue('SMTP_PORT', 'must be a port number from 1 to 65535');
+  const security = env.SMTP_SECURITY;
+  const validSecurity = security === undefined || isSmtpSecurity(security);
+  if (!validSecurity) issue('SMTP_SECURITY', `must be one of: ${SMTP_SECURITIES.join(', ')}`);
+  const from = env.SMTP_FROM ? parseSmtpFrom(env.SMTP_FROM) : undefined;
+  if (from === null) issue('SMTP_FROM', 'must be a single address, as address or Name <address>');
+
+  if (!host || !from || port === null || !validSecurity) return null;
+  return {
+    host,
+    port: port ?? (security === 'tls' ? SMTP_TLS_PORT : SMTP_SUBMISSION_PORT),
+    security: security ?? (port === SMTP_TLS_PORT ? 'tls' : 'starttls'),
+    auth: user && pass ? { user, pass } : null,
+    from,
+  };
+}
+
 const envSchema = envObjectSchema.transform((env, ctx) => {
-  const { OIDC_ISSUER_URL, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_PROVIDER_NAME, ...rest } = env;
+  const {
+    OIDC_ISSUER_URL,
+    OIDC_CLIENT_ID,
+    OIDC_CLIENT_SECRET,
+    OIDC_PROVIDER_NAME,
+    SMTP_HOST,
+    SMTP_PORT,
+    SMTP_SECURITY,
+    SMTP_USER,
+    SMTP_PASSWORD,
+    SMTP_FROM,
+    ...rest
+  } = env;
   if (!env.AUTH_SECRET && env.NODE_ENV === 'production') {
     ctx.addIssue({
       code: 'custom',
@@ -129,7 +235,8 @@ const envSchema = envObjectSchema.transform((env, ctx) => {
   }
   // Every issue at once; any of them makes the parse fail, whatever is returned.
   const OIDC = parseOidc({ OIDC_ISSUER_URL, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_PROVIDER_NAME }, ctx);
-  return { ...rest, AUTH_SECRET: env.AUTH_SECRET ?? INSECURE_DEV_SECRET, OIDC };
+  const SMTP = parseSmtp({ SMTP_HOST, SMTP_PORT, SMTP_SECURITY, SMTP_USER, SMTP_PASSWORD, SMTP_FROM }, ctx);
+  return { ...rest, AUTH_SECRET: env.AUTH_SECRET ?? INSECURE_DEV_SECRET, OIDC, SMTP };
 });
 
 export type Config = z.infer<typeof envSchema>;

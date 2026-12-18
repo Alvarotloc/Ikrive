@@ -14,6 +14,7 @@ const [
   { runOdometerNudge, startOdometerNudgeJob },
   { runRecurringExpenses, startRecurringExpensesJob },
   { runReminders, startRemindersJob },
+  { createMailer },
   { createNotificationDispatcher },
 ] = await Promise.all([
   import('./app'),
@@ -22,6 +23,7 @@ const [
   import('./jobs/odometer-nudge.job'),
   import('./jobs/recurring-expenses.job'),
   import('./jobs/reminders.job'),
+  import('./lib/mailer'),
   import('./modules/notification-channels/dispatcher'),
 ]);
 
@@ -30,7 +32,12 @@ runMigrations(db);
 
 const app = await buildApp({ config, db });
 
-const dispatcher = createNotificationDispatcher({ db, fetch: globalThis.fetch, baseUrl: config.BASE_URL });
+const dispatcher = createNotificationDispatcher({
+  db,
+  fetch: globalThis.fetch,
+  mailer: createMailer(config.SMTP),
+  baseUrl: config.BASE_URL,
+});
 const remindersJob = startRemindersJob({
   enabled: config.REMINDERS_ENABLED,
   run: async () => app.log.info(await runReminders({ db, dispatcher }), 'reminders job finished'),

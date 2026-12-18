@@ -1383,3 +1383,13 @@
 - **Sin probar:** el error de red en el teléfono (cubierto por tests) y la suite E2E completa, antes del PR.
 - **Avisos aceptados:** Android tarda ~1 s en escribir el token en disco, y si la app muere antes pide entrar de nuevo (el del login tarda lo mismo); ningún test comprueba los 10 s de la ventana del rate limit.
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-18 — #124 smtp-email-channel
+
+- **Rama:** `feat/smtp-email-channel`. Gate 1 aprobado con un cambio: R20 limita las pruebas de canal a 10 por minuto **por usuario** (`hook: 'preHandler'` + `keyGenerator`), no por IP, porque con `trustProxy: true` la IP sale de `X-Forwarded-For`.
+- **Cambios:** `apps/api/src/lib/mailer.ts` (nodemailer 10, MIT-0, sin dependencias; una conexión por correo y timeout de 10 s con `AbortSignal`), reutilizable por #125. Variables `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY` (`starttls` obligatorio por defecto, `tls`, `none`), `SMTP_USER`/`SMTP_PASSWORD` y `SMTP_FROM`; una configuración incompleta o no válida impide arrancar. Canal `email` que envía siempre al correo de la cuenta, en texto plano; `lastError` solo con códigos. `emailEnabled` en `GET /api/config`; sin SMTP, crear un canal de correo da 409 y los guardados fallan con `SMTP is not configured on this server`. Export/import sin dirección. Sin migración.
+- **Revisión:** APPROVED a la primera (`progress/review_smtp-email-channel.md`). El leader corrigió en `docs/self-hosting.md` los avisos de documentación (espacios de `SMTP_PASSWORD`, servidores sin `AUTH`, formato de host y remitente, errores `ECONNECTION`/`EPROTOCOL`/`EAUTH`).
+- **Tests:** api 987, web 1212, shared 389, db 3, e2e unitarios 6, mobile 45. `pnpm harness --full` en verde, con 4 workers y un paquete a la vez. Servidor SMTP falso propio sobre `node:net` (`apps/api/test/smtp-server.ts`).
+- **Sin probar:** un proveedor de correo real (pendiente antes de v0.6.0), los E2E, la imagen Docker (CI del PR) y TLS implícito de extremo a extremo (comprobado a mano con certificado autofirmado).
+- **Avisos aceptados:** un `554 1.2.3.4 …` se guarda como `SMTP 554 1.2.3`; la ruta de prueba sin sesión responde 401 sin límite (no envía nada); los emails de cuenta no se verifican (mitigado por el límite y `DISABLE_SIGNUP`).
+- **Gate 2:** «merge» → PR.

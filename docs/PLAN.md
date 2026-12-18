@@ -17,7 +17,7 @@ Ikrive es una aplicación open source y autoalojada (Docker) para gestionar tus 
 - **TypeScript full-stack** en un monorepo pnpm.
 - **SQLite** como única base de datos: un solo contenedor, y el backup consiste en copiar `/data`.
 - **Multiusuario:** cada usuario ve solo sus vehículos; la primera cuenta es la de administrador y `DISABLE_SIGNUP` cierra los registros.
-- **Notificaciones:** dentro de la app y push vía ntfy, Gotify, Apprise o webhook.
+- **Notificaciones:** dentro de la app y fuera de ella vía ntfy, Gotify, Apprise, webhook o correo (con SMTP configurado).
 - **Node 24 LTS.**
 - **Migraciones** aplicadas automáticamente al arrancar el servidor.
 - **Diseño alineado con la landing** (`~/dev/personal/Ikrive-landing`, ikrive.com). Ver [Diseño](#diseño).
@@ -139,7 +139,7 @@ Añadidas en las fases siguientes:
 - **attachments**: owner, `entity_type` (`maintenance` | `document`)/`entity_id`, nombre original, mime, tamaño, sha256, ruta en disco con nombre aleatorio y tipo.
   - Se descargan solo a través de la API y con control de acceso.
 - **notifications**: user_id, tipo, título, cuerpo, enlace, `dedupe_key` único y `read_at`.
-- **notification_channels**: `ntfy|gotify|apprise|webhook`, config JSON, activo y último error.
+- **notification_channels**: `ntfy|gotify|apprise|webhook|email`, config JSON (vacía en `email`: el destino es siempre el correo de la cuenta), activo y último error.
 - **report_shares**: token, opciones de privacidad, `expires_at` y `revoked_at`.
 - **expenses** (fase 9): vehicle_id, fecha, categoría (`EXPENSE_CATEGORIES`), `title?`, `description?` y coste. Sin km ni adjuntos; se borran con el vehículo.
   - Recurrencia (fase 10, `specs/recurring-expenses-api`): `recurrence_months?` (1–120; no null = el gasto es una serie anclada en su fecha), `recurrence_end_date?` y `recurrence_last_date?` (marca: última ocurrencia generada o descartada al activarla). Las ocurrencias son `ancla + n·intervalo`; cada una se crea como un gasto normal sin recurrencia. Activar la recurrencia o cambiar ancla o intervalo no rellena el pasado.
@@ -174,7 +174,7 @@ Los enums ya están definidos en `packages/shared/src/enums.ts`.
   - **Decisión (spec maintenance-schedules-api, sustituida por `specs/schedule-estimated-date-alert`):** «vencido» solo usa la fecha por meses y los km reales. «Próximo» se alcanza también cuando la fecha estimada cae dentro de los días de aviso, sin pasar nunca a «vencido» por ella. El aviso es el mismo `schedule_due_soon` con la misma clave de dedupe, en servidor y en local; la ficha indica cuándo se debe a la fecha estimada.
 - `odometer-nudge.job`: el día elegido por cada usuario, avisa si un vehículo activo lleva 7 días sin lectura de km.
 - `recurring-expenses.job` (fase 10): cada hora, desde la hora de aviso del usuario, crea las ocurrencias pendientes de los gastos recurrentes de vehículos activos (hasta 24 por serie y ejecución) y avisa de cada una (`expense_recurring_created`). Idempotente también entre procesos: transacción `immediate`, relectura de la serie y marca condicional. En local se genera al listar la bandeja de notificaciones.
-- Interfaz `NotificationChannel.send()` con implementaciones para ntfy, Gotify, Apprise (apprise-api) y webhook, y botón de prueba.
+- Interfaz `NotificationChannel.send()` con implementaciones para ntfy, Gotify, Apprise (apprise-api), webhook y correo por SMTP (fase 11, `lib/mailer.ts`), y botón de prueba.
 - Lanzar los jobs a mano: `POST /api/admin/jobs/:name/run` (solo `admin`) y script `node dist/job.js <name>` (`pnpm --filter @ikrive/api job <name>` en desarrollo). Aplican las mismas reglas que el planificador e ignoran `REMINDERS_ENABLED`.
 - Próximos mantenimientos en el calendario del usuario, sin calendario propio:
   - Botón «Añadir al calendario» por regla (enlaces de Google y Outlook, y descarga `.ics`). Funciona en cualquier instalación porque lo hace el navegador.

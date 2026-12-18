@@ -45,7 +45,7 @@ const listRoute = (...bodies: ReportShare[][]) => {
 
 function setup(routes: MockRoutes = {}) {
   const fetchMock = mockApi({
-    'GET /config': { body: { maxUploadMb: 1, localBaseUrl: false } },
+    'GET /config': { body: { maxUploadMb: 1, localBaseUrl: false, emailEnabled: false } },
     'GET /settings': { body: DEFAULT_USER_SETTINGS },
     [`GET ${SHARES}`]: { body: [] },
     ...routes,
@@ -174,7 +174,9 @@ describe('ReportSharesSection', () => {
 
   describe('local BASE_URL', () => {
     it('warns that a local BASE_URL is not reachable from outside', async () => {
-      const { user } = setup({ 'GET /config': { body: { maxUploadMb: 1, localBaseUrl: true } } });
+      const { user } = setup({
+        'GET /config': { body: { maxUploadMb: 1, localBaseUrl: true, emailEnabled: false } },
+      });
       await open(user);
 
       expect(await screen.findByText(localWarning)).toBeInTheDocument();

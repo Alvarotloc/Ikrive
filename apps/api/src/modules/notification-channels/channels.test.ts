@@ -1,6 +1,5 @@
-import type { NotificationChannelConfig } from '@ikrive/shared';
 import { describe, expect, it, vi } from 'vitest';
-import { buildChannelRequest, type ChannelMessage, createChannel } from './channels';
+import { buildChannelRequest, type ChannelMessage, createChannel, type HttpChannelConfig } from './channels';
 
 const message: ChannelMessage = {
   event: 'notification',
@@ -12,7 +11,7 @@ const message: ChannelMessage = {
 };
 const withoutLink: ChannelMessage = { ...message, link: null };
 
-const request = (channel: NotificationChannelConfig, msg = message) => {
+const request = (channel: HttpChannelConfig, msg = message) => {
   const { url, init } = buildChannelRequest(channel, msg);
   return { url, method: init.method, headers: init.headers, body: JSON.parse(String(init.body)) };
 };
@@ -38,7 +37,7 @@ describe('buildChannelRequest', () => {
   });
 
   it('builds the gotify request', () => {
-    const channel: NotificationChannelConfig = {
+    const channel: HttpChannelConfig = {
       type: 'gotify',
       config: { serverUrl: 'https://gotify.example.com', token: 'AbC' },
     };
@@ -116,7 +115,7 @@ describe('buildChannelRequest', () => {
 });
 
 describe('createChannel', () => {
-  const ntfy: NotificationChannelConfig = {
+  const ntfy: HttpChannelConfig = {
     type: 'ntfy',
     config: { serverUrl: 'https://ntfy.sh', topic: 'car' },
   };

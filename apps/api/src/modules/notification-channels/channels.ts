@@ -1,5 +1,8 @@
 import type { NotificationChannelConfig, NotificationType } from '@ikrive/shared';
 
+/** Channels reached with an HTTP request; the email one goes over SMTP (`email.ts`). */
+export type HttpChannelConfig = Exclude<NotificationChannelConfig, { type: 'email' }>;
+
 /** A channel that does not answer in this time is given up (no retries). */
 export const CHANNEL_TIMEOUT_MS = 10_000;
 
@@ -19,7 +22,7 @@ export interface ChannelMessage {
 }
 
 export interface NotificationChannel {
-  /** Resolves when the service answers 2xx; rejects with a short, storable error otherwise. */
+  /** Resolves when the service accepts the message; rejects with a short, storable error otherwise. */
   send(message: ChannelMessage): Promise<void>;
 }
 
@@ -37,7 +40,7 @@ const bearer = (token: string | undefined): Record<string, string> =>
 
 /** The HTTP request each service expects for a message. Pure, so it is tested without a network. */
 export function buildChannelRequest(
-  channel: NotificationChannelConfig,
+  channel: HttpChannelConfig,
   message: ChannelMessage,
 ): { url: string; init: RequestInit } {
   const { title, body, link } = message;
@@ -98,7 +101,7 @@ function describe(error: unknown): string {
 }
 
 export function createChannel(
-  channel: NotificationChannelConfig,
+  channel: HttpChannelConfig,
   { fetch, timeoutMs = CHANNEL_TIMEOUT_MS }: { fetch: typeof globalThis.fetch; timeoutMs?: number },
 ): NotificationChannel {
   return {

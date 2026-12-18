@@ -1,9 +1,12 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
+import { loadConfig } from '../src/config';
 import type { Db } from '../src/db/client';
 import { notificationChannels, notifications, user } from '../src/db/schema';
 import { runReminders } from '../src/jobs/reminders.job';
+import { createMailer } from '../src/lib/mailer';
 import { createTestApp, createTestDispatcher, signUp } from './helpers';
+import { startSmtpServer } from './smtp-server';
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>['app'];
 
@@ -59,6 +62,10 @@ const sentBody = (fetch: ReturnType<typeof fakeFetch>, url: string) =>
   JSON.parse(String(fetch.mock.calls.find(([u]) => String(u) === url)?.[1]?.body));
 const lastError = (db: Db, id: string) =>
   db.select().from(notificationChannels).where(eq(notificationChannels.id, id)).get()?.lastError;
+
+const mailerFor = (env: Record<string, string>) =>
+  createMailer(loadConfig({ NODE_ENV: 'test', ...env }).SMTP);
+const email = { type: 'email', config: {} };
 
 describe('sending notifications through channels', () => {
   it("sends new notifications through the owner's enabled channels", async () => {
@@ -210,5 +217,71 @@ describe('sending notifications through channels', () => {
 
     expect(sentUrls(fetch)).toEqual(['https://hooks.example.com/bob']);
     expect(lastError(db, adaChannel)).toBe('HTTP 502');
+  });
+
+  it('mails each notification to the account address in its language', async () => {
+    const smtp = await startSmtpServer();
+    const { app, db } = await createTestApp(smtp.env);
+    const ada = await userWithOverdueSchedule(app, 'ada@example.com', 'Coche de Ada');
+    const bob = await userWithOverdueSchedule(app, 'bob@example.com', "Bob's car", 'en');
+    await ada.addChannel(email);
+    await bob.addChannel(email);
+    const dispatcher = createTestDispatcher(db, fakeFetch(), mailerFor(smtp.env));
+
+    expect(await runReminders({ db, now: NOW, dispatcher })).toEqual({ evaluated: 2, created: 2, failed: 0 });
+
+    const mailTo = (address: string) => smtp.mails.filter((mail) => mail.to.includes(address));
+    expect(smtp.mails).toHaveLength(2);
+    expect(mailTo('ada@example.com')).toMatchObject([
+      {
+        to: ['ada@example.com'],
+        headers: { subject: 'Mantenimiento vencido: Cambio de aceite' },
+        text: `Coche de Ada\n\nhttp://localhost:3000/vehicles/${ada.vehicleId}`,
+      },
+    ]);
+    expect(mailTo('bob@example.com')).toMatchObject([
+      {
+        to: ['bob@example.com'],
+        headers: { subject: 'Maintenance overdue: Cambio de aceite' },
+        text: `Bob's car\n\nhttp://localhost:3000/vehicles/${bob.vehicleId}`,
+      },
+    ]);
+
+    // The address is not stored in the channel: the next mails go to the new one. One mail per notification.
+    db.update(user).set({ email: 'ada@example.net' }).where(eq(user.id, ada.userId)).run();
+    const [created] = db.select().from(notifications).where(eq(notifications.userId, ada.userId)).all();
+    if (!created) throw new Error('No notification was created');
+    expect(await dispatcher.dispatch([created, { ...created, title: 'Frenos' }])).toEqual({
+      sent: 2,
+      failed: 0,
+    });
+    expect(mailTo('ada@example.com')).toHaveLength(1);
+    expect(mailTo('ada@example.net').map((mail) => mail.headers.subject)).toEqual([
+      'Mantenimiento vencido: Cambio de aceite',
+      'Mantenimiento vencido: Frenos',
+    ]);
+  });
+
+  it('a failing email channel does not stop the others', async () => {
+    const smtp = await startSmtpServer({ replies: { rcpt: '550 5.7.1 Relaying denied' } });
+    for (const [mailer, error] of [
+      [mailerFor(smtp.env), 'SMTP 550 5.7.1'],
+      [null, 'SMTP is not configured on this server'],
+    ] as const) {
+      const { app, db } = await createTestApp(smtp.env);
+      const ada = await userWithOverdueSchedule(app, 'ada@example.com', 'Coche');
+      const failing = await ada.addChannel(email);
+      const working = await ada.addChannel(webhook('https://hooks.example.com/ada'));
+      const fetch = fakeFetch();
+
+      expect(
+        await runReminders({ db, now: NOW, dispatcher: createTestDispatcher(db, fetch, mailer) }),
+      ).toEqual({ evaluated: 1, created: 1, failed: 1 });
+
+      expect(sentUrls(fetch)).toEqual(['https://hooks.example.com/ada']);
+      expect(lastError(db, failing)).toBe(error);
+      expect(lastError(db, working)).toBeNull();
+    }
+    expect(smtp.mails).toEqual([]);
   });
 });

@@ -5,7 +5,8 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 export const clientConfigRoutes: FastifyPluginAsyncZod<{
   maxUploadMb: number;
   localBaseUrl: boolean;
-}> = async (app, { maxUploadMb, localBaseUrl }) => {
+  emailEnabled: boolean;
+}> = async (app, { maxUploadMb, localBaseUrl, emailEnabled }) => {
   app.get(
     '/config',
     {
@@ -14,6 +15,6 @@ export const clientConfigRoutes: FastifyPluginAsyncZod<{
         response: { 200: clientConfigSchema.describe('Configuración del servidor para los clientes') },
       },
     },
-    async () => ({ maxUploadMb, localBaseUrl }),
+    async () => ({ maxUploadMb, localBaseUrl, emailEnabled }),
   );
 };

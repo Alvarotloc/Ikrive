@@ -429,6 +429,37 @@ describe('buildDataExport', () => {
     expect(JSON.stringify(document)).not.toMatch(/secret-token|stray|owner-1/);
   });
 
+  it('exports an email channel without an address', () => {
+    const { document } = buildDataExport(
+      input({
+        rows: {
+          ...rows(),
+          notificationChannels: [
+            {
+              type: 'email',
+              enabled: true,
+              config: { to: 'ada@example.com' },
+              createdAt: at(7),
+              updatedAt: at(7),
+            },
+          ],
+        },
+      }),
+    );
+
+    expect(document.notificationChannels).toEqual([
+      {
+        type: 'email',
+        enabled: true,
+        hasToken: false,
+        config: {},
+        createdAt: '2026-01-01T10:07:00.000Z',
+        updatedAt: '2026-01-01T10:07:00.000Z',
+      },
+    ]);
+    expect(dataExportSchema.parse(document).notificationChannels).toEqual(document.notificationChannels);
+  });
+
   it('exports the config keys of each create schema without the token', () => {
     const at7 = { createdAt: at(7), updatedAt: at(7) };
     // Every key the create schema accepts, token included.
