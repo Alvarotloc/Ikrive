@@ -30,6 +30,7 @@
     "fastify-plugin": "^6.0.1",
     "fastify-type-provider-zod": "^7.0.0",
     "jose": "^6.2.12",
+    "nodemailer": "^10.6.7",
     "pdf-lib": "^1.17.1",
     "pdfkit": "0.20.1",
     "react": "^19.3.0",

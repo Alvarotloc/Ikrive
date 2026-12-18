@@ -3,6 +3,7 @@ import { JOB_NAMES } from '@ikrive/shared';
 import { backupSettings, databasePath } from '../app';
 import { loadConfig } from '../config';
 import { createDb, runMigrations } from '../db/client';
+import { createMailer } from '../lib/mailer';
 import { createNotificationDispatcher } from '../modules/notification-channels/dispatcher';
 import { isJobName, runJob } from './registry';
 
@@ -33,6 +34,7 @@ export async function runJobCli(args: string[], deps: JobCliDeps): Promise<numbe
     const dispatcher = createNotificationDispatcher({
       db,
       fetch: deps.fetch ?? globalThis.fetch,
+      mailer: createMailer(config.SMTP),
       baseUrl: config.BASE_URL,
     });
     const summary = await runJob(name, { db, dispatcher, backup: backupSettings(config), now: deps.now });

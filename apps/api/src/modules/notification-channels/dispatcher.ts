@@ -1,8 +1,10 @@
 import { DEFAULT_USER_SETTINGS, type Locale, type NotificationChannelTestResult } from '@ikrive/shared';
 import type { Db } from '../../db/client';
+import type { Mailer } from '../../lib/mailer';
 import type { NotificationRow } from '../notifications/repository';
 import { createSettingsRepository } from '../settings/repository';
 import { type ChannelMessage, createChannel } from './channels';
+import { createEmailChannel } from './email';
 import { testMessage, toChannelMessage } from './messages';
 import {
   channelConfigOf,
@@ -36,11 +38,14 @@ const errorMessage = (error: unknown) => (error instanceof Error ? error.message
 export function createNotificationDispatcher({
   db,
   fetch,
+  mailer,
   baseUrl,
   timeoutMs,
 }: {
   db: Db;
   fetch: typeof globalThis.fetch;
+  /** `null` without SMTP: the stored email channels fail with that error. */
+  mailer: Mailer | null;
   baseUrl: string;
   timeoutMs?: number;
 }): NotificationDispatcher {
@@ -49,12 +54,20 @@ export function createNotificationDispatcher({
   const localeOf = (userId: string): Locale =>
     settings.findByUserId(userId)?.locale ?? DEFAULT_USER_SETTINGS.locale;
 
+  /** The address of an email channel is read here, on each delivery, so it is always the current one. */
+  const senderOf = (row: NotificationChannelRow) => {
+    const channel = channelConfigOf(row);
+    return channel.type === 'email'
+      ? createEmailChannel({ mailer, to: channels.findUserEmail(row.userId) })
+      : createChannel(channel, { fetch, timeoutMs });
+  };
+
   /**
    * Sends the messages one after another, counts the failed ones and keeps the last error, or clears
    * it if all went through.
    */
   const deliver = async (channel: NotificationChannelRow, messages: ChannelMessage[]): Promise<Delivery> => {
-    const sender = createChannel(channelConfigOf(channel), { fetch, timeoutMs });
+    const sender = senderOf(channel);
     let error: string | null = null;
     let failed = 0;
     for (const message of messages) {

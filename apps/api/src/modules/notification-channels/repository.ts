@@ -52,6 +52,12 @@ export function createNotificationChannelsRepository(db: Db) {
         .orderBy(asc(notificationChannels.createdAt), asc(notificationChannels.id))
         .all();
     },
+    /** Address of the account, where its email channels send; every channel has an owner. */
+    findUserEmail(userId: string) {
+      const row = db.select({ email: user.email }).from(user).where(eq(user.id, userId)).get();
+      if (!row) throw new Error('The owner of the channel does not exist');
+      return row.email;
+    },
     /** Stores the error of a failed send, or clears it (`null`) after a successful one. */
     setLastError(id: string, error: string | null) {
       db.update(notificationChannels).set({ lastError: error }).where(eq(notificationChannels.id, id)).run();

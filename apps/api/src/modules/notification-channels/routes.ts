@@ -57,6 +57,16 @@ export const notificationChannelsRoutes: FastifyPluginAsyncZod<{
   app.post(
     '/notification-channels/:id/test',
     {
+      config: {
+        // Per user, so after `authenticate`: the IP comes from a header that a client may forge, and an
+        // email channel of an account with somebody else's address would fill their mailbox.
+        rateLimit: {
+          max: 10,
+          timeWindow: '1 minute',
+          hook: 'preHandler',
+          keyGenerator: (request) => currentUser(request).id,
+        },
+      },
       schema: {
         params: idParamSchema,
         response: { 200: notificationChannelTestResultSchema.describe('Resultado del envío de prueba') },
