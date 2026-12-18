@@ -643,6 +643,7 @@
     "testFailed": "La prueba ha fallado: {{error}}",
     "lastError": "Último error: {{error}}",
     "tokenKeep": "Hay un token guardado. Déjalo vacío para conservarlo.",
+    "emailTarget": "Los avisos se enviarán a {{email}}, el correo de tu cuenta.",
     "editLabel": "Editar {{channel}}",
     "deleteLabel": "Eliminar {{channel}}",
     "deleteTitle": "¿Eliminar {{channel}}?",
@@ -651,7 +652,8 @@
       "ntfy": "ntfy",
       "gotify": "Gotify",
       "apprise": "Apprise",
-      "webhook": "Webhook"
+      "webhook": "Webhook",
+      "email": "Correo"
     },
     "fields": {
       "type": "Tipo",

@@ -643,6 +643,7 @@
     "testFailed": "The test failed: {{error}}",
     "lastError": "Last error: {{error}}",
     "tokenKeep": "A token is stored. Leave it blank to keep it.",
+    "emailTarget": "Reminders will be sent to {{email}}, your account email.",
     "editLabel": "Edit {{channel}}",
     "deleteLabel": "Delete {{channel}}",
     "deleteTitle": "Delete {{channel}}?",
@@ -651,7 +652,8 @@
       "ntfy": "ntfy",
       "gotify": "Gotify",
       "apprise": "Apprise",
-      "webhook": "Webhook"
+      "webhook": "Webhook",
+      "email": "Email"
     },
     "fields": {
       "type": "Type",

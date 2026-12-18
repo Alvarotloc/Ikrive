@@ -1,5 +1,5 @@
 import type { NotificationChannel } from '@ikrive/shared';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { Pencil, Plus, Send, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,7 @@ import {
   AlertDialogTrigger,
   DialogFooter,
 } from '@/components/ui/dialog';
+import { meQuery } from '@/features/auth/queries';
 import { ChannelFormDialog } from './channel-form';
 import { channelSummary } from './form';
 import { notificationChannelsQuery, useDeleteChannel, useTestChannel, useUpdateChannel } from './queries';
@@ -65,7 +66,8 @@ function ChannelRow({ channel, onEdit }: { channel: NotificationChannel; onEdit:
   const { t } = useTranslation();
   const update = useUpdateChannel();
   const test = useTestChannel();
-  const summary = channelSummary(channel);
+  const { data: me } = useQuery({ ...meQuery, enabled: channel.type === 'email' });
+  const summary = channelSummary(channel, me?.email ?? '');
   const name = `${t(`notificationChannels.types.${channel.type}`)} ${summary}`;
   // While the change is saving, the checkbox already shows the requested state.
   const enabled = update.isPending ? (update.variables.changes.enabled ?? channel.enabled) : channel.enabled;
@@ -127,15 +129,18 @@ function ChannelRow({ channel, onEdit }: { channel: NotificationChannel; onEdit:
           <Send aria-hidden />
           {t('notificationChannels.test')}
         </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="sm:size-9"
-          onClick={onEdit}
-          aria-label={t('notificationChannels.editLabel', { channel: name })}
-        >
-          <Pencil aria-hidden />
-        </Button>
+        {/* An email channel has nothing to edit: it always sends to the account address. */}
+        {channel.type !== 'email' && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="sm:size-9"
+            onClick={onEdit}
+            aria-label={t('notificationChannels.editLabel', { channel: name })}
+          >
+            <Pencil aria-hidden />
+          </Button>
+        )}
         <DeleteChannelDialog channel={channel} name={name} />
       </div>
     </li>

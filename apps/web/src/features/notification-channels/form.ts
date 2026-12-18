@@ -19,6 +19,7 @@ export const CHANNEL_FIELDS: Record<NotificationChannelType, readonly ChannelFie
   gotify: ['serverUrl', 'token'],
   apprise: ['serverUrl', 'key', 'tag'],
   webhook: ['url', 'token'],
+  email: [],
 };
 
 /**
@@ -106,8 +107,11 @@ const hostOf = (url: string) => {
   }
 };
 
-/** Where a channel sends to, to tell the rows apart: the host, plus the ntfy topic or apprise key. */
-export function channelSummary(channel: NotificationChannel): string {
+/**
+ * Where a channel sends to, to tell the rows apart: the host, plus the ntfy topic or apprise key, or the
+ * address of the account for an email one.
+ */
+export function channelSummary(channel: NotificationChannel, accountEmail: string): string {
   switch (channel.type) {
     case 'ntfy':
       return `${hostOf(channel.config.serverUrl)}/${channel.config.topic}`;
@@ -117,5 +121,7 @@ export function channelSummary(channel: NotificationChannel): string {
       return `${hostOf(channel.config.serverUrl)}/${channel.config.key}`;
     case 'webhook':
       return hostOf(channel.config.url);
+    case 'email':
+      return accountEmail;
   }
 }
