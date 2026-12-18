@@ -24,9 +24,23 @@ describe('createNotificationChannelSchema', () => {
     }
   });
 
+  it('accepts an email channel without config fields', () => {
+    const channel = { type: 'email', enabled: true, config: {} };
+    expect(createNotificationChannelSchema.parse({ type: 'email', config: {} })).toEqual(channel);
+    // The destination is always the account address: another one is not kept.
+    expect(
+      createNotificationChannelSchema.parse({ type: 'email', config: { to: 'eve@example.org' } }),
+    ).toEqual(channel);
+    expect(createNotificationChannelSchema.safeParse({ type: 'email' }).success).toBe(false);
+    expect(updateNotificationChannelSchema.parse({ type: 'email', enabled: false })).toEqual({
+      type: 'email',
+      enabled: false,
+    });
+  });
+
   it('rejects an unknown type and missing required fields', () => {
     for (const body of [
-      { type: 'email', config: { url: 'https://example.com' } },
+      { type: 'sms', config: { url: 'https://example.com' } },
       { config: { url: 'https://example.com' } },
       { type: 'gotify', config: { serverUrl: 'https://gotify.example.com' } },
       { type: 'gotify', config: { serverUrl: 'https://gotify.example.com', token: '   ' } },
