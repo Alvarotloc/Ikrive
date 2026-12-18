@@ -63,6 +63,12 @@ Se leen del `.env` (`env_file` en `docker-compose.yml`). Los booleanos admiten `
 | `OIDC_CLIENT_ID` | — | Identificador de cliente registrado en el proveedor. El `redirect_uri` que hay que registrar allí es `BASE_URL` seguida de `/api/auth/callback/oidc` |
 | `OIDC_CLIENT_SECRET` | — | Secreto de ese cliente |
 | `OIDC_PROVIDER_NAME` | `SSO` | Nombre del proveedor que se muestra al iniciar sesión. Opcional: por sí sola no activa OIDC y cuenta como configuración incompleta |
+| `SMTP_HOST` | — | Servidor de [correo (SMTP)](#correo-smtp) con el que Ikrive envía los avisos: nombre o IP, sin `smtp://` ni puerto. Obligatoria, con `SMTP_FROM`, si defines cualquier otra `SMTP_`: si falta alguna, ni el servidor ni los jobs arrancan. Vacías, el correo queda desactivado |
+| `SMTP_PORT` | `587` (`465` con `SMTP_SECURITY=tls`) | Puerto del servidor de correo, de 1 a 65535 |
+| `SMTP_SECURITY` | `starttls` (`tls` con el puerto `465`) | Cifrado de la conexión: `starttls` (obligatorio: si el servidor no lo acepta, no se envía nada), `tls` (TLS desde el principio) o `none` (sin cifrar: la contraseña y los avisos viajan en claro; úsalo solo en una red de confianza) |
+| `SMTP_USER` | — | Usuario del servidor de correo. Va junto con `SMTP_PASSWORD`; sin las dos, Ikrive no se autentica |
+| `SMTP_PASSWORD` | — | Contraseña de ese usuario. Si contiene `$`, escríbela [entre comillas simples](#correo-smtp) |
+| `SMTP_FROM` | — | Remitente de los correos: `ikrive@example.com` o `Ikrive <ikrive@example.com>`, una sola dirección. Sin nombre se usa `Ikrive` |
 | `REMINDERS_ENABLED` | `true` | Programa los jobs horarios de recordatorios de mantenimiento (`reminders`), de aviso de kilometraje (`odometer-nudge`) y de gastos recurrentes (`recurring-expenses`). Con `false` los gastos recurrentes no se crean solos. No afecta a su [lanzamiento manual](#lanzar-los-jobs-a-mano) |
 | `BACKUP_CRON` | — | Horario de las [copias de seguridad automáticas](#copias-automáticas), como expresión cron de 5 o 6 campos (por ejemplo `0 3 * * *`, cada día a las 3:00 en la zona `TZ` del proceso). Vacía o sin definir, no se hace ninguna copia automática. Una expresión no válida impide arrancar el servidor y los jobs. No afecta al [lanzamiento manual](#lanzar-los-jobs-a-mano) |
 | `BACKUP_RETENTION` | `7` | Número de copias automáticas que se conservan en `/data/backups`: después de cada copia correcta se borran las más antiguas. Entero mayor o igual que 1 |
@@ -132,6 +138,54 @@ La barra final de `OIDC_ISSUER_URL` forma parte del `issuer` de Authentik: compr
 ### Aviso: el log de accesos del proxy
 
 La vuelta del proveedor (`/api/auth/callback/oidc?code=…&state=…`) lleva en la query un código de un solo uso. Ikrive no guarda esa query en su log, pero **el log de accesos de un proxy inverso sí la registra** si no lo configuras para omitirla. El código caduca enseguida y no sirve sin la cookie del navegador, pero no lo dejes en logs que compartas.
+
+## Correo (SMTP)
+
+Con un servidor SMTP, cada usuario puede recibir sus avisos por correo: en *Ajustes › Canales de notificación* aparece el tipo **Correo**. Sin las variables `SMTP_*` no se ofrece. Sirve tu propio servidor o el de tu proveedor de correo.
+
+Los avisos se envían **siempre a la dirección de la cuenta**, sin poder elegir otra, en texto plano y en el idioma del usuario. Ikrive no verifica las direcciones al registrarse: si tu instancia es pública, cierra los registros con `DISABLE_SIGNUP=true` para que nadie cree una cuenta con el correo de otra persona. Cada usuario puede hacer como mucho 10 pruebas de canal por minuto.
+
+### Ejemplo
+
+En `.env`:
+
+```dotenv
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_SECURITY=starttls
+SMTP_USER=ikrive@example.com
+SMTP_PASSWORD='una-contraseña-con-$-dentro'
+SMTP_FROM=Ikrive <ikrive@example.com>
+```
+
+Aplica el cambio con `docker compose up -d`, añade un canal «Correo» en Ajustes y pulsa **Probar**: Ikrive no se conecta al servidor de correo al arrancar, así que un dato equivocado pero con formato válido solo se ve al enviar.
+
+- **Contraseñas con `$`:** escríbelas entre comillas simples. Sin ellas, Docker Compose sustituye lo que sigue al `$` por el valor de una variable.
+- **Puerto y cifrado:** si defines solo uno, el otro se deduce. El puerto `465` usa `tls` y cualquier otro, `starttls`. Si tu servidor interno no cifra, pon `SMTP_SECURITY=none`.
+- **Certificado:** se comprueba siempre. Si tu servidor usa una CA propia, monta su certificado en el contenedor y define `NODE_EXTRA_CA_CERTS` con su ruta (por ejemplo `NODE_EXTRA_CA_CERTS=/certs/ca.pem`). `SMTP_HOST` debe ser un nombre que figure en el certificado.
+- **Contraseñas de aplicación:** si tu proveedor usa verificación en dos pasos, suele pedir una contraseña de aplicación en lugar de la de la cuenta.
+- **Espacios en la contraseña:** los del principio y del final de `SMTP_PASSWORD` se ignoran.
+- **Servidor sin autenticación:** si el servidor no anuncia que la admite (`AUTH`), Ikrive envía sin autenticarse aunque haya usuario y contraseña.
+- **Formato de los nombres:** escribe en punycode (`xn--…`) los dominios con acentos, `SMTP_HOST` sin punto final y el nombre de `SMTP_FROM` sin `@`. Si no, Ikrive no arranca.
+
+### Errores de envío
+
+El último error se ve en el canal, en Ajustes. Solo lleva códigos, porque lo ve cualquier usuario; un envío correcto lo borra.
+
+| Error | Qué significa |
+|---|---|
+| `SMTP is not configured on this server` | El canal se creó cuando había SMTP y ya no están las variables `SMTP_*`. Al volver a configurarlas, funciona solo |
+| `Timeout after 10000 ms` | El servidor no completó el envío en 10 segundos: revisa `SMTP_HOST`, `SMTP_PORT` y el cortafuegos. También pasa con `starttls` en un puerto que espera TLS desde el principio: usa `SMTP_SECURITY=tls` |
+| `SMTP STARTTLS failed` | El servidor no acepta STARTTLS. No se ha enviado ni la contraseña ni el mensaje |
+| `SMTP 535 5.7.8` (u otro `SMTP 53x`) | Usuario o contraseña incorrectos, o el servidor exige autenticarse |
+| `SMTP 550 5.7.1` (u otro `SMTP 55x`) | El servidor rechaza el remitente (`SMTP_FROM`), el destinatario o el mensaje. Muchos solo aceptan como remitente la dirección de `SMTP_USER` |
+| `SMTP 4xx` | Rechazo temporal, por ejemplo por un límite de envíos. Ikrive no reintenta ese aviso, que sigue en la campana de la app |
+| `SMTP connection failed: ECONNREFUSED` | No hay ningún servidor de correo en ese host y puerto |
+| `SMTP connection failed: ENOTFOUND` (o `EDNS`) | El nombre de `SMTP_HOST` no existe o el contenedor no puede resolverlo |
+| `SMTP connection failed: ESOCKET` | El certificado del servidor no es válido o, con `tls`, el puerto no usa TLS desde el principio |
+| `SMTP connection failed:` con otro código | La conexión se cortó a mitad (`ECONNECTION`), lo que responde no es un servidor SMTP (`EPROTOCOL`) o la autenticación falló sin un código (`EAUTH`) |
+
+Que un envío termine bien significa que tu servidor de correo aceptó el mensaje; si no llega, mira la carpeta de spam y el log de ese servidor.
 
 ## Copias de seguridad
 
@@ -218,11 +272,11 @@ Para restaurarlo, en otra cuenta o en otra instancia, usa *Ajustes › Importar 
 - El zip no puede superar `IMPORT_MAX_MB` (ni su contenido descomprimido) y cada fichero sigue limitado por `MAX_UPLOAD_MB`.
 - Un mismo export no se importa dos veces en la misma cuenta: el segundo intento se rechaza (`409`) con el aviso «Este export ya se importó en tu cuenta».
 - Cada dato debe cumplir los mismos límites que al crearlo: si alguno no los cumple, se rechaza el import entero (`400`) sin guardar nada.
-- Importa el zip en la misma versión de Ikrive o en una posterior. En una anterior a v0.4.0 se pierden sin aviso los otros gastos y los documentos con sus archivos; en v0.4.0, los gastos recurrentes se importan como gastos normales, también sin aviso.
+- Importa el zip en la misma versión de Ikrive o en una posterior. En una anterior a v0.4.0 se pierden sin aviso los otros gastos y los documentos con sus archivos; en v0.4.0, los gastos recurrentes se importan como gastos normales, también sin aviso. Una versión sin canales de correo (v0.5.0 o anterior) rechaza con `400` un zip que tenga alguno: bórralo antes de exportar.
 
 Para traer el historial de otra app (Fuelio, Drivvo, LubeLogger o un CSV cualquiera) a un vehículo, usa *Ajustes › Importar desde otra app*, con vista previa antes de guardar.
 
-El export **no sustituye** a la copia del volumen: no incluye la cuenta ni su contraseña, las sesiones, las notificaciones recibidas, los enlaces públicos de los informes ni la URL del calendario. Los tokens de los canales de notificación no se exportan, así que los canales que tenían token no se importan: vuelve a crearlos en Ajustes.
+El export **no sustituye** a la copia del volumen: no incluye la cuenta ni su contraseña, las sesiones, las notificaciones recibidas, los enlaces públicos de los informes ni la URL del calendario. Los tokens de los canales de notificación no se exportan, así que los canales que tenían token no se importan: vuelve a crearlos en Ajustes. Los canales de correo sí se importan, sin ninguna dirección: envían a la de la cuenta que los importa.
 
 ## Exposición a internet
 

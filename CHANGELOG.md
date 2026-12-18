@@ -9,6 +9,13 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 ### Added
 
 - **Cambiar la contraseña** (*Ajustes › Contraseña*, en la web y en la app con servidor): pide la actual y la nueva, de 8 a 128 caracteres. Al cambiarla se cierra la sesión en los demás dispositivos y se mantiene en el que la cambia. Los tokens de API siguen funcionando. La tarjeta no aparece en las cuentas que solo entran con OIDC ni en el modo «En este teléfono».
+- **Avisos por correo:** con un servidor SMTP configurado con las variables `SMTP_*` ([guía](docs/self-hosting.md#correo-smtp)), *Ajustes › Canales de notificación* ofrece el tipo **Correo**, que envía cada aviso a la dirección de la cuenta, en texto plano y en el idioma del usuario. Sin SMTP no se ofrece. Una configuración incompleta o no válida impide arrancar. Solo con servidor.
+- `GET /api/config` indica en `emailEnabled` si el servidor puede enviar correo.
+
+### Changed
+
+- El botón **Probar** de los canales de notificación admite como mucho 10 pruebas por minuto y usuario, sea cual sea el tipo de canal; a partir de ahí la API responde `429`.
+- El export incluye los canales de correo, sin ninguna dirección. Una versión anterior rechaza un zip que tenga alguno.
 
 ## [0.5.0] - 2026-12-17
 

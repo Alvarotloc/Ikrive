@@ -6,7 +6,7 @@
 
 - 🚗 **Vehículos**: marca, modelo, matrícula, VIN, foto y kilometraje.
 - 🔧 **Mantenimiento**: cambios de aceite, neumáticos, ITV, averías… con sus facturas adjuntas.
-- ⏰ **Recordatorios** por fecha o por kilometraje, que se adelantan según tu ritmo de km, con aviso semanal para actualizar los km (in-app y push vía ntfy, Gotify, Apprise o webhook) y feed de calendario.
+- ⏰ **Recordatorios** por fecha o por kilometraje, que se adelantan según tu ritmo de km, con aviso semanal para actualizar los km (in-app y vía ntfy, Gotify, Apprise, webhook o correo) y feed de calendario.
 - ⛽ **Repostajes, otros gastos y estadísticas**: seguro, impuestos, peajes, parking y multas junto al combustible y el mantenimiento; km al año, consumo, coste por km y coste total de propiedad. Los gastos recurrentes se añaden solos.
 - 📑 **Documentos con caducidad**: póliza, permiso de circulación, ITV… con sus archivos, aviso antes de que caduquen y evento en el calendario; al renovarlos puedes registrar también su coste.
 - 📄 **Informe de venta**: un PDF (y un enlace público) con todo el historial y las facturas para vender mejor y más rápido.
@@ -77,7 +77,7 @@ Más detalles sobre la arquitectura y cómo contribuir en [CONTRIBUTING.md](CONT
 - [x] Fundaciones: monorepo, API, auth multiusuario, ajustes, Docker y CI
 - [x] Vehículos y odómetro
 - [x] Mantenimiento y facturas
-- [x] Recordatorios y notificaciones (in-app, ntfy, Gotify, Apprise)
+- [x] Recordatorios y notificaciones (in-app, ntfy, Gotify, Apprise, webhook, correo)
 - [x] Repostajes y estadísticas
 - [x] Informe de venta (PDF y enlace público)
 - [x] Exportar/importar, PWA y release v0.1.0
