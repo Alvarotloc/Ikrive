@@ -53,6 +53,11 @@ describe('toCreateBody', () => {
       enabled: true,
       config: { url: 'https://hooks.example.com/x', token: 's3' },
     });
+    expect(toCreateBody(values('email', { serverUrl: 'https://ntfy.sh', token: 's3' }))).toEqual({
+      type: 'email',
+      enabled: true,
+      config: {},
+    });
   });
 });
 
@@ -106,12 +111,14 @@ describe('channelSummary', () => {
       { ...dto, type: 'gotify', config: { serverUrl: 'http://192.168.1.10:8080/gotify' } },
       { ...dto, type: 'apprise', config: { serverUrl: 'http://apprise:8000', key: 'ikrive' } },
       { ...dto, type: 'webhook', config: { url: 'https://hooks.example.com/ikrive?token=x' } },
+      { ...dto, type: 'email', config: {} },
     ];
-    expect(channels.map(channelSummary)).toEqual([
+    expect(channels.map((channel) => channelSummary(channel, 'ana@example.com'))).toEqual([
       'ntfy.sh/car',
       '192.168.1.10:8080',
       'apprise:8000/ikrive',
       'hooks.example.com',
+      'ana@example.com',
     ]);
   });
 });

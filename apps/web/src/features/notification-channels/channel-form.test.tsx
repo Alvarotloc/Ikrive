@@ -1,8 +1,9 @@
 import type { NotificationChannel } from '@ikrive/shared';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { Toaster, toast } from 'sonner';
 import { afterEach, describe, expect, it, type Mock } from 'vitest';
+import { clientConfigQuery } from '@/lib/client-config';
 import { type MockRoutes, mockApi, renderWithProviders } from '@/test/render';
 import { ChannelFormDialog } from './channel-form';
 
@@ -28,8 +29,13 @@ function Harness({ channel }: { channel?: NotificationChannel }) {
   );
 }
 
+const configWith = (emailEnabled: boolean) => ({
+  body: { maxUploadMb: 20, localBaseUrl: false, emailEnabled },
+});
+
+/** The form asks for the server configuration when it opens; without SMTP unless `routes` says otherwise. */
 function setup(routes: MockRoutes, channel?: NotificationChannel) {
-  const fetchMock = mockApi(routes);
+  const fetchMock = mockApi({ 'GET /config': configWith(false), ...routes });
   return { fetchMock, ...renderWithProviders(<Harness channel={channel} />) };
 }
 
@@ -116,7 +122,7 @@ describe('ChannelFormDialog', () => {
     expect(url).toHaveAttribute('aria-invalid', 'true');
     expect(within(dialog).getByRole('alert')).toHaveTextContent('El valor no es válido.');
     expect(within(dialog).getByLabelText('Token (opcional)')).toHaveAttribute('aria-invalid', 'false');
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(requests(fetchMock, 'POST', '/notification-channels')).toEqual([]);
   });
 
   it('rejects a url with credentials without sending', async () => {
@@ -134,7 +140,7 @@ describe('ChannelFormDialog', () => {
     expect(within(dialog).getByRole('alert')).toHaveTextContent(
       'No pongas usuario ni contraseña en la URL: usa el campo token.',
     );
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(requests(fetchMock, 'POST', '/notification-channels')).toEqual([]);
   });
 
   it('shows the API error and stays open', async () => {
@@ -153,5 +159,47 @@ describe('ChannelFormDialog', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Algo ha ido mal');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(requests(fetchMock, 'POST', '/notification-channels')).toHaveLength(1);
+  });
+
+  it('offers and creates an email channel', async () => {
+    const { user, fetchMock } = setup({
+      'GET /config': configWith(true),
+      'GET /me': { body: { id: 'u1', name: 'Ana', email: 'ana@example.com', role: 'user' } },
+      'POST /notification-channels': {
+        status: 201,
+        body: { ...gotify, type: 'email', hasToken: false, config: {} },
+      },
+    });
+
+    const dialog = screen.getByRole('dialog');
+    const type = within(dialog).getByLabelText('Tipo');
+    await within(dialog).findByRole('option', { name: 'Correo' });
+    await user.selectOptions(type, 'Correo');
+
+    const target = 'Los avisos se enviarán a ana@example.com, el correo de tu cuenta.';
+    expect(await within(dialog).findByText(target)).toBeInTheDocument();
+    expect(type).toHaveAccessibleDescription(target);
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText(/Token/)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('Canal añadido')).toBeInTheDocument();
+    expect(requests(fetchMock, 'POST', '/notification-channels')).toEqual([
+      { type: 'email', enabled: true, config: {} },
+    ]);
+  });
+
+  it.each<[string, MockRoutes[string]]>([
+    ['off', configWith(false)],
+    ['loading', () => new Promise<never>(() => {})],
+    ['failing', { status: 500, body: { type: 'about:blank', title: 'Error', status: 500 } }],
+  ])('does not offer email without SMTP (%s)', async (state, config) => {
+    const { queryClient } = setup({ 'GET /config': config });
+
+    // Settled, or still in flight in the loading case.
+    const status = { off: 'success', loading: 'pending', failing: 'error' }[state];
+    await waitFor(() => expect(queryClient.getQueryState(clientConfigQuery.queryKey)?.status).toBe(status));
+    const options = within(screen.getByLabelText('Tipo')).getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual(['ntfy', 'Gotify', 'Apprise', 'Webhook']);
   });
 });

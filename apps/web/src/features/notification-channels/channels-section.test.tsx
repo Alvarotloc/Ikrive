@@ -106,6 +106,7 @@ describe('NotificationChannelsSection', () => {
   it('adds a channel and shows it in the list', async () => {
     let channels: NotificationChannel[] = [];
     const { user, fetchMock } = setup({
+      'GET /config': { body: { maxUploadMb: 20, localBaseUrl: false, emailEnabled: false } },
       'GET /notification-channels': () => ({ body: channels }),
       'POST /notification-channels': () => {
         channels = [ntfy];
@@ -192,5 +193,28 @@ describe('NotificationChannelsSection', () => {
     await expect
       .poll(() => calls(fetchMock, 'GET', '/notification-channels').length)
       .toBeGreaterThanOrEqual(2);
+  });
+
+  it('lists an email channel with the account address and no edit button', async () => {
+    const email: NotificationChannel = {
+      ...base,
+      id: 'c4',
+      type: 'email',
+      lastError: 'SMTP 535 5.7.8',
+      config: {},
+    };
+    setup({
+      'GET /notification-channels': { body: [email] },
+      'GET /me': { body: { id: 'u1', name: 'Ana', email: 'ana@example.com', role: 'user' } },
+    });
+
+    await screen.findByText('ana@example.com');
+    const row = rowOf('ana@example.com');
+    expect(within(row).getByText('Correo')).toBeInTheDocument();
+    expect(within(row).getByText('Último error: SMTP 535 5.7.8')).toBeInTheDocument();
+    expect(within(row).getByRole('checkbox', { name: 'Activo (Correo ana@example.com)' })).toBeChecked();
+    expect(within(row).getByRole('button', { name: 'Probar Correo ana@example.com' })).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Eliminar Correo ana@example.com' })).toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: /^Editar/ })).not.toBeInTheDocument();
   });
 });
