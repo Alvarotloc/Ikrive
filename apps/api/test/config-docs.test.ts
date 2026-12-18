@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseEnv } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { ENV_VARIABLES } from '../src/config';
+import { ENV_VARIABLES, loadConfig } from '../src/config';
+import { MAIL_TIMEOUT_MS } from '../src/lib/mailer';
+import { SMTP_NOT_CONFIGURED } from '../src/modules/notification-channels/email';
 
 const GUIDE = join(import.meta.dirname, '../../../docs/self-hosting.md');
 
@@ -39,6 +42,47 @@ describe('docs/self-hosting.md', () => {
     expect(section).toMatch(/emails reciclados/i);
     expect(section).toMatch(/herede esa dirección podría vincularse/);
     expect(section).toMatch(/log de accesos de un proxy inverso/);
+  });
+
+  it('documents the SMTP setup', () => {
+    const guide = readFileSync(GUIDE, 'utf8');
+    const start = guide.indexOf('\n## Correo (SMTP)\n');
+    expect(start).toBeGreaterThan(-1);
+    const section = guide.slice(start, guide.indexOf('\n## ', start + 1));
+
+    // A complete example, valid as it is, with every variable.
+    const example = section.match(/```dotenv\n([\s\S]*?)```/)?.[1] ?? '';
+    const env = parseEnv(example);
+    const variables = ENV_VARIABLES.filter((key) => key.startsWith('SMTP_'));
+    expect(variables).toHaveLength(6);
+    expect(Object.keys(env).sort()).toEqual([...variables].sort());
+    expect(loadConfig({ NODE_ENV: 'test', ...env }).SMTP).toMatchObject({
+      port: 587,
+      security: 'starttls',
+      auth: { pass: expect.stringContaining('$') },
+      from: { name: 'Ikrive', address: 'ikrive@example.com' },
+    });
+    expect(section).toContain('NODE_EXTRA_CA_CERTS=');
+    expect(section).toMatch(/comillas simples/);
+
+    // Every error that a channel can store has its row.
+    const rows = section.split('\n').filter((line) => line.startsWith('| `'));
+    for (const error of [
+      SMTP_NOT_CONFIGURED,
+      `Timeout after ${MAIL_TIMEOUT_MS} ms`,
+      'SMTP STARTTLS failed',
+      'SMTP 535 5.7.8',
+      'SMTP 550 5.7.1',
+      'SMTP connection failed: ECONNREFUSED',
+      'SMTP connection failed: ENOTFOUND',
+      'SMTP connection failed: ESOCKET',
+    ]) {
+      expect(
+        rows.some((line) => line.startsWith(`| \`${error}\``)),
+        error,
+      ).toBe(true);
+    }
+    expect(guide).toMatch(/rechaza con `400` un zip que tenga alguno/);
   });
 
   it('documents the automatic backups', () => {

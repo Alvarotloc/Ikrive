@@ -9,6 +9,7 @@ import { buildApp } from '../src/app';
 import { loadConfig } from '../src/config';
 import { createDb, type Db, runMigrations } from '../src/db/client';
 import type { LogStream } from '../src/lib/logging';
+import type { Mailer } from '../src/lib/mailer';
 import { createNotificationDispatcher } from '../src/modules/notification-channels/dispatcher';
 
 /**
@@ -53,12 +54,13 @@ export async function signUp(app: TestApp, email = 'ada@example.com', name = 'Ad
 
 export const TEST_BASE_URL = 'http://localhost:3000';
 
-/** Dispatcher for the jobs; by default its `fetch` answers 200 to every channel. */
+/** Dispatcher for the jobs; by default its `fetch` answers 200 to every channel and there is no SMTP. */
 export function createTestDispatcher(
   db: Db,
   fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(null, { status: 200 })),
+  mailer: Mailer | null = null,
 ) {
-  return createNotificationDispatcher({ db, fetch, baseUrl: TEST_BASE_URL });
+  return createNotificationDispatcher({ db, fetch, mailer, baseUrl: TEST_BASE_URL });
 }
 
 /**
