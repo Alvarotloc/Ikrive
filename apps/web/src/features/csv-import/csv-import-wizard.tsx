@@ -3,7 +3,7 @@ import {
   CSV_DECIMAL_SEPARATORS,
   CSV_IMPORT_MAX_BYTES,
   type CsvImportSummary,
-  fuelQuantityUnit,
+  csvImportTarget,
   type UserSettings,
   type Vehicle,
 } from '@ikrive/shared';
@@ -80,7 +80,10 @@ export function CsvImportWizard({ vehicles, settings }: CsvImportWizardProps) {
     () =>
       fuelType === undefined
         ? null
-        : { distance: settings.distanceUnit, quantity: fuelQuantityUnit(fuelType, settings.volumeUnit) },
+        : csvImportTarget(fuelType, {
+            distanceUnit: settings.distanceUnit,
+            volumeUnit: settings.volumeUnit,
+          }),
     [fuelType, settings.distanceUnit, settings.volumeUnit],
   );
   const parsed = read?.status === 'read' ? read : null;

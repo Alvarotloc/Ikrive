@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { cpus } from 'node:os';
 import process from 'node:process';
-import { fuelQuantityUnit, todayIn } from '@ikrive/shared';
+import { csvImportTarget, todayIn } from '@ikrive/shared';
 import { decodeCsv, parseCsvImport, planCsvImport } from '@ikrive/shared/csv-import';
 import { expect, it } from 'vitest';
 import { createBridgedSqlite } from '@/test/bridged-sqlite';
@@ -86,7 +86,7 @@ async function phases({ db, vehicleId }: Awaited<ReturnType<typeof freshVehicle>
   const decodeMs = elapsed(start);
   start = performance.now();
   const result = parseCsvImport(text, {
-    target: { distance: distanceUnit, quantity: fuelQuantityUnit(vehicle.fuelType, volumeUnit) },
+    target: csvImportTarget(vehicle.fuelType, { distanceUnit, volumeUnit }),
   });
   const parseMs = elapsed(start);
   if (result.status !== 'parsed') throw new Error(`The generated CSV is not importable: ${result.status}`);
