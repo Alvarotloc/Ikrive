@@ -1,10 +1,11 @@
-import type { VehicleStatus } from '@ikrive/shared';
+import type { FuelEnergy, VehicleStatus } from '@ikrive/shared';
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, max, or, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import type { Db } from '../../db/client';
 import { activeUserFilter } from '../../db/filters';
 import {
   attachments,
+  fuelLogs,
   maintenanceRecords,
   odometerReadings,
   user,
@@ -58,6 +59,22 @@ export function createVehiclesRepository(db: Db) {
     },
     update(id: string, values: Partial<NewVehicleRow>) {
       return db.update(vehicles).set(values).where(eq(vehicles.id, id)).returning().get();
+    },
+    /** Updates a vehicle and sets the energy of all its fuel logs atomically. */
+    updateRelabellingFuelLogs(id: string, values: Partial<NewVehicleRow>, energy: FuelEnergy) {
+      return db.transaction((tx) => {
+        tx.update(fuelLogs).set({ energy }).where(eq(fuelLogs.vehicleId, id)).run();
+        return tx.update(vehicles).set(values).where(eq(vehicles.id, id)).returning().get();
+      });
+    },
+    /** Distinct energies of the vehicle's fuel logs. */
+    listFuelEnergies(vehicleId: string): FuelEnergy[] {
+      return db
+        .selectDistinct({ energy: fuelLogs.energy })
+        .from(fuelLogs)
+        .where(eq(fuelLogs.vehicleId, vehicleId))
+        .all()
+        .map(({ energy }) => energy);
     },
     /**
      * Deletes a vehicle. Its readings, maintenance records and documents go with it through the

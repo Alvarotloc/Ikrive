@@ -1,8 +1,12 @@
 import {
   type CreateFuelLog,
   computedFuelPriceIssue,
+  defaultFuelEnergy,
   editedFuelPrices,
+  type FuelEnergy,
   type FuelLog,
+  type FuelType,
+  fuelEnergyIssue,
   fuelReadingChange,
   odometerConflictMessage,
   todayIn,
@@ -28,7 +32,14 @@ const toDto = (row: FuelLogRow): FuelLog => {
 export function createFuelLogsService({ repo, vehicles, settings }: FuelLogsServiceDeps) {
   /** Ownership check: other users' vehicles are reported as missing so their ids are not disclosed. */
   const requireVehicle = (userId: string, vehicleId: string) => {
-    if (!vehicles.findOwned(userId, vehicleId)) throw new NotFoundError('Vehicle not found');
+    const vehicle = vehicles.findOwned(userId, vehicleId);
+    if (!vehicle) throw new NotFoundError('Vehicle not found');
+    return vehicle;
+  };
+
+  const checkEnergy = (fuelType: FuelType, energy: FuelEnergy | undefined) => {
+    const issue = fuelEnergyIssue(fuelType, energy);
+    if (issue) throw new AppError(400, 'Validation failed', issue.message, [issue]);
   };
 
   const requireLog = (userId: string, vehicleId: string, logId: string) => {
@@ -70,13 +81,17 @@ export function createFuelLogsService({ repo, vehicles, settings }: FuelLogsServ
     },
 
     create(userId: string, vehicleId: string, input: CreateFuelLog): FuelLog {
-      requireVehicle(userId, vehicleId);
+      const { fuelType } = requireVehicle(userId, vehicleId);
+      checkEnergy(fuelType, input.energy);
       validate(userId, vehicleId, input);
-      return toDto(repo.create({ ...input, vehicleId }, { date: input.date, value: input.odometer }));
+      const energy = input.energy ?? defaultFuelEnergy(fuelType);
+      return toDto(repo.create({ ...input, energy, vehicleId }, { date: input.date, value: input.odometer }));
     },
 
     update(userId: string, vehicleId: string, logId: string, input: UpdateFuelLog): FuelLog {
+      const { fuelType } = requireVehicle(userId, vehicleId);
       const log = requireLog(userId, vehicleId, logId);
+      checkEnergy(fuelType, input.energy);
       const prices = editedFuelPrices(log, input);
       const issue = computedFuelPriceIssue(input, prices);
       if (issue) throw new AppError(400, 'Validation failed', issue.message, [issue]);

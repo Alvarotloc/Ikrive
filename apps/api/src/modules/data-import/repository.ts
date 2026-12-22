@@ -1,4 +1,4 @@
-import { DUPLICATE_IMPORT_PROBLEM_TYPE, type VehicleIdentity } from '@ikrive/shared';
+import { DUPLICATE_IMPORT_PROBLEM_TYPE, type FuelEnergy, type VehicleIdentity } from '@ikrive/shared';
 import { and, asc, eq } from 'drizzle-orm';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 import type { Db } from '../../db/client';
@@ -28,7 +28,8 @@ export interface ImportPlan {
   odometerReadings: Insert<typeof odometerReadings>[];
   maintenanceSchedules: Insert<typeof maintenanceSchedules>[];
   maintenanceRecords: Insert<typeof maintenanceRecords>[];
-  fuelLogs: Insert<typeof fuelLogs>[];
+  /** With their energy: the column's default would store a charge as fuel. */
+  fuelLogs: (Insert<typeof fuelLogs> & { energy: FuelEnergy })[];
   expenses: Insert<typeof expenses>[];
   /** Before the attachments, some of which belong to them. */
   documents: Insert<typeof vehicleDocuments>[];

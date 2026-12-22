@@ -19,15 +19,17 @@ export function createStatsService({ vehicles, fuelLogs, maintenance, expenses }
       const vehicle = vehicles.findOwned(userId, vehicleId);
       if (!vehicle) throw new NotFoundError('Vehicle not found');
       return computeVehicleStats({
+        fuelType: vehicle.fuelType,
         purchasePrice: vehicle.purchasePrice,
         readings: vehicles.listReadings(vehicleId).map(({ date, value }) => ({ date, value })),
         // The repository lists newest first; reversed, same-day refuels keep their creation order.
         fuelLogs: fuelLogs
           .listByVehicle(vehicleId)
           .reverse()
-          .map(({ date, odometer, quantity, totalPrice, fullTank, missedPrevious }) => ({
+          .map(({ date, odometer, energy, quantity, totalPrice, fullTank, missedPrevious }) => ({
             date,
             odometer,
+            energy,
             quantity,
             totalPrice,
             fullTank,
