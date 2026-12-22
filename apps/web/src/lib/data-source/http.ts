@@ -3,6 +3,7 @@ import type {
   ApiToken,
   ApiTokenSecret,
   Attachment,
+  AuthConfig,
   CalendarFeed,
   CalendarFeedSecret,
   ClientConfig,
@@ -52,6 +53,9 @@ const attachmentsPath = (vehicleId: string, recordId: string) =>
 
 const documentAttachmentsPath = (vehicleId: string, documentId: string) =>
   `/vehicles/${vehicleId}/documents/${documentId}/attachments`;
+
+/** The login of a server that offers neither OIDC nor resetting the password. */
+const NO_AUTH_CONFIG: AuthConfig = { oidc: null, passwordReset: false };
 
 const CALENDAR_FEED_PATH = '/settings/calendar-feed';
 
@@ -179,10 +183,10 @@ export const httpDataSource: DataSource = {
     async config() {
       try {
         const parsed = authConfigSchema.safeParse(await api.get<unknown>('/public/auth-config'));
-        return parsed.success ? parsed.data : { oidc: null };
+        return parsed.success ? parsed.data : NO_AUTH_CONFIG;
       } catch (error) {
-        // A server older than OIDC has no such endpoint: no OIDC to offer.
-        if (error instanceof ApiError && error.problem.status === 404) return { oidc: null };
+        // A server older than OIDC has no such endpoint: nothing to offer.
+        if (error instanceof ApiError && error.problem.status === 404) return NO_AUTH_CONFIG;
         throw error;
       }
     },

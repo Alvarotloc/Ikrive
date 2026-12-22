@@ -2,7 +2,7 @@ import type { UserRole } from '@ikrive/shared';
 import { and, asc, count, eq, isNotNull } from 'drizzle-orm';
 import type { Db } from '../../db/client';
 import { activeUserFilter } from '../../db/filters';
-import { attachments, session, user, vehicles } from '../../db/schema';
+import { attachments, session, user, vehicles, verification } from '../../db/schema';
 
 const adminUserColumns = {
   id: user.id,
@@ -50,11 +50,13 @@ export function createAdminUsersRepository(db: Db) {
     setRole(id: string, role: UserRole) {
       db.update(user).set({ role }).where(eq(user.id, id)).run();
     },
-    /** Disables the account and signs it out everywhere, atomically. */
+    /** Disables the account, signs it out everywhere and drops its password reset links, atomically. */
     disable(id: string, now: Date) {
       db.transaction((tx) => {
         tx.update(user).set({ disabledAt: now }).where(eq(user.id, id)).run();
         tx.delete(session).where(eq(session.userId, id)).run();
+        // Better Auth keeps only the user id as the value of these links.
+        tx.delete(verification).where(eq(verification.value, id)).run();
       });
     },
     enable(id: string) {

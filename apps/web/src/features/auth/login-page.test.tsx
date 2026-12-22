@@ -177,6 +177,68 @@ describe('login page', () => {
     });
   });
 
+  describe('forgotten password', () => {
+    const withReset: MockResponse = { body: { oidc: null, passwordReset: true } };
+    const LINK = { name: 'He olvidado mi contraseña' };
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it.each([
+      ['in the web', () => {}],
+      [
+        'in the app with a server',
+        () => {
+          vi.stubEnv('MODE', 'native');
+          setServerMode('https://ikrive.example.com');
+        },
+      ],
+    ])('links to the reset when the server offers it: %s', async (_case, prepare) => {
+      prepare();
+      const { user, router } = await renderLogin({ status: 200, body: {} }, { authConfig: withReset });
+
+      await user.click(await screen.findByRole('link', LINK));
+
+      expect(await screen.findByRole('heading', { name: 'Restablecer contraseña' })).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe('/forgot-password');
+    });
+
+    it.each<[string, MockResponse, string]>([
+      ['no SMTP', { body: { oidc: null, passwordReset: false } }, 'success'],
+      ['an older server', noOidc, 'success'],
+      [
+        'a failing server',
+        { status: 500, body: { type: 'about:blank', title: 'Error', status: 500 } },
+        'error',
+      ],
+    ])('hides the link: %s', async (_case, authConfig, status) => {
+      const { queryClient } = await renderLogin({ status: 200, body: {} }, { authConfig });
+
+      await waitFor(() => expect(queryClient.getQueryState(['auth-config'])?.status).toBe(status));
+      expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeEnabled();
+      expect(screen.queryByRole('link', LINK)).not.toBeInTheDocument();
+    });
+
+    it('hides the link while the configuration loads', async () => {
+      let respond = (_response: MockResponse) => {};
+      mockApi({
+        'GET /me': { status: 401, body: { type: 'about:blank', title: 'Unauthorized', status: 401 } },
+        'GET /public/auth-config': () =>
+          new Promise<MockResponse>((resolve) => {
+            respond = resolve;
+          }),
+      });
+      await renderApp('/login');
+
+      expect(await screen.findByRole('button', { name: 'Iniciar sesión' })).toBeEnabled();
+      expect(screen.queryByRole('link', LINK)).not.toBeInTheDocument();
+      respond(withReset);
+
+      expect(await screen.findByRole('link', LINK)).toBeInTheDocument();
+    });
+  });
+
   describe('server link', () => {
     afterEach(() => {
       vi.unstubAllEnvs();

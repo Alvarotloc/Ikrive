@@ -61,6 +61,25 @@
       "flow_expired": "El inicio de sesión ha caducado o se ha abierto en otro navegador. Vuelve a intentarlo.",
       "provider_unavailable": "El proveedor de inicio de sesión no está disponible ahora mismo. Inténtalo más tarde.",
       "provider_error": "No se ha podido completar el inicio de sesión con el proveedor. Vuelve a intentarlo."
+    },
+    "forgot": {
+      "link": "He olvidado mi contraseña",
+      "title": "Restablecer contraseña",
+      "subtitle": "Te enviaremos un enlace por correo para elegir una nueva.",
+      "submit": "Enviar enlace",
+      "sent": "Si hay una cuenta con contraseña para ese correo, recibirás un enlace para elegir una nueva. Caduca en 1 hora. Si no llega, mira en spam. Puedes tener hasta 3 enlaces a la vez.",
+      "backToLogin": "Volver a iniciar sesión",
+      "unavailable": "Este servidor no puede enviar correos. Pide ayuda a su administrador.",
+      "tooManyAttempts": "Demasiados intentos. Espera un minuto y vuelve a probar.",
+      "error": "No se ha podido completar. Vuelve a intentarlo."
+    },
+    "reset": {
+      "title": "Elige una contraseña nueva",
+      "subtitle": "Para volver a entrar en tu cuenta de Ikrive.",
+      "submit": "Guardar contraseña",
+      "invalidLink": "El enlace no es válido o ha caducado. Pide uno nuevo.",
+      "requestNew": "Pedir un enlace nuevo",
+      "changed": "Contraseña cambiada. Inicia sesión con la nueva."
     }
   },
   "dashboard": {

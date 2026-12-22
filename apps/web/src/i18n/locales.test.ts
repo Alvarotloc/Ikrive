@@ -32,6 +32,22 @@ describe('locales', () => {
     expect(flatten(en).sort()).toEqual(flatten(es).sort());
   });
 
+  it('has the password reset texts in both languages', () => {
+    expect(es.auth.forgot.link).toBe('He olvidado mi contraseña');
+    expect(en.auth.forgot.link).toBe('I forgot my password');
+    for (const section of ['forgot', 'reset'] as const) {
+      const texts = Object.entries(es.auth[section]);
+      expect(texts.length).toBeGreaterThan(0);
+      for (const [key, text] of texts) {
+        const translated = (en.auth[section] as Record<string, string>)[key];
+        expect(text, key).not.toBe('');
+        expect(translated, key).toEqual(expect.any(String));
+        expect(translated, key).not.toBe('');
+        expect(translated, key).not.toBe(text);
+      }
+    }
+  });
+
   it('defines a label for every maintenance category', () => {
     for (const locale of [es, en]) {
       for (const category of MAINTENANCE_CATEGORIES) {

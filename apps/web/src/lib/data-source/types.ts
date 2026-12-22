@@ -179,7 +179,10 @@ export interface DataSource {
    * signed-in account (web only: the link needs the session cookie).
    */
   oidc: {
-    /** The provider's name, or `oidc: null` without OIDC; an older server without the endpoint (404) too. */
+    /**
+     * The provider's name, or `oidc: null` without OIDC, and whether the server mails links to reset the
+     * password; an older server without the endpoint (404) offers neither.
+     */
     config(): Promise<AuthConfig>;
     /** Whether the account has an OIDC identity linked (`GET /api/auth/list-accounts`). */
     linked(): Promise<boolean>;

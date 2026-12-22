@@ -8,7 +8,7 @@ Ikrive tiene una API HTTP: la misma que usa la web. Con un **token personal** pu
 2. Ponle un nombre que diga dónde lo vas a usar (`Home Assistant`) y, si quieres, una caducidad de 1 a 365 días.
 3. Pulsa **Crear token** y cópialo: empieza por `ikv_` y **no se vuelve a mostrar**. Guárdalo como una contraseña.
 
-Desde la misma sección ves cuándo se usó cada token por última vez y lo revocas en cuanto deje de hacer falta. Un token revocado, caducado o de una cuenta desactivada deja de funcionar al momento. Cambiar la contraseña **no** revoca los tokens: si crees que alguien ha entrado en tu cuenta, revócalos también.
+Desde la misma sección ves cuándo se usó cada token por última vez y lo revocas en cuanto deje de hacer falta. Un token revocado, caducado o de una cuenta desactivada deja de funcionar al momento. Cambiar la contraseña, o restablecerla con el enlace del correo, **no** revoca los tokens: si crees que alguien ha entrado en tu cuenta, revócalos también.
 
 ## Usar el token
 

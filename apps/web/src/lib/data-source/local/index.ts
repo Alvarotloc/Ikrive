@@ -76,8 +76,8 @@ export function createLocalDataSource(db: LocalDb, deps: LocalDeps): DataSource 
     reportShares: { list: reject, create: reject, revoke: reject },
     notifications: serialized(queue, localNotifications(db)),
     notificationChannels: { list: reject, create: reject, update: reject, remove: reject, test: reject },
-    // No server, no OIDC provider: the login shows no button.
-    oidc: { config: async () => ({ oidc: null }), linked: reject, startLink: reject },
+    // No server, no OIDC provider nor password: there is no login.
+    oidc: { config: async () => ({ oidc: null, passwordReset: false }), linked: reject, startLink: reject },
     account: { hasPassword: reject },
     calendarFeed: { get: reject, enable: reject, disable: reject },
     apiTokens: { list: reject, create: reject, revoke: reject },

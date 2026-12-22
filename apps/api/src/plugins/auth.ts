@@ -1,7 +1,8 @@
+import { setTimeout } from 'node:timers/promises';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
-import type { Auth, SessionUser } from '../auth';
+import { type Auth, REQUEST_RESET_PATH, type SessionUser } from '../auth';
 import { BadRequestError, ForbiddenError, UnauthorizedError } from '../lib/errors';
 import { withAuthLogging } from '../lib/logging';
 import { apiTokenFromHeader } from '../lib/tokens';
@@ -40,6 +41,21 @@ export function currentUser(request: FastifyRequest): SessionUser {
  * added there opens this limit: the bridge has already resolved the endpoint, whatever its spelling.
  */
 const OIDC_RATE_LIMIT = { max: 20, timeWindow: '1 minute', allowList: [] };
+
+/** Better Auth only writes to the database if the account exists: no answer is faster than this. */
+const REQUEST_RESET_MIN_MS = 300;
+
+/** Runs `run` and settles like it, but never before `ms`. */
+async function atLeast<T>(ms: number, run: () => Promise<T>): Promise<T> {
+  const start = performance.now();
+  try {
+    return await run();
+  } finally {
+    // A loop: a timer can fire a little early.
+    const left = () => ms - (performance.now() - start);
+    for (let wait = left(); wait > 0; wait = left()) await setTimeout(wait);
+  }
+}
 
 /**
  * URL for Better Auth. The host and the protocol come from the client or the proxy: if they do not form
@@ -116,7 +132,10 @@ export default fp(
           body: request.body === undefined ? undefined : JSON.stringify(request.body),
         });
         const handle = () => withAuthLogging(url.pathname, () => auth.handler(authRequest));
-        const response = await (runTurn && url.pathname === OIDC_CALLBACK_PATH ? runTurn(handle) : handle());
+        const respond = () => (runTurn && url.pathname === OIDC_CALLBACK_PATH ? runTurn(handle) : handle());
+        const response = await (url.pathname === REQUEST_RESET_PATH
+          ? atLeast(REQUEST_RESET_MIN_MS, respond)
+          : respond());
         // The browser is here coming from the provider: it gets a page, never Better Auth's JSON.
         if (oidcLimits.has(url.pathname) && url.pathname === OIDC_CALLBACK_PATH && response.status >= 400) {
           return reply.redirect(`${OIDC_COMPLETE_PATH}?error=provider_error`);

@@ -8,6 +8,7 @@ import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AuthLayout } from '@/features/auth/auth-layout';
+import { ForgotPasswordLink } from '@/features/auth/forgot-password-link';
 import { meQuery } from '@/features/auth/queries';
 import { signInErrorKey } from '@/features/auth/sign-in-error';
 import { startSession } from '@/features/auth/start-session';
@@ -73,6 +74,7 @@ function LoginPage() {
             {...form.register('password')}
           />
         </FormField>
+        <ForgotPasswordLink />
         {error && (
           <p className="text-sm text-destructive" role="alert">
             {error}

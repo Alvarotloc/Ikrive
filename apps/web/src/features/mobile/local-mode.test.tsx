@@ -249,6 +249,17 @@ describe('local mode', () => {
     expect(router.state.location.pathname).toBe('/');
   });
 
+  // `afterEach` checks that nothing was requested.
+  it.each(['/login', '/forgot-password', '/reset-password#token=abc'])(
+    'there is no account to sign in to or recover: %s goes to the dashboard',
+    async (path) => {
+      const { router } = await renderApp(path);
+
+      expect(await screen.findByRole('heading', { name: 'Hola, Local' })).toBeInTheDocument();
+      expect(router.state.location.href).toBe('/');
+    },
+  );
+
   it('shows the bell with the local reminders on start', async () => {
     await seedOverdue();
     const { user } = await renderApp('/');

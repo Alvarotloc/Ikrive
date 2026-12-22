@@ -308,7 +308,11 @@ En este orden, que no es el de los `id` del backlog:
 4. **Idiomas:** preparar las traducciones de la comunidad y añadir al menos un idioma. Al final, para no traducir textos que aún cambian. Feature: `community-translations`.
 5. **Cierre:** `release-v0-6-0`.
 
-Sin orden fijo: `api-docs-subpath`, la página `/api/docs` con el servidor en una subruta.
+Sin orden fijo, antes del cierre:
+
+- `api-docs-subpath`: la página `/api/docs` con el servidor en una subruta.
+- `password-change-session-race`: que un login simultáneo con la contraseña antigua no sobreviva a cambiarla o restablecerla.
+- `signup-account-enumeration`: que el registro cerrado no revele si un correo tiene cuenta.
 
 **Fuera de la fase:**
 - Candidatas para la fase 12: compartir vehículos entre usuarios (cambia la autorización por propiedad en toda la API), adjuntos en otros gastos, 2FA y gestión de neumáticos.

@@ -6,10 +6,24 @@ const notFound = { status: 404, body: { type: 'about:blank', title: 'Not Found',
 
 describe('OIDC queries', () => {
   it.each([
-    ['a provider', { body: { oidc: { name: 'Authentik' } } }, { oidc: { name: 'Authentik' } }],
-    ['no provider', { body: { oidc: null } }, { oidc: null }],
-    ['an older server (404)', notFound, { oidc: null }],
-    ['an unexpected body', { body: { oidc: 'yes' } }, { oidc: null }],
+    [
+      'a provider',
+      { body: { oidc: { name: 'Authentik' } } },
+      { oidc: { name: 'Authentik' }, passwordReset: false },
+    ],
+    ['no provider', { body: { oidc: null } }, { oidc: null, passwordReset: false }],
+    [
+      'the password reset',
+      { body: { oidc: null, passwordReset: true } },
+      { oidc: null, passwordReset: true },
+    ],
+    [
+      'no password reset',
+      { body: { oidc: null, passwordReset: false } },
+      { oidc: null, passwordReset: false },
+    ],
+    ['an older server (404)', notFound, { oidc: null, passwordReset: false }],
+    ['an unexpected body', { body: { oidc: 'yes' } }, { oidc: null, passwordReset: false }],
   ])('reads the auth config: %s', async (_case, response, expected) => {
     mockApi({ 'GET /public/auth-config': response });
 

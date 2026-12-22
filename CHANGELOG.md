@@ -10,7 +10,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 - **Cambiar la contraseña** (*Ajustes › Contraseña*, en la web y en la app con servidor): pide la actual y la nueva, de 8 a 128 caracteres. Al cambiarla se cierra la sesión en los demás dispositivos y se mantiene en el que la cambia. Los tokens de API siguen funcionando. La tarjeta no aparece en las cuentas que solo entran con OIDC ni en el modo «En este teléfono».
 - **Avisos por correo:** con un servidor SMTP configurado con las variables `SMTP_*` ([guía](docs/self-hosting.md#correo-smtp)), *Ajustes › Canales de notificación* ofrece el tipo **Correo**, que envía cada aviso a la dirección de la cuenta, en texto plano y en el idioma del usuario. Sin SMTP no se ofrece. Una configuración incompleta o no válida impide arrancar. Solo con servidor.
-- `GET /api/config` indica en `emailEnabled` si el servidor puede enviar correo.
+- **Recuperar la contraseña:** con SMTP configurado, el login (web y app con servidor) ofrece **He olvidado mi contraseña**, que envía a la dirección de la cuenta un enlace de un solo uso que caduca en 1 hora. Al usarlo se cierran todas las sesiones; los tokens de API siguen funcionando. La respuesta es la misma exista o no la cuenta. Las cuentas desactivadas y las que solo entran con OIDC no reciben nada. Más en la [guía](docs/self-hosting.md#recuperar-la-contraseña).
+- `GET /api/config` indica en `emailEnabled` si el servidor puede enviar correo, y `GET /api/public/auth-config`, en `passwordReset`, si se puede recuperar la contraseña.
 
 ### Changed
 

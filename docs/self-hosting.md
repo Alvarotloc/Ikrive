@@ -63,7 +63,7 @@ Se leen del `.env` (`env_file` en `docker-compose.yml`). Los booleanos admiten `
 | `OIDC_CLIENT_ID` | — | Identificador de cliente registrado en el proveedor. El `redirect_uri` que hay que registrar allí es `BASE_URL` seguida de `/api/auth/callback/oidc` |
 | `OIDC_CLIENT_SECRET` | — | Secreto de ese cliente |
 | `OIDC_PROVIDER_NAME` | `SSO` | Nombre del proveedor que se muestra al iniciar sesión. Opcional: por sí sola no activa OIDC y cuenta como configuración incompleta |
-| `SMTP_HOST` | — | Servidor de [correo (SMTP)](#correo-smtp) con el que Ikrive envía los avisos: nombre o IP, sin `smtp://` ni puerto. Obligatoria, con `SMTP_FROM`, si defines cualquier otra `SMTP_`: si falta alguna, ni el servidor ni los jobs arrancan. Vacías, el correo queda desactivado |
+| `SMTP_HOST` | — | Servidor de [correo (SMTP)](#correo-smtp) con el que Ikrive envía los avisos y los enlaces para restablecer la contraseña: nombre o IP, sin `smtp://` ni puerto. Obligatoria, con `SMTP_FROM`, si defines cualquier otra `SMTP_`: si falta alguna, ni el servidor ni los jobs arrancan. Vacías, el correo queda desactivado |
 | `SMTP_PORT` | `587` (`465` con `SMTP_SECURITY=tls`) | Puerto del servidor de correo, de 1 a 65535 |
 | `SMTP_SECURITY` | `starttls` (`tls` con el puerto `465`) | Cifrado de la conexión: `starttls` (obligatorio: si el servidor no lo acepta, no se envía nada), `tls` (TLS desde el principio) o `none` (sin cifrar: la contraseña y los avisos viajan en claro; úsalo solo en una red de confianza) |
 | `SMTP_USER` | — | Usuario del servidor de correo. Va junto con `SMTP_PASSWORD`; sin las dos, Ikrive no se autentica |
@@ -141,7 +141,7 @@ La vuelta del proveedor (`/api/auth/callback/oidc?code=…&state=…`) lleva en 
 
 ## Correo (SMTP)
 
-Con un servidor SMTP, cada usuario puede recibir sus avisos por correo: en *Ajustes › Canales de notificación* aparece el tipo **Correo**. Sin las variables `SMTP_*` no se ofrece. Sirve tu propio servidor o el de tu proveedor de correo.
+Con un servidor SMTP, cada usuario puede recibir sus avisos por correo: en *Ajustes › Canales de notificación* aparece el tipo **Correo**. También activa [recuperar la contraseña](#recuperar-la-contraseña). Sin las variables `SMTP_*` no se ofrece ninguna de las dos cosas. Sirve tu propio servidor o el de tu proveedor de correo.
 
 Los avisos se envían **siempre a la dirección de la cuenta**, sin poder elegir otra, en texto plano y en el idioma del usuario. Ikrive no verifica las direcciones al registrarse: si tu instancia es pública, cierra los registros con `DISABLE_SIGNUP=true` para que nadie cree una cuenta con el correo de otra persona. Cada usuario puede hacer como mucho 10 pruebas de canal por minuto.
 
@@ -186,6 +186,17 @@ El último error se ve en el canal, en Ajustes. Solo lleva códigos, porque lo v
 | `SMTP connection failed:` con otro código | La conexión se cortó a mitad (`ECONNECTION`), lo que responde no es un servidor SMTP (`EPROTOCOL`) o la autenticación falló sin un código (`EAUTH`) |
 
 Que un envío termine bien significa que tu servidor de correo aceptó el mensaje; si no llega, mira la carpeta de spam y el log de ese servidor.
+
+### Recuperar la contraseña
+
+Con SMTP, el login muestra **He olvidado mi contraseña**: el usuario escribe su correo y recibe un enlace para elegir una nueva. No hay nada más que activar. Sin SMTP el enlace no aparece y sus rutas responden `404`.
+
+- **`BASE_URL`:** el enlace del correo empieza por ella. Si apunta a `localhost` o a una dirección que el usuario no alcanza, el enlace no se abre en su equipo.
+- **El enlace** caduca en 1 hora y sirve una sola vez. Al usarlo se cierran todas las sesiones de la cuenta y se anulan sus demás enlaces. Los [tokens de API](api.md), la URL del calendario y los enlaces públicos de los informes siguen funcionando.
+- **Límites:** cada cuenta puede tener 3 enlaces vigentes; hasta que se use o caduque alguno, no se envían más y la web no lo dice. Por IP, se admiten 3 peticiones de enlace y 10 cambios de contraseña seguidos; hay que esperar un minuto para repetir. Para que cada usuario tenga su propio cupo, el proxy inverso debe enviar `X-Forwarded-For` con la IP del cliente.
+- **Quién no recibe nada:** una cuenta desactivada y una que solo entra con [OIDC](#inicio-de-sesión-con-oidc-sso), que no tiene contraseña. La web muestra siempre el mismo aviso, exista o no la cuenta. Desactivar una cuenta anula también los enlaces que tuviera pendientes.
+- **Correos sin verificar:** Ikrive no comprueba que la dirección de una cuenta sea de quien la registró. Quien controle ese buzón puede restablecer la contraseña y entrar en la cuenta, así que conviene revisar que cada usuario tenga bien la suya.
+- **Si no llega el correo**, mira el log del servidor: un envío fallido deja `Password reset email could not be sent` y, en `reason`, uno de los errores de la tabla anterior. El usuario no ve el fallo.
 
 ## Copias de seguridad
 
@@ -284,8 +295,8 @@ Ikrive funciona entero en tu red local. Solo necesitas exponerlo a internet si q
 
 - `/api/public/reports/:token`: el informe de venta compartido (con el token del enlace).
 - `/api/calendar/:file`: el feed iCal de los próximos mantenimientos (con el token privado del usuario).
-- `/api/auth/*`: el registro y el inicio de sesión. Con OIDC configurado incluye `/api/auth/oidc/login` (también el de la app, `?client=app`), `/api/auth/callback/oidc`, `/api/auth/oidc/complete`, `/api/auth/oidc/link` (vincular la cuenta desde Ajustes, con sesión) y `/api/auth/oidc/exchange` (la app canjea el código de un solo uso por su sesión). Cada una admite 20 peticiones por minuto y por IP. Ikrive no guarda su query en el log, pero el log de accesos de un proxy inverso sí la registra si no lo configuras.
-- `/api/public/auth-config`: si hay login con OIDC disponible y el nombre del proveedor, sin ningún secreto.
+- `/api/auth/*`: el registro y el inicio de sesión. Con OIDC configurado incluye `/api/auth/oidc/login` (también el de la app, `?client=app`), `/api/auth/callback/oidc`, `/api/auth/oidc/complete`, `/api/auth/oidc/link` (vincular la cuenta desde Ajustes, con sesión) y `/api/auth/oidc/exchange` (la app canjea el código de un solo uso por su sesión). Cada una admite 20 peticiones por minuto y por IP. Ikrive no guarda su query en el log, pero el log de accesos de un proxy inverso sí la registra si no lo configuras. Con SMTP incluye `/api/auth/request-password-reset` y `/api/auth/reset-password`, para [recuperar la contraseña](#recuperar-la-contraseña); el token del enlace va en el cuerpo de la petición, no en la URL.
+- `/api/public/auth-config`: si hay login con OIDC disponible, el nombre del proveedor y si se puede recuperar la contraseña (`passwordReset`), sin ningún secreto.
 - `/api/health`: el estado y la versión de la instancia.
 - `/api/docs` y `/api/openapi.json`: la [documentación de la API](api.md#referencia-de-la-api), sin ningún dato de los usuarios.
 
