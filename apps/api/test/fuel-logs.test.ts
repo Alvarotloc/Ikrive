@@ -1,3 +1,4 @@
+import type { FuelType } from '@ikrive/shared';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { fuelLogs, odometerReadings } from '../src/db/schema';
@@ -7,19 +8,19 @@ type TestApp = Awaited<ReturnType<typeof createTestApp>>['app'];
 
 const refuel = { date: '2025-05-10', odometer: 45_000, quantity: 40, totalPrice: 58.36 } as const;
 
-async function setup() {
+async function setup(fuelType?: FuelType) {
   const { app, db } = await createTestApp();
   const { cookie } = await signUp(app);
-  const vehicle = await createVehicle(app, cookie);
+  const vehicle = await createVehicle(app, cookie, fuelType);
   return { app, db, cookie, vehicle, api: client(app, cookie, vehicle.id) };
 }
 
-async function createVehicle(app: TestApp, cookie: string) {
+async function createVehicle(app: TestApp, cookie: string, fuelType?: FuelType) {
   const response = await app.inject({
     method: 'POST',
     url: '/api/vehicles',
     headers: { cookie },
-    payload: { make: 'Seat', model: 'León' },
+    payload: { make: 'Seat', model: 'León', fuelType },
   });
   expect(response.statusCode).toBe(201);
   return response.json() as { id: string };
@@ -69,6 +70,7 @@ describe('fuel logs', () => {
       vehicleId: vehicle.id,
       date: '2025-05-10',
       odometer: 45_000,
+      energy: 'fuel',
       quantity: 40,
       totalPrice: 58.36,
       pricePerUnit: 1.459,
@@ -522,5 +524,112 @@ describe('fuel logs', () => {
     expect((await ownerApi.get(log.id)).json()).toEqual(log);
     expect(await ownerApi.readings()).toHaveLength(1);
     expect((await intruderApi.get(intruderLog.id)).json()).toEqual(intruderLog);
+  });
+});
+
+describe('energy', () => {
+  const charge = {
+    date: '2025-05-11',
+    odometer: 45_100,
+    energy: 'electricity',
+    quantity: 12.5,
+    totalPrice: 2.5,
+  } as const;
+
+  function expectEnergyRejected(response: Awaited<ReturnType<ReturnType<typeof client>['create']>>) {
+    expect(response.statusCode, response.body).toBe(400);
+    expect(response.headers['content-type']).toContain('application/problem+json');
+    expect(response.json()).toMatchObject({
+      title: 'Validation failed',
+      errors: [{ path: 'energy', message: expect.any(String) }],
+    });
+    expect(response.json().errors).toHaveLength(1);
+  }
+
+  it('stores fuel and charges in a plug-in hybrid', async () => {
+    const { db, api } = await setup('plugin_hybrid');
+
+    const fuel = await api.create({ ...refuel, energy: 'fuel' });
+    const charged = await api.create(charge);
+
+    expect([fuel.statusCode, charged.statusCode]).toEqual([201, 201]);
+    expect(fuel.json()).toMatchObject({ energy: 'fuel', quantity: 40, totalPrice: 58.36 });
+    expect(charged.json()).toMatchObject({
+      energy: 'electricity',
+      quantity: 12.5,
+      totalPrice: 2.5,
+      pricePerUnit: 0.2,
+    });
+    expect((await api.list()).json()).toEqual([charged.json(), fuel.json()]);
+    expect((await api.get(charged.json().id)).json()).toEqual(charged.json());
+    expect((await api.get(fuel.json().id)).json()).toEqual(fuel.json());
+    expect(db.select({ odometer: fuelLogs.odometer, energy: fuelLogs.energy }).from(fuelLogs).all()).toEqual([
+      { odometer: 45_000, energy: 'fuel' },
+      { odometer: 45_100, energy: 'electricity' },
+    ]);
+  });
+
+  it('uses the energy of the vehicle when it is missing', async () => {
+    const { app, cookie, db } = await setup();
+    for (const [fuelType, energy] of [
+      ['plugin_hybrid', 'fuel'],
+      ['gasoline', 'fuel'],
+      ['electric', 'electricity'],
+    ] as const) {
+      const vehicle = await createVehicle(app, cookie, fuelType);
+      const created = await client(app, cookie, vehicle.id).create(refuel);
+      expect(created.statusCode, fuelType).toBe(201);
+      expect(created.json(), fuelType).toMatchObject({ energy, quantity: 40, totalPrice: 58.36 });
+      expect(db.select().from(fuelLogs).where(eq(fuelLogs.vehicleId, vehicle.id)).get()?.energy).toBe(energy);
+    }
+  });
+
+  it('rejects an energy the vehicle does not admit', async () => {
+    const { app, cookie, db } = await setup();
+    for (const [fuelType, own, other] of [
+      ['gasoline', 'fuel', 'electricity'],
+      ['electric', 'electricity', 'fuel'],
+    ] as const) {
+      const vehicle = await createVehicle(app, cookie, fuelType);
+      const api = client(app, cookie, vehicle.id);
+      const log = (await api.create({ ...refuel, energy: own })).json();
+      expect(log.energy).toBe(own);
+      const stored = () => ({
+        logs: db.select().from(fuelLogs).where(eq(fuelLogs.vehicleId, vehicle.id)).all(),
+        readings: db.select().from(odometerReadings).where(eq(odometerReadings.vehicleId, vehicle.id)).all(),
+      });
+      const before = stored();
+      expect(before.readings).toHaveLength(1);
+
+      expectEnergyRejected(await api.create({ ...charge, energy: other }));
+      expectEnergyRejected(await api.patch(log.id, { energy: other, quantity: 30, odometer: 45_050 }));
+      // The energy is reported before a future date.
+      expectEnergyRejected(await api.create({ ...charge, energy: other, date: '2999-01-01' }));
+
+      expect(stored()).toEqual(before);
+    }
+  });
+
+  it('keeps the energy on a partial edit', async () => {
+    const { api } = await setup('plugin_hybrid');
+    const log = (await api.create(charge)).json();
+
+    const updated = await api.patch(log.id, { quantity: 10 });
+
+    expect(updated.statusCode).toBe(200);
+    expect(updated.json()).toMatchObject({ energy: 'electricity', quantity: 10, totalPrice: 2.5 });
+    expect((await api.get(log.id)).json().energy).toBe('electricity');
+  });
+
+  it('changes the energy keeping quantity and prices', async () => {
+    const { api } = await setup('plugin_hybrid');
+    // A charge logged as fuel: both prices differ from what the quantity would give.
+    const log = (await api.create({ ...charge, energy: 'fuel', pricePerUnit: 0.199 })).json();
+
+    const updated = await api.patch(log.id, { energy: 'electricity' });
+
+    expect(updated.statusCode).toBe(200);
+    expect(updated.json()).toEqual({ ...log, energy: 'electricity', updatedAt: expect.any(String) });
+    expect((await api.get(log.id)).json()).toEqual(updated.json());
   });
 });

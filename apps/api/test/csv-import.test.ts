@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { CSV_IMPORT_MAX_BYTES, type CsvImportSummary } from '@ikrive/shared';
+import { CSV_IMPORT_MAX_BYTES, type CsvImportSummary, type FuelType } from '@ikrive/shared';
 import { parseCsvImport } from '@ikrive/shared/csv-import';
 import { asc, count, eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -49,21 +49,21 @@ const csvBody = (csv: Buffer | string, options?: Record<string, unknown> | strin
     { name: 'file', value: csv, filename: 'import.csv' },
   ]);
 
-async function createVehicle(app: TestApp, cookie: string) {
+async function createVehicle(app: TestApp, cookie: string, fuelType?: FuelType) {
   const response = await app.inject({
     method: 'POST',
     url: '/api/vehicles',
     headers: { cookie },
-    payload: { make: 'Seat', model: 'León' },
+    payload: { make: 'Seat', model: 'León', fuelType },
   });
   expect(response.statusCode).toBe(201);
   return response.json() as { id: string };
 }
 
-async function setup() {
+async function setup(fuelType?: FuelType) {
   const { app, db } = await createTestApp();
   const { cookie } = await signUp(app);
-  const vehicle = await createVehicle(app, cookie);
+  const vehicle = await createVehicle(app, cookie, fuelType);
   const base = `/api/vehicles/${vehicle.id}`;
   const headers = { cookie };
   const importCsv = (
@@ -384,6 +384,61 @@ describe('csv import', () => {
         rejected: [{ row: 3, kind: 'odometer', reason: 'future_date', conflict: null }],
       });
       expect(snapshot(db).readings).toEqual([{ date: '2025-03-01', value: 1000, source: 'manual' }]);
+    });
+  });
+
+  describe('energy of the refuels', () => {
+    const DRIVVO = [
+      '##Refuelling',
+      Array.from({ length: 21 }, (_, index) => `C${index}`).join(','),
+      '100,2025-01-01,Gasoline,1.5,60,40,Yes,,,,,,,,,,,,,,',
+      '200,2025-01-05,Electricity,0.2,2.5,12.5,Yes,,,,,,,,,,,,,,',
+    ].join('\n');
+    const LUBELOGGER = 'Date,Odometer,FuelConsumed,Cost\n2025-02-01,300,10,2\n2025-02-05,400,11,2.2\n';
+    const energies = (db: Db) =>
+      db
+        .select({ odometer: fuelLogs.odometer, energy: fuelLogs.energy, quantity: fuelLogs.quantity })
+        .from(fuelLogs)
+        .orderBy(asc(fuelLogs.odometer))
+        .all();
+
+    it('imports charges into a plug-in hybrid', async () => {
+      const { db, importCsv } = await setup('plugin_hybrid');
+      const kwh = { sourceUnits: { quantity: 'kwh' } };
+
+      const drivvo = await importCsv(DRIVVO);
+      const charges = await importCsv(LUBELOGGER, kwh);
+
+      expect(drivvo.statusCode, drivvo.body).toBe(201);
+      expect(drivvo.json()).toMatchObject({ created: { fuel: 2 }, errors: [] });
+      expect(charges.statusCode, charges.body).toBe(201);
+      expect(charges.json()).toMatchObject({ created: { fuel: 2 }, errors: [] });
+      expect(energies(db)).toEqual([
+        { odometer: 100, energy: 'fuel', quantity: 40 },
+        { odometer: 200, energy: 'electricity', quantity: 12.5 },
+        { odometer: 300, energy: 'electricity', quantity: 10 },
+        { odometer: 400, energy: 'electricity', quantity: 11 },
+      ]);
+
+      // As a version without energies would have stored them.
+      db.update(fuelLogs).set({ energy: 'fuel' }).where(eq(fuelLogs.odometer, 200)).run();
+      const stored = energies(db);
+      for (const again of [await importCsv(DRIVVO), await importCsv(LUBELOGGER, kwh)]) {
+        expect(again.json()).toMatchObject({ created: { fuel: 0 }, duplicates: 2 });
+      }
+      expect(energies(db)).toEqual(stored);
+    });
+
+    it('imports refuels of an electric vehicle as electricity', async () => {
+      const { db, importCsv } = await setup('electric');
+
+      const response = await importCsv(LUBELOGGER);
+
+      expect(response.statusCode, response.body).toBe(201);
+      expect(energies(db)).toEqual([
+        { odometer: 300, energy: 'electricity', quantity: 10 },
+        { odometer: 400, energy: 'electricity', quantity: 11 },
+      ]);
     });
   });
 
