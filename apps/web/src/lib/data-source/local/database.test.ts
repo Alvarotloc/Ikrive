@@ -110,6 +110,44 @@ describe('openLocalDatabase', () => {
     expect(await localData(db)).toEqual(before);
   });
 
+  it('migrates the energy of local fuel logs', async () => {
+    const callback = createMemorySqlite();
+    const until = BUNDLED_MIGRATIONS.findIndex(({ tag }) => tag.startsWith('0018_')) + 1;
+    const previous = await openLocalDatabase(callback, BUNDLED_MIGRATIONS.slice(0, until));
+    for (const fuelType of ['electric', 'gasoline', 'plugin_hybrid'] as const) {
+      await previous
+        .insert(vehicles)
+        .values({ id: fuelType, ownerId: 'local', make: 'Seat', model: 'León', fuelType });
+      // By hand: the schema of this version already has the new column.
+      await previous.run(sql`INSERT INTO fuel_logs (id, vehicle_id, date, odometer, quantity, total_price,
+        price_per_unit, full_tank, missed_previous, created_at, updated_at) VALUES
+        (${`${fuelType}-1`}, ${fuelType}, '2025-01-10', 1000, 40.5, 60.75, 1.5, 1, 0, 1000, 2000),
+        (${`${fuelType}-2`}, ${fuelType}, '2025-02-10', 1500, 12.345, 3.7, 0.3, 0, 1, 3000, 4000)`);
+    }
+    const columns = sql.raw(
+      'id, vehicle_id, date, odometer, odometer_reading_id, quantity, total_price, price_per_unit, full_tank, missed_previous, created_at, updated_at',
+    );
+    const stored = async (db: LocalDb) => ({
+      vehicles: await db.select().from(vehicles).orderBy(vehicles.id),
+      fuelLogs: await db.values(sql`SELECT ${columns} FROM fuel_logs ORDER BY id`),
+    });
+    const before = await stored(previous);
+    expect(before.fuelLogs).toHaveLength(6);
+
+    const db = await openLocalDatabase(callback);
+
+    expect(await stored(db)).toEqual(before);
+    expect(await db.values(sql`SELECT id, energy FROM fuel_logs ORDER BY id`)).toEqual([
+      ['electric-1', 'electricity'],
+      ['electric-2', 'electricity'],
+      ['gasoline-1', 'fuel'],
+      ['gasoline-2', 'fuel'],
+      ['plugin_hybrid-1', 'fuel'],
+      ['plugin_hybrid-2', 'fuel'],
+    ]);
+    expect(await localSchema(db)).toEqual(apiSchema());
+  });
+
   it('records the same migration hashes as the API migrator', async () => {
     const db = await openLocalDatabase(createMemorySqlite());
     const sqlite = new Database(':memory:');

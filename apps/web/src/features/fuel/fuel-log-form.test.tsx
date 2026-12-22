@@ -18,6 +18,7 @@ const log: FuelLog = {
   vehicleId: 'v1',
   date: '2025-03-10',
   odometer: 120_000,
+  energy: 'fuel',
   quantity: 40,
   totalPrice: 58.4,
   pricePerUnit: 1.459,

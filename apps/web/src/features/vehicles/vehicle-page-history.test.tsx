@@ -45,6 +45,7 @@ const refuels: FuelLog[] = Array.from({ length: 3000 }, (_, index) => ({
   vehicleId: 'v1',
   date: addDays('2017-01-01', index),
   odometer: 10_000 + index * 100,
+  energy: 'fuel',
   quantity: 40,
   totalPrice: 58.36,
   pricePerUnit: 1.459,
@@ -59,6 +60,7 @@ const refuels: FuelLog[] = Array.from({ length: 3000 }, (_, index) => ({
 const stats: VehicleStats = {
   distance: { driven: null, perYear: null, perMonth: null },
   consumption: { average: null },
+  byEnergy: null,
   costPerDistance: { fuel: null, maintenance: null, expenses: null, total: null },
   spending: {
     purchase: null,

@@ -5042,6 +5042,7 @@
       {
         "date": "2019-01-01",
         "odometer": 50000,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -5056,6 +5057,7 @@
       {
         "date": "2019-01-02",
         "odometer": 50040,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -5070,6 +5072,7 @@
       {
         "date": "2019-01-03",
         "odometer": 50080,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -5084,6 +5087,7 @@
       {
         "date": "2019-01-04",
         "odometer": 50120,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -5098,6 +5102,7 @@
       {
         "date": "2019-01-05",
         "odometer": 50160,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -5112,6 +5117,7 @@
       {
         "date": "2019-01-06",
         "odometer": 50200,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -5126,6 +5132,7 @@
       {
         "date": "2019-01-07",
         "odometer": 50240,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -5140,6 +5147,7 @@
       {
         "date": "2019-01-08",
         "odometer": 50280,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -5154,6 +5162,7 @@
       {
         "date": "2019-01-09",
         "odometer": 50320,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -5168,6 +5177,7 @@
       {
         "date": "2019-01-10",
         "odometer": 50360,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -5182,6 +5192,7 @@
       {
         "date": "2019-01-12",
         "odometer": 50440,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -5196,6 +5207,7 @@
       {
         "date": "2019-01-13",
         "odometer": 50480,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -5210,6 +5222,7 @@
       {
         "date": "2019-01-14",
         "odometer": 50520,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -5224,6 +5237,7 @@
       {
         "date": "2019-01-15",
         "odometer": 50560,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -5238,6 +5252,7 @@
       {
         "date": "2019-01-16",
         "odometer": 50600,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -5252,6 +5267,7 @@
       {
         "date": "2019-01-17",
         "odometer": 50640,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -5266,6 +5282,7 @@
       {
         "date": "2019-01-18",
         "odometer": 50680,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -5280,6 +5297,7 @@
       {
         "date": "2019-01-19",
         "odometer": 50720,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -5294,6 +5312,7 @@
       {
         "date": "2019-01-20",
         "odometer": 50760,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -5308,6 +5327,7 @@
       {
         "date": "2019-01-22",
         "odometer": 50840,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -5322,6 +5342,7 @@
       {
         "date": "2019-01-23",
         "odometer": 50880,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -5336,6 +5357,7 @@
       {
         "date": "2019-01-24",
         "odometer": 50920,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -5350,6 +5372,7 @@
       {
         "date": "2019-01-25",
         "odometer": 50960,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -5364,6 +5387,7 @@
       {
         "date": "2019-01-26",
         "odometer": 51000,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -5378,6 +5402,7 @@
       {
         "date": "2019-01-27",
         "odometer": 51040,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -5392,6 +5417,7 @@
       {
         "date": "2019-01-28",
         "odometer": 51080,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -5406,6 +5432,7 @@
       {
         "date": "2019-01-29",
         "odometer": 51120,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -5420,6 +5447,7 @@
       {
         "date": "2019-01-30",
         "odometer": 51160,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -5434,6 +5462,7 @@
       {
         "date": "2019-02-01",
         "odometer": 51240,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -5448,6 +5477,7 @@
       {
         "date": "2019-02-02",
         "odometer": 51280,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -5462,6 +5492,7 @@
       {
         "date": "2019-02-03",
         "odometer": 51320,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -5476,6 +5507,7 @@
       {
         "date": "2019-02-04",
         "odometer": 51360,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -5490,6 +5522,7 @@
       {
         "date": "2019-02-05",
         "odometer": 51400,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -5504,6 +5537,7 @@
       {
         "date": "2019-02-06",
         "odometer": 51440,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -5518,6 +5552,7 @@
       {
         "date": "2019-02-07",
         "odometer": 51480,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -5532,6 +5567,7 @@
       {
         "date": "2019-02-08",
         "odometer": 51520,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -5546,6 +5582,7 @@
       {
         "date": "2019-02-09",
         "odometer": 51560,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -5560,6 +5597,7 @@
       {
         "date": "2019-02-10",
         "odometer": 51600,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -5574,6 +5612,7 @@
       {
         "date": "2019-02-11",
         "odometer": 51640,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -5588,6 +5627,7 @@
       {
         "date": "2019-02-12",
         "odometer": 51680,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -5602,6 +5642,7 @@
       {
         "date": "2019-02-13",
         "odometer": 51720,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -5616,6 +5657,7 @@
       {
         "date": "2019-02-14",
         "odometer": 51760,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -5630,6 +5672,7 @@
       {
         "date": "2019-02-16",
         "odometer": 51840,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -5644,6 +5687,7 @@
       {
         "date": "2019-02-17",
         "odometer": 51880,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -5658,6 +5702,7 @@
       {
         "date": "2019-02-18",
         "odometer": 51920,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -5672,6 +5717,7 @@
       {
         "date": "2019-02-19",
         "odometer": 51960,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -5686,6 +5732,7 @@
       {
         "date": "2019-02-20",
         "odometer": 52000,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -5700,6 +5747,7 @@
       {
         "date": "2019-02-21",
         "odometer": 52040,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -5714,6 +5762,7 @@
       {
         "date": "2019-02-22",
         "odometer": 52080,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -5728,6 +5777,7 @@
       {
         "date": "2019-02-23",
         "odometer": 52120,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -5742,6 +5792,7 @@
       {
         "date": "2019-02-24",
         "odometer": 52160,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -5756,6 +5807,7 @@
       {
         "date": "2019-02-25",
         "odometer": 52200,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -5770,6 +5822,7 @@
       {
         "date": "2019-02-26",
         "odometer": 52240,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -5784,6 +5837,7 @@
       {
         "date": "2019-02-27",
         "odometer": 52280,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -5798,6 +5852,7 @@
       {
         "date": "2019-02-28",
         "odometer": 52320,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -5812,6 +5867,7 @@
       {
         "date": "2019-03-01",
         "odometer": 52360,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -5826,6 +5882,7 @@
       {
         "date": "2019-03-03",
         "odometer": 52440,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -5840,6 +5897,7 @@
       {
         "date": "2019-03-04",
         "odometer": 52480,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -5854,6 +5912,7 @@
       {
         "date": "2019-03-05",
         "odometer": 52520,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -5868,6 +5927,7 @@
       {
         "date": "2019-03-06",
         "odometer": 52560,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -5882,6 +5942,7 @@
       {
         "date": "2019-03-07",
         "odometer": 52600,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -5896,6 +5957,7 @@
       {
         "date": "2019-03-08",
         "odometer": 52640,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -5910,6 +5972,7 @@
       {
         "date": "2019-03-09",
         "odometer": 52680,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -5924,6 +5987,7 @@
       {
         "date": "2019-03-10",
         "odometer": 52720,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -5938,6 +6002,7 @@
       {
         "date": "2019-03-11",
         "odometer": 52760,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -5952,6 +6017,7 @@
       {
         "date": "2019-03-13",
         "odometer": 52840,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -5966,6 +6032,7 @@
       {
         "date": "2019-03-14",
         "odometer": 52880,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -5980,6 +6047,7 @@
       {
         "date": "2019-03-15",
         "odometer": 52920,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -5994,6 +6062,7 @@
       {
         "date": "2019-03-16",
         "odometer": 52960,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -6008,6 +6077,7 @@
       {
         "date": "2019-03-17",
         "odometer": 53000,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -6022,6 +6092,7 @@
       {
         "date": "2019-03-18",
         "odometer": 53040,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -6036,6 +6107,7 @@
       {
         "date": "2019-03-19",
         "odometer": 53080,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -6050,6 +6122,7 @@
       {
         "date": "2019-03-20",
         "odometer": 53120,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -6064,6 +6137,7 @@
       {
         "date": "2019-03-21",
         "odometer": 53160,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -6078,6 +6152,7 @@
       {
         "date": "2019-03-23",
         "odometer": 53240,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -6092,6 +6167,7 @@
       {
         "date": "2019-03-24",
         "odometer": 53280,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -6106,6 +6182,7 @@
       {
         "date": "2019-03-25",
         "odometer": 53320,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -6120,6 +6197,7 @@
       {
         "date": "2019-03-26",
         "odometer": 53360,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -6134,6 +6212,7 @@
       {
         "date": "2019-03-27",
         "odometer": 53400,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -6148,6 +6227,7 @@
       {
         "date": "2019-03-28",
         "odometer": 53440,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -6162,6 +6242,7 @@
       {
         "date": "2019-03-29",
         "odometer": 53480,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -6176,6 +6257,7 @@
       {
         "date": "2019-03-30",
         "odometer": 53520,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -6190,6 +6272,7 @@
       {
         "date": "2019-03-31",
         "odometer": 53560,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -6204,6 +6287,7 @@
       {
         "date": "2019-04-01",
         "odometer": 53600,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -6218,6 +6302,7 @@
       {
         "date": "2019-04-02",
         "odometer": 53640,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -6232,6 +6317,7 @@
       {
         "date": "2019-04-03",
         "odometer": 53680,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -6246,6 +6332,7 @@
       {
         "date": "2019-04-04",
         "odometer": 53720,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -6260,6 +6347,7 @@
       {
         "date": "2019-04-05",
         "odometer": 53760,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -6274,6 +6362,7 @@
       {
         "date": "2019-04-06",
         "odometer": 53800,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -6288,6 +6377,7 @@
       {
         "date": "2019-04-07",
         "odometer": 53840,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -6302,6 +6392,7 @@
       {
         "date": "2019-04-08",
         "odometer": 53880,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -6316,6 +6407,7 @@
       {
         "date": "2019-04-09",
         "odometer": 53920,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -6330,6 +6422,7 @@
       {
         "date": "2019-04-10",
         "odometer": 53960,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -6344,6 +6437,7 @@
       {
         "date": "2019-04-11",
         "odometer": 54000,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -6358,6 +6452,7 @@
       {
         "date": "2019-04-12",
         "odometer": 54040,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -6372,6 +6467,7 @@
       {
         "date": "2019-04-13",
         "odometer": 54080,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -6386,6 +6482,7 @@
       {
         "date": "2019-04-14",
         "odometer": 54120,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -6400,6 +6497,7 @@
       {
         "date": "2019-04-15",
         "odometer": 54160,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -6414,6 +6512,7 @@
       {
         "date": "2019-04-16",
         "odometer": 54200,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -6428,6 +6527,7 @@
       {
         "date": "2019-04-17",
         "odometer": 54240,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -6442,6 +6542,7 @@
       {
         "date": "2019-04-18",
         "odometer": 54280,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -6456,6 +6557,7 @@
       {
         "date": "2019-04-19",
         "odometer": 54320,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -6470,6 +6572,7 @@
       {
         "date": "2019-04-20",
         "odometer": 54360,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -6484,6 +6587,7 @@
       {
         "date": "2019-04-22",
         "odometer": 54440,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -6498,6 +6602,7 @@
       {
         "date": "2019-04-23",
         "odometer": 54480,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -6512,6 +6617,7 @@
       {
         "date": "2019-04-24",
         "odometer": 54520,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -6526,6 +6632,7 @@
       {
         "date": "2019-04-25",
         "odometer": 54560,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -6540,6 +6647,7 @@
       {
         "date": "2019-04-26",
         "odometer": 54600,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -6554,6 +6662,7 @@
       {
         "date": "2019-04-27",
         "odometer": 54640,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -6568,6 +6677,7 @@
       {
         "date": "2019-04-28",
         "odometer": 54680,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -6582,6 +6692,7 @@
       {
         "date": "2019-04-29",
         "odometer": 54720,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -6596,6 +6707,7 @@
       {
         "date": "2019-04-30",
         "odometer": 54760,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -6610,6 +6722,7 @@
       {
         "date": "2019-05-02",
         "odometer": 54840,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -6624,6 +6737,7 @@
       {
         "date": "2019-05-03",
         "odometer": 54880,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -6638,6 +6752,7 @@
       {
         "date": "2019-05-04",
         "odometer": 54920,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -6652,6 +6767,7 @@
       {
         "date": "2019-05-05",
         "odometer": 54960,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -6666,6 +6782,7 @@
       {
         "date": "2019-05-06",
         "odometer": 55000,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -6680,6 +6797,7 @@
       {
         "date": "2019-05-07",
         "odometer": 55040,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -6694,6 +6812,7 @@
       {
         "date": "2019-05-08",
         "odometer": 55080,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -6708,6 +6827,7 @@
       {
         "date": "2019-05-09",
         "odometer": 55120,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -6722,6 +6842,7 @@
       {
         "date": "2019-05-10",
         "odometer": 55160,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -6736,6 +6857,7 @@
       {
         "date": "2019-05-12",
         "odometer": 55240,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -6750,6 +6872,7 @@
       {
         "date": "2019-05-13",
         "odometer": 55280,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -6764,6 +6887,7 @@
       {
         "date": "2019-05-14",
         "odometer": 55320,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -6778,6 +6902,7 @@
       {
         "date": "2019-05-15",
         "odometer": 55360,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -6792,6 +6917,7 @@
       {
         "date": "2019-05-16",
         "odometer": 55400,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -6806,6 +6932,7 @@
       {
         "date": "2019-05-17",
         "odometer": 55440,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -6820,6 +6947,7 @@
       {
         "date": "2019-05-18",
         "odometer": 55480,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -6834,6 +6962,7 @@
       {
         "date": "2019-05-19",
         "odometer": 55520,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -6848,6 +6977,7 @@
       {
         "date": "2019-05-20",
         "odometer": 55560,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -6862,6 +6992,7 @@
       {
         "date": "2019-05-21",
         "odometer": 55600,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -6876,6 +7007,7 @@
       {
         "date": "2019-05-22",
         "odometer": 55640,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -6890,6 +7022,7 @@
       {
         "date": "2019-05-23",
         "odometer": 55680,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -6904,6 +7037,7 @@
       {
         "date": "2019-05-24",
         "odometer": 55720,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -6918,6 +7052,7 @@
       {
         "date": "2019-05-25",
         "odometer": 55760,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -6932,6 +7067,7 @@
       {
         "date": "2019-05-27",
         "odometer": 55840,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -6946,6 +7082,7 @@
       {
         "date": "2019-05-28",
         "odometer": 55880,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -6960,6 +7097,7 @@
       {
         "date": "2019-05-29",
         "odometer": 55920,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -6974,6 +7112,7 @@
       {
         "date": "2019-05-30",
         "odometer": 55960,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -6988,6 +7127,7 @@
       {
         "date": "2019-05-31",
         "odometer": 56000,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -7002,6 +7142,7 @@
       {
         "date": "2019-06-01",
         "odometer": 56040,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -7016,6 +7157,7 @@
       {
         "date": "2019-06-02",
         "odometer": 56080,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -7030,6 +7172,7 @@
       {
         "date": "2019-06-03",
         "odometer": 56120,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -7044,6 +7187,7 @@
       {
         "date": "2019-06-04",
         "odometer": 56160,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -7058,6 +7202,7 @@
       {
         "date": "2019-06-05",
         "odometer": 56200,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -7072,6 +7217,7 @@
       {
         "date": "2019-06-06",
         "odometer": 56240,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -7086,6 +7232,7 @@
       {
         "date": "2019-06-07",
         "odometer": 56280,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -7100,6 +7247,7 @@
       {
         "date": "2019-06-08",
         "odometer": 56320,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -7114,6 +7262,7 @@
       {
         "date": "2019-06-09",
         "odometer": 56360,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -7128,6 +7277,7 @@
       {
         "date": "2019-06-11",
         "odometer": 56440,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -7142,6 +7292,7 @@
       {
         "date": "2019-06-12",
         "odometer": 56480,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -7156,6 +7307,7 @@
       {
         "date": "2019-06-13",
         "odometer": 56520,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -7170,6 +7322,7 @@
       {
         "date": "2019-06-14",
         "odometer": 56560,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -7184,6 +7337,7 @@
       {
         "date": "2019-06-15",
         "odometer": 56600,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -7198,6 +7352,7 @@
       {
         "date": "2019-06-16",
         "odometer": 56640,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -7212,6 +7367,7 @@
       {
         "date": "2019-06-17",
         "odometer": 56680,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -7226,6 +7382,7 @@
       {
         "date": "2019-06-18",
         "odometer": 56720,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -7240,6 +7397,7 @@
       {
         "date": "2019-06-19",
         "odometer": 56760,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -7254,6 +7412,7 @@
       {
         "date": "2019-06-21",
         "odometer": 56840,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -7268,6 +7427,7 @@
       {
         "date": "2019-06-22",
         "odometer": 56880,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -7282,6 +7442,7 @@
       {
         "date": "2019-06-23",
         "odometer": 56920,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -7296,6 +7457,7 @@
       {
         "date": "2019-06-24",
         "odometer": 56960,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -7310,6 +7472,7 @@
       {
         "date": "2019-06-25",
         "odometer": 57000,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -7324,6 +7487,7 @@
       {
         "date": "2019-06-26",
         "odometer": 57040,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -7338,6 +7502,7 @@
       {
         "date": "2019-06-27",
         "odometer": 57080,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -7352,6 +7517,7 @@
       {
         "date": "2019-06-28",
         "odometer": 57120,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -7366,6 +7532,7 @@
       {
         "date": "2019-06-29",
         "odometer": 57160,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -7380,6 +7547,7 @@
       {
         "date": "2019-07-01",
         "odometer": 57240,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -7394,6 +7562,7 @@
       {
         "date": "2019-07-02",
         "odometer": 57280,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -7408,6 +7577,7 @@
       {
         "date": "2019-07-03",
         "odometer": 57320,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -7422,6 +7592,7 @@
       {
         "date": "2019-07-04",
         "odometer": 57360,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -7436,6 +7607,7 @@
       {
         "date": "2019-07-05",
         "odometer": 57400,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -7450,6 +7622,7 @@
       {
         "date": "2019-07-06",
         "odometer": 57440,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -7464,6 +7637,7 @@
       {
         "date": "2019-07-07",
         "odometer": 57480,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -7478,6 +7652,7 @@
       {
         "date": "2019-07-08",
         "odometer": 57520,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -7492,6 +7667,7 @@
       {
         "date": "2019-07-09",
         "odometer": 57560,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -7506,6 +7682,7 @@
       {
         "date": "2019-07-10",
         "odometer": 57600,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -7520,6 +7697,7 @@
       {
         "date": "2019-07-11",
         "odometer": 57640,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -7534,6 +7712,7 @@
       {
         "date": "2019-07-12",
         "odometer": 57680,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -7548,6 +7727,7 @@
       {
         "date": "2019-07-13",
         "odometer": 57720,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -7562,6 +7742,7 @@
       {
         "date": "2019-07-14",
         "odometer": 57760,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -7576,6 +7757,7 @@
       {
         "date": "2019-07-15",
         "odometer": 57800,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -7590,6 +7772,7 @@
       {
         "date": "2019-07-16",
         "odometer": 57840,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -7604,6 +7787,7 @@
       {
         "date": "2019-07-17",
         "odometer": 57880,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -7618,6 +7802,7 @@
       {
         "date": "2019-07-18",
         "odometer": 57920,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -7632,6 +7817,7 @@
       {
         "date": "2019-07-19",
         "odometer": 57960,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -7646,6 +7832,7 @@
       {
         "date": "2019-07-20",
         "odometer": 58000,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -7660,6 +7847,7 @@
       {
         "date": "2019-07-21",
         "odometer": 58040,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -7674,6 +7862,7 @@
       {
         "date": "2019-07-22",
         "odometer": 58080,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -7688,6 +7877,7 @@
       {
         "date": "2019-07-23",
         "odometer": 58120,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -7702,6 +7892,7 @@
       {
         "date": "2019-07-24",
         "odometer": 58160,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -7716,6 +7907,7 @@
       {
         "date": "2019-07-25",
         "odometer": 58200,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -7730,6 +7922,7 @@
       {
         "date": "2019-07-26",
         "odometer": 58240,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -7744,6 +7937,7 @@
       {
         "date": "2019-07-27",
         "odometer": 58280,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -7758,6 +7952,7 @@
       {
         "date": "2019-07-28",
         "odometer": 58320,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -7772,6 +7967,7 @@
       {
         "date": "2019-07-29",
         "odometer": 58360,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -7786,6 +7982,7 @@
       {
         "date": "2019-07-31",
         "odometer": 58440,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -7800,6 +7997,7 @@
       {
         "date": "2019-08-01",
         "odometer": 58480,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -7814,6 +8012,7 @@
       {
         "date": "2019-08-02",
         "odometer": 58520,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -7828,6 +8027,7 @@
       {
         "date": "2019-08-03",
         "odometer": 58560,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -7842,6 +8042,7 @@
       {
         "date": "2019-08-04",
         "odometer": 58600,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -7856,6 +8057,7 @@
       {
         "date": "2019-08-05",
         "odometer": 58640,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -7870,6 +8072,7 @@
       {
         "date": "2019-08-06",
         "odometer": 58680,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -7884,6 +8087,7 @@
       {
         "date": "2019-08-07",
         "odometer": 58720,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -7898,6 +8102,7 @@
       {
         "date": "2019-08-08",
         "odometer": 58760,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -7912,6 +8117,7 @@
       {
         "date": "2019-08-10",
         "odometer": 58840,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -7926,6 +8132,7 @@
       {
         "date": "2019-08-11",
         "odometer": 58880,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -7940,6 +8147,7 @@
       {
         "date": "2019-08-12",
         "odometer": 58920,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -7954,6 +8162,7 @@
       {
         "date": "2019-08-13",
         "odometer": 58960,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -7968,6 +8177,7 @@
       {
         "date": "2019-08-14",
         "odometer": 59000,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -7982,6 +8192,7 @@
       {
         "date": "2019-08-15",
         "odometer": 59040,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -7996,6 +8207,7 @@
       {
         "date": "2019-08-16",
         "odometer": 59080,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -8010,6 +8222,7 @@
       {
         "date": "2019-08-17",
         "odometer": 59120,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -8024,6 +8237,7 @@
       {
         "date": "2019-08-18",
         "odometer": 59160,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -8038,6 +8252,7 @@
       {
         "date": "2019-08-20",
         "odometer": 59240,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -8052,6 +8267,7 @@
       {
         "date": "2019-08-21",
         "odometer": 59280,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -8066,6 +8282,7 @@
       {
         "date": "2019-08-22",
         "odometer": 59320,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -8080,6 +8297,7 @@
       {
         "date": "2019-08-23",
         "odometer": 59360,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -8094,6 +8312,7 @@
       {
         "date": "2019-08-24",
         "odometer": 59400,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -8108,6 +8327,7 @@
       {
         "date": "2019-08-25",
         "odometer": 59440,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -8122,6 +8342,7 @@
       {
         "date": "2019-08-26",
         "odometer": 59480,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -8136,6 +8357,7 @@
       {
         "date": "2019-08-27",
         "odometer": 59520,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -8150,6 +8372,7 @@
       {
         "date": "2019-08-28",
         "odometer": 59560,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -8164,6 +8387,7 @@
       {
         "date": "2019-08-29",
         "odometer": 59600,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -8178,6 +8402,7 @@
       {
         "date": "2019-08-30",
         "odometer": 59640,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -8192,6 +8417,7 @@
       {
         "date": "2019-08-31",
         "odometer": 59680,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -8206,6 +8432,7 @@
       {
         "date": "2019-09-01",
         "odometer": 59720,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -8220,6 +8447,7 @@
       {
         "date": "2019-09-02",
         "odometer": 59760,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -8234,6 +8462,7 @@
       {
         "date": "2019-09-04",
         "odometer": 59840,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -8248,6 +8477,7 @@
       {
         "date": "2019-09-05",
         "odometer": 59880,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -8262,6 +8492,7 @@
       {
         "date": "2019-09-06",
         "odometer": 59920,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -8276,6 +8507,7 @@
       {
         "date": "2019-09-07",
         "odometer": 59960,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -8290,6 +8522,7 @@
       {
         "date": "2019-09-08",
         "odometer": 60000,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -8304,6 +8537,7 @@
       {
         "date": "2019-09-09",
         "odometer": 60040,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -8318,6 +8552,7 @@
       {
         "date": "2019-09-10",
         "odometer": 60080,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -8332,6 +8567,7 @@
       {
         "date": "2019-09-11",
         "odometer": 60120,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -8346,6 +8582,7 @@
       {
         "date": "2019-09-12",
         "odometer": 60160,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -8360,6 +8597,7 @@
       {
         "date": "2019-09-13",
         "odometer": 60200,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -8374,6 +8612,7 @@
       {
         "date": "2019-09-14",
         "odometer": 60240,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -8388,6 +8627,7 @@
       {
         "date": "2019-09-15",
         "odometer": 60280,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -8402,6 +8642,7 @@
       {
         "date": "2019-09-16",
         "odometer": 60320,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -8416,6 +8657,7 @@
       {
         "date": "2019-09-17",
         "odometer": 60360,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -8430,6 +8672,7 @@
       {
         "date": "2019-09-19",
         "odometer": 60440,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -8444,6 +8687,7 @@
       {
         "date": "2019-09-20",
         "odometer": 60480,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -8458,6 +8702,7 @@
       {
         "date": "2019-09-21",
         "odometer": 60520,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -8472,6 +8717,7 @@
       {
         "date": "2019-09-22",
         "odometer": 60560,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -8486,6 +8732,7 @@
       {
         "date": "2019-09-23",
         "odometer": 60600,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -8500,6 +8747,7 @@
       {
         "date": "2019-09-24",
         "odometer": 60640,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -8514,6 +8762,7 @@
       {
         "date": "2019-09-25",
         "odometer": 60680,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -8528,6 +8777,7 @@
       {
         "date": "2019-09-26",
         "odometer": 60720,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -8542,6 +8792,7 @@
       {
         "date": "2019-09-27",
         "odometer": 60760,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -8556,6 +8807,7 @@
       {
         "date": "2019-09-29",
         "odometer": 60840,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -8570,6 +8822,7 @@
       {
         "date": "2019-09-30",
         "odometer": 60880,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -8584,6 +8837,7 @@
       {
         "date": "2019-10-01",
         "odometer": 60920,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -8598,6 +8852,7 @@
       {
         "date": "2019-10-02",
         "odometer": 60960,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -8612,6 +8867,7 @@
       {
         "date": "2019-10-03",
         "odometer": 61000,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -8626,6 +8882,7 @@
       {
         "date": "2019-10-04",
         "odometer": 61040,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -8640,6 +8897,7 @@
       {
         "date": "2019-10-05",
         "odometer": 61080,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -8654,6 +8912,7 @@
       {
         "date": "2019-10-06",
         "odometer": 61120,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -8668,6 +8927,7 @@
       {
         "date": "2019-10-07",
         "odometer": 61160,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -8682,6 +8942,7 @@
       {
         "date": "2019-10-09",
         "odometer": 61240,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -8696,6 +8957,7 @@
       {
         "date": "2019-10-10",
         "odometer": 61280,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -8710,6 +8972,7 @@
       {
         "date": "2019-10-11",
         "odometer": 61320,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -8724,6 +8987,7 @@
       {
         "date": "2019-10-12",
         "odometer": 61360,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -8738,6 +9002,7 @@
       {
         "date": "2019-10-13",
         "odometer": 61400,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -8752,6 +9017,7 @@
       {
         "date": "2019-10-14",
         "odometer": 61440,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -8766,6 +9032,7 @@
       {
         "date": "2019-10-15",
         "odometer": 61480,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -8780,6 +9047,7 @@
       {
         "date": "2019-10-16",
         "odometer": 61520,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -8794,6 +9062,7 @@
       {
         "date": "2019-10-17",
         "odometer": 61560,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -8808,6 +9077,7 @@
       {
         "date": "2019-10-18",
         "odometer": 61600,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -8822,6 +9092,7 @@
       {
         "date": "2019-10-19",
         "odometer": 61640,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -8836,6 +9107,7 @@
       {
         "date": "2019-10-20",
         "odometer": 61680,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -8850,6 +9122,7 @@
       {
         "date": "2019-10-21",
         "odometer": 61720,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -8864,6 +9137,7 @@
       {
         "date": "2019-10-22",
         "odometer": 61760,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -8878,6 +9152,7 @@
       {
         "date": "2019-10-23",
         "odometer": 61800,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -8892,6 +9167,7 @@
       {
         "date": "2019-10-24",
         "odometer": 61840,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -8906,6 +9182,7 @@
       {
         "date": "2019-10-25",
         "odometer": 61880,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -8920,6 +9197,7 @@
       {
         "date": "2019-10-26",
         "odometer": 61920,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -8934,6 +9212,7 @@
       {
         "date": "2019-10-27",
         "odometer": 61960,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -8948,6 +9227,7 @@
       {
         "date": "2019-10-28",
         "odometer": 62000,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -8962,6 +9242,7 @@
       {
         "date": "2019-10-29",
         "odometer": 62040,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -8976,6 +9257,7 @@
       {
         "date": "2019-10-30",
         "odometer": 62080,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -8990,6 +9272,7 @@
       {
         "date": "2019-10-31",
         "odometer": 62120,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -9004,6 +9287,7 @@
       {
         "date": "2019-11-01",
         "odometer": 62160,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -9018,6 +9302,7 @@
       {
         "date": "2019-11-02",
         "odometer": 62200,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -9032,6 +9317,7 @@
       {
         "date": "2019-11-03",
         "odometer": 62240,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -9046,6 +9332,7 @@
       {
         "date": "2019-11-04",
         "odometer": 62280,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -9060,6 +9347,7 @@
       {
         "date": "2019-11-05",
         "odometer": 62320,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -9074,6 +9362,7 @@
       {
         "date": "2019-11-06",
         "odometer": 62360,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -9088,6 +9377,7 @@
       {
         "date": "2019-11-08",
         "odometer": 62440,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -9102,6 +9392,7 @@
       {
         "date": "2019-11-09",
         "odometer": 62480,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -9116,6 +9407,7 @@
       {
         "date": "2019-11-10",
         "odometer": 62520,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -9130,6 +9422,7 @@
       {
         "date": "2019-11-11",
         "odometer": 62560,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -9144,6 +9437,7 @@
       {
         "date": "2019-11-12",
         "odometer": 62600,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -9158,6 +9452,7 @@
       {
         "date": "2019-11-13",
         "odometer": 62640,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -9172,6 +9467,7 @@
       {
         "date": "2019-11-14",
         "odometer": 62680,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -9186,6 +9482,7 @@
       {
         "date": "2019-11-15",
         "odometer": 62720,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -9200,6 +9497,7 @@
       {
         "date": "2019-11-16",
         "odometer": 62760,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -9214,6 +9512,7 @@
       {
         "date": "2019-11-18",
         "odometer": 62840,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -9228,6 +9527,7 @@
       {
         "date": "2019-11-19",
         "odometer": 62880,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -9242,6 +9542,7 @@
       {
         "date": "2019-11-20",
         "odometer": 62920,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -9256,6 +9557,7 @@
       {
         "date": "2019-11-21",
         "odometer": 62960,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -9270,6 +9572,7 @@
       {
         "date": "2019-11-22",
         "odometer": 63000,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -9284,6 +9587,7 @@
       {
         "date": "2019-11-23",
         "odometer": 63040,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -9298,6 +9602,7 @@
       {
         "date": "2019-11-24",
         "odometer": 63080,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -9312,6 +9617,7 @@
       {
         "date": "2019-11-25",
         "odometer": 63120,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -9326,6 +9632,7 @@
       {
         "date": "2019-11-26",
         "odometer": 63160,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -9340,6 +9647,7 @@
       {
         "date": "2019-11-28",
         "odometer": 63240,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -9354,6 +9662,7 @@
       {
         "date": "2019-11-29",
         "odometer": 63280,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -9368,6 +9677,7 @@
       {
         "date": "2019-11-30",
         "odometer": 63320,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -9382,6 +9692,7 @@
       {
         "date": "2019-12-01",
         "odometer": 63360,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -9396,6 +9707,7 @@
       {
         "date": "2019-12-02",
         "odometer": 63400,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -9410,6 +9722,7 @@
       {
         "date": "2019-12-03",
         "odometer": 63440,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -9424,6 +9737,7 @@
       {
         "date": "2019-12-04",
         "odometer": 63480,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -9438,6 +9752,7 @@
       {
         "date": "2019-12-05",
         "odometer": 63520,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -9452,6 +9767,7 @@
       {
         "date": "2019-12-06",
         "odometer": 63560,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -9466,6 +9782,7 @@
       {
         "date": "2019-12-07",
         "odometer": 63600,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -9480,6 +9797,7 @@
       {
         "date": "2019-12-08",
         "odometer": 63640,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -9494,6 +9812,7 @@
       {
         "date": "2019-12-09",
         "odometer": 63680,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -9508,6 +9827,7 @@
       {
         "date": "2019-12-10",
         "odometer": 63720,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -9522,6 +9842,7 @@
       {
         "date": "2019-12-11",
         "odometer": 63760,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -9536,6 +9857,7 @@
       {
         "date": "2019-12-13",
         "odometer": 63840,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -9550,6 +9872,7 @@
       {
         "date": "2019-12-14",
         "odometer": 63880,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -9564,6 +9887,7 @@
       {
         "date": "2019-12-15",
         "odometer": 63920,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -9578,6 +9902,7 @@
       {
         "date": "2019-12-16",
         "odometer": 63960,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -9592,6 +9917,7 @@
       {
         "date": "2019-12-17",
         "odometer": 64000,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -9606,6 +9932,7 @@
       {
         "date": "2019-12-18",
         "odometer": 64040,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -9620,6 +9947,7 @@
       {
         "date": "2019-12-19",
         "odometer": 64080,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -9634,6 +9962,7 @@
       {
         "date": "2019-12-20",
         "odometer": 64120,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -9648,6 +9977,7 @@
       {
         "date": "2019-12-21",
         "odometer": 64160,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -9662,6 +9992,7 @@
       {
         "date": "2019-12-22",
         "odometer": 64200,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -9676,6 +10007,7 @@
       {
         "date": "2019-12-23",
         "odometer": 64240,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -9690,6 +10022,7 @@
       {
         "date": "2019-12-24",
         "odometer": 64280,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -9704,6 +10037,7 @@
       {
         "date": "2019-12-25",
         "odometer": 64320,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -9718,6 +10052,7 @@
       {
         "date": "2019-12-26",
         "odometer": 64360,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -9732,6 +10067,7 @@
       {
         "date": "2019-12-28",
         "odometer": 64440,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -9746,6 +10082,7 @@
       {
         "date": "2019-12-29",
         "odometer": 64480,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -9760,6 +10097,7 @@
       {
         "date": "2019-12-30",
         "odometer": 64520,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -9774,6 +10112,7 @@
       {
         "date": "2019-12-31",
         "odometer": 64560,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -9788,6 +10127,7 @@
       {
         "date": "2020-01-01",
         "odometer": 64600,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -9802,6 +10142,7 @@
       {
         "date": "2020-01-02",
         "odometer": 64640,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -9816,6 +10157,7 @@
       {
         "date": "2020-01-03",
         "odometer": 64680,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -9830,6 +10172,7 @@
       {
         "date": "2020-01-04",
         "odometer": 64720,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -9844,6 +10187,7 @@
       {
         "date": "2020-01-05",
         "odometer": 64760,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -9858,6 +10202,7 @@
       {
         "date": "2020-01-07",
         "odometer": 64840,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -9872,6 +10217,7 @@
       {
         "date": "2020-01-08",
         "odometer": 64880,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -9886,6 +10232,7 @@
       {
         "date": "2020-01-09",
         "odometer": 64920,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -9900,6 +10247,7 @@
       {
         "date": "2020-01-10",
         "odometer": 64960,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -9914,6 +10262,7 @@
       {
         "date": "2020-01-11",
         "odometer": 65000,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -9928,6 +10277,7 @@
       {
         "date": "2020-01-12",
         "odometer": 65040,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -9942,6 +10292,7 @@
       {
         "date": "2020-01-13",
         "odometer": 65080,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -9956,6 +10307,7 @@
       {
         "date": "2020-01-14",
         "odometer": 65120,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -9970,6 +10322,7 @@
       {
         "date": "2020-01-15",
         "odometer": 65160,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -9984,6 +10337,7 @@
       {
         "date": "2020-01-17",
         "odometer": 65240,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -9998,6 +10352,7 @@
       {
         "date": "2020-01-18",
         "odometer": 65280,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -10012,6 +10367,7 @@
       {
         "date": "2020-01-19",
         "odometer": 65320,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -10026,6 +10382,7 @@
       {
         "date": "2020-01-20",
         "odometer": 65360,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -10040,6 +10397,7 @@
       {
         "date": "2020-01-21",
         "odometer": 65400,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -10054,6 +10412,7 @@
       {
         "date": "2020-01-22",
         "odometer": 65440,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -10068,6 +10427,7 @@
       {
         "date": "2020-01-23",
         "odometer": 65480,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -10082,6 +10442,7 @@
       {
         "date": "2020-01-24",
         "odometer": 65520,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -10096,6 +10457,7 @@
       {
         "date": "2020-01-25",
         "odometer": 65560,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -10110,6 +10472,7 @@
       {
         "date": "2020-01-26",
         "odometer": 65600,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -10124,6 +10487,7 @@
       {
         "date": "2020-01-27",
         "odometer": 65640,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -10138,6 +10502,7 @@
       {
         "date": "2020-01-28",
         "odometer": 65680,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -10152,6 +10517,7 @@
       {
         "date": "2020-01-29",
         "odometer": 65720,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -10166,6 +10532,7 @@
       {
         "date": "2020-01-30",
         "odometer": 65760,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -10180,6 +10547,7 @@
       {
         "date": "2020-01-31",
         "odometer": 65800,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -10194,6 +10562,7 @@
       {
         "date": "2020-02-01",
         "odometer": 65840,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -10208,6 +10577,7 @@
       {
         "date": "2020-02-02",
         "odometer": 65880,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -10222,6 +10592,7 @@
       {
         "date": "2020-02-03",
         "odometer": 65920,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -10236,6 +10607,7 @@
       {
         "date": "2020-02-04",
         "odometer": 65960,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -10250,6 +10622,7 @@
       {
         "date": "2020-02-05",
         "odometer": 66000,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -10264,6 +10637,7 @@
       {
         "date": "2020-02-06",
         "odometer": 66040,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -10278,6 +10652,7 @@
       {
         "date": "2020-02-07",
         "odometer": 66080,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -10292,6 +10667,7 @@
       {
         "date": "2020-02-08",
         "odometer": 66120,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -10306,6 +10682,7 @@
       {
         "date": "2020-02-09",
         "odometer": 66160,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -10320,6 +10697,7 @@
       {
         "date": "2020-02-10",
         "odometer": 66200,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -10334,6 +10712,7 @@
       {
         "date": "2020-02-11",
         "odometer": 66240,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -10348,6 +10727,7 @@
       {
         "date": "2020-02-12",
         "odometer": 66280,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -10362,6 +10742,7 @@
       {
         "date": "2020-02-13",
         "odometer": 66320,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -10376,6 +10757,7 @@
       {
         "date": "2020-02-14",
         "odometer": 66360,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -10390,6 +10772,7 @@
       {
         "date": "2020-02-16",
         "odometer": 66440,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -10404,6 +10787,7 @@
       {
         "date": "2020-02-17",
         "odometer": 66480,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -10418,6 +10802,7 @@
       {
         "date": "2020-02-18",
         "odometer": 66520,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -10432,6 +10817,7 @@
       {
         "date": "2020-02-19",
         "odometer": 66560,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -10446,6 +10832,7 @@
       {
         "date": "2020-02-20",
         "odometer": 66600,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -10460,6 +10847,7 @@
       {
         "date": "2020-02-21",
         "odometer": 66640,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -10474,6 +10862,7 @@
       {
         "date": "2020-02-22",
         "odometer": 66680,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -10488,6 +10877,7 @@
       {
         "date": "2020-02-23",
         "odometer": 66720,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -10502,6 +10892,7 @@
       {
         "date": "2020-02-24",
         "odometer": 66760,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -10516,6 +10907,7 @@
       {
         "date": "2020-02-26",
         "odometer": 66840,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -10530,6 +10922,7 @@
       {
         "date": "2020-02-27",
         "odometer": 66880,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -10544,6 +10937,7 @@
       {
         "date": "2020-02-28",
         "odometer": 66920,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -10558,6 +10952,7 @@
       {
         "date": "2020-02-29",
         "odometer": 66960,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -10572,6 +10967,7 @@
       {
         "date": "2020-03-01",
         "odometer": 67000,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -10586,6 +10982,7 @@
       {
         "date": "2020-03-02",
         "odometer": 67040,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -10600,6 +10997,7 @@
       {
         "date": "2020-03-03",
         "odometer": 67080,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -10614,6 +11012,7 @@
       {
         "date": "2020-03-04",
         "odometer": 67120,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -10628,6 +11027,7 @@
       {
         "date": "2020-03-05",
         "odometer": 67160,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -10642,6 +11042,7 @@
       {
         "date": "2020-03-07",
         "odometer": 67240,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -10656,6 +11057,7 @@
       {
         "date": "2020-03-08",
         "odometer": 67280,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -10670,6 +11072,7 @@
       {
         "date": "2020-03-09",
         "odometer": 67320,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -10684,6 +11087,7 @@
       {
         "date": "2020-03-10",
         "odometer": 67360,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -10698,6 +11102,7 @@
       {
         "date": "2020-03-11",
         "odometer": 67400,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -10712,6 +11117,7 @@
       {
         "date": "2020-03-12",
         "odometer": 67440,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -10726,6 +11132,7 @@
       {
         "date": "2020-03-13",
         "odometer": 67480,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -10740,6 +11147,7 @@
       {
         "date": "2020-03-14",
         "odometer": 67520,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -10754,6 +11162,7 @@
       {
         "date": "2020-03-15",
         "odometer": 67560,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -10768,6 +11177,7 @@
       {
         "date": "2020-03-16",
         "odometer": 67600,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -10782,6 +11192,7 @@
       {
         "date": "2020-03-17",
         "odometer": 67640,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -10796,6 +11207,7 @@
       {
         "date": "2020-03-18",
         "odometer": 67680,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -10810,6 +11222,7 @@
       {
         "date": "2020-03-19",
         "odometer": 67720,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -10824,6 +11237,7 @@
       {
         "date": "2020-03-20",
         "odometer": 67760,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -10838,6 +11252,7 @@
       {
         "date": "2020-03-22",
         "odometer": 67840,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -10852,6 +11267,7 @@
       {
         "date": "2020-03-23",
         "odometer": 67880,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -10866,6 +11282,7 @@
       {
         "date": "2020-03-24",
         "odometer": 67920,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -10880,6 +11297,7 @@
       {
         "date": "2020-03-25",
         "odometer": 67960,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -10894,6 +11312,7 @@
       {
         "date": "2020-03-26",
         "odometer": 68000,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -10908,6 +11327,7 @@
       {
         "date": "2020-03-27",
         "odometer": 68040,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -10922,6 +11342,7 @@
       {
         "date": "2020-03-28",
         "odometer": 68080,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -10936,6 +11357,7 @@
       {
         "date": "2020-03-29",
         "odometer": 68120,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -10950,6 +11372,7 @@
       {
         "date": "2020-03-30",
         "odometer": 68160,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -10964,6 +11387,7 @@
       {
         "date": "2020-03-31",
         "odometer": 68200,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -10978,6 +11402,7 @@
       {
         "date": "2020-04-01",
         "odometer": 68240,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -10992,6 +11417,7 @@
       {
         "date": "2020-04-02",
         "odometer": 68280,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -11006,6 +11432,7 @@
       {
         "date": "2020-04-03",
         "odometer": 68320,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -11020,6 +11447,7 @@
       {
         "date": "2020-04-04",
         "odometer": 68360,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -11034,6 +11462,7 @@
       {
         "date": "2020-04-06",
         "odometer": 68440,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -11048,6 +11477,7 @@
       {
         "date": "2020-04-07",
         "odometer": 68480,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -11062,6 +11492,7 @@
       {
         "date": "2020-04-08",
         "odometer": 68520,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -11076,6 +11507,7 @@
       {
         "date": "2020-04-09",
         "odometer": 68560,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -11090,6 +11522,7 @@
       {
         "date": "2020-04-10",
         "odometer": 68600,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -11104,6 +11537,7 @@
       {
         "date": "2020-04-11",
         "odometer": 68640,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -11118,6 +11552,7 @@
       {
         "date": "2020-04-12",
         "odometer": 68680,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -11132,6 +11567,7 @@
       {
         "date": "2020-04-13",
         "odometer": 68720,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -11146,6 +11582,7 @@
       {
         "date": "2020-04-14",
         "odometer": 68760,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -11160,6 +11597,7 @@
       {
         "date": "2020-04-16",
         "odometer": 68840,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -11174,6 +11612,7 @@
       {
         "date": "2020-04-17",
         "odometer": 68880,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -11188,6 +11627,7 @@
       {
         "date": "2020-04-18",
         "odometer": 68920,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -11202,6 +11642,7 @@
       {
         "date": "2020-04-19",
         "odometer": 68960,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -11216,6 +11657,7 @@
       {
         "date": "2020-04-20",
         "odometer": 69000,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -11230,6 +11672,7 @@
       {
         "date": "2020-04-21",
         "odometer": 69040,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -11244,6 +11687,7 @@
       {
         "date": "2020-04-22",
         "odometer": 69080,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -11258,6 +11702,7 @@
       {
         "date": "2020-04-23",
         "odometer": 69120,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -11272,6 +11717,7 @@
       {
         "date": "2020-04-24",
         "odometer": 69160,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -11286,6 +11732,7 @@
       {
         "date": "2020-04-26",
         "odometer": 69240,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -11300,6 +11747,7 @@
       {
         "date": "2020-04-27",
         "odometer": 69280,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -11314,6 +11762,7 @@
       {
         "date": "2020-04-28",
         "odometer": 69320,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -11328,6 +11777,7 @@
       {
         "date": "2020-04-29",
         "odometer": 69360,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -11342,6 +11792,7 @@
       {
         "date": "2020-04-30",
         "odometer": 69400,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -11356,6 +11807,7 @@
       {
         "date": "2020-05-01",
         "odometer": 69440,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -11370,6 +11822,7 @@
       {
         "date": "2020-05-02",
         "odometer": 69480,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -11384,6 +11837,7 @@
       {
         "date": "2020-05-03",
         "odometer": 69520,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -11398,6 +11852,7 @@
       {
         "date": "2020-05-04",
         "odometer": 69560,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -11412,6 +11867,7 @@
       {
         "date": "2020-05-05",
         "odometer": 69600,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -11426,6 +11882,7 @@
       {
         "date": "2020-05-06",
         "odometer": 69640,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -11440,6 +11897,7 @@
       {
         "date": "2020-05-07",
         "odometer": 69680,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -11454,6 +11912,7 @@
       {
         "date": "2020-05-08",
         "odometer": 69720,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -11468,6 +11927,7 @@
       {
         "date": "2020-05-09",
         "odometer": 69760,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -11482,6 +11942,7 @@
       {
         "date": "2020-05-10",
         "odometer": 69800,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -11496,6 +11957,7 @@
       {
         "date": "2020-05-11",
         "odometer": 69840,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -11510,6 +11972,7 @@
       {
         "date": "2020-05-12",
         "odometer": 69880,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -11524,6 +11987,7 @@
       {
         "date": "2020-05-13",
         "odometer": 69920,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -11538,6 +12002,7 @@
       {
         "date": "2020-05-14",
         "odometer": 69960,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -11552,6 +12017,7 @@
       {
         "date": "2020-05-15",
         "odometer": 70000,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -11566,6 +12032,7 @@
       {
         "date": "2020-05-16",
         "odometer": 70040,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -11580,6 +12047,7 @@
       {
         "date": "2020-05-17",
         "odometer": 70080,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -11594,6 +12062,7 @@
       {
         "date": "2020-05-18",
         "odometer": 70120,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -11608,6 +12077,7 @@
       {
         "date": "2020-05-19",
         "odometer": 70160,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -11622,6 +12092,7 @@
       {
         "date": "2020-05-20",
         "odometer": 70200,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -11636,6 +12107,7 @@
       {
         "date": "2020-05-21",
         "odometer": 70240,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -11650,6 +12122,7 @@
       {
         "date": "2020-05-22",
         "odometer": 70280,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -11664,6 +12137,7 @@
       {
         "date": "2020-05-23",
         "odometer": 70320,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -11678,6 +12152,7 @@
       {
         "date": "2020-05-24",
         "odometer": 70360,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -11692,6 +12167,7 @@
       {
         "date": "2020-05-26",
         "odometer": 70440,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -11706,6 +12182,7 @@
       {
         "date": "2020-05-27",
         "odometer": 70480,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -11720,6 +12197,7 @@
       {
         "date": "2020-05-28",
         "odometer": 70520,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -11734,6 +12212,7 @@
       {
         "date": "2020-05-29",
         "odometer": 70560,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -11748,6 +12227,7 @@
       {
         "date": "2020-05-30",
         "odometer": 70600,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -11762,6 +12242,7 @@
       {
         "date": "2020-05-31",
         "odometer": 70640,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -11776,6 +12257,7 @@
       {
         "date": "2020-06-01",
         "odometer": 70680,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -11790,6 +12272,7 @@
       {
         "date": "2020-06-02",
         "odometer": 70720,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -11804,6 +12287,7 @@
       {
         "date": "2020-06-03",
         "odometer": 70760,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -11818,6 +12302,7 @@
       {
         "date": "2020-06-05",
         "odometer": 70840,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -11832,6 +12317,7 @@
       {
         "date": "2020-06-06",
         "odometer": 70880,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -11846,6 +12332,7 @@
       {
         "date": "2020-06-07",
         "odometer": 70920,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -11860,6 +12347,7 @@
       {
         "date": "2020-06-08",
         "odometer": 70960,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -11874,6 +12362,7 @@
       {
         "date": "2020-06-09",
         "odometer": 71000,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -11888,6 +12377,7 @@
       {
         "date": "2020-06-10",
         "odometer": 71040,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -11902,6 +12392,7 @@
       {
         "date": "2020-06-11",
         "odometer": 71080,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -11916,6 +12407,7 @@
       {
         "date": "2020-06-12",
         "odometer": 71120,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -11930,6 +12422,7 @@
       {
         "date": "2020-06-13",
         "odometer": 71160,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -11944,6 +12437,7 @@
       {
         "date": "2020-06-15",
         "odometer": 71240,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -11958,6 +12452,7 @@
       {
         "date": "2020-06-16",
         "odometer": 71280,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -11972,6 +12467,7 @@
       {
         "date": "2020-06-17",
         "odometer": 71320,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -11986,6 +12482,7 @@
       {
         "date": "2020-06-18",
         "odometer": 71360,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -12000,6 +12497,7 @@
       {
         "date": "2020-06-19",
         "odometer": 71400,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -12014,6 +12512,7 @@
       {
         "date": "2020-06-20",
         "odometer": 71440,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -12028,6 +12527,7 @@
       {
         "date": "2020-06-21",
         "odometer": 71480,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -12042,6 +12542,7 @@
       {
         "date": "2020-06-22",
         "odometer": 71520,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -12056,6 +12557,7 @@
       {
         "date": "2020-06-23",
         "odometer": 71560,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -12070,6 +12572,7 @@
       {
         "date": "2020-06-24",
         "odometer": 71600,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -12084,6 +12587,7 @@
       {
         "date": "2020-06-25",
         "odometer": 71640,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -12098,6 +12602,7 @@
       {
         "date": "2020-06-26",
         "odometer": 71680,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -12112,6 +12617,7 @@
       {
         "date": "2020-06-27",
         "odometer": 71720,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -12126,6 +12632,7 @@
       {
         "date": "2020-06-28",
         "odometer": 71760,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -12140,6 +12647,7 @@
       {
         "date": "2020-06-30",
         "odometer": 71840,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -12154,6 +12662,7 @@
       {
         "date": "2020-07-01",
         "odometer": 71880,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -12168,6 +12677,7 @@
       {
         "date": "2020-07-02",
         "odometer": 71920,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -12182,6 +12692,7 @@
       {
         "date": "2020-07-03",
         "odometer": 71960,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -12196,6 +12707,7 @@
       {
         "date": "2020-07-04",
         "odometer": 72000,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -12210,6 +12722,7 @@
       {
         "date": "2020-07-05",
         "odometer": 72040,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -12224,6 +12737,7 @@
       {
         "date": "2020-07-06",
         "odometer": 72080,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -12238,6 +12752,7 @@
       {
         "date": "2020-07-07",
         "odometer": 72120,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -12252,6 +12767,7 @@
       {
         "date": "2020-07-08",
         "odometer": 72160,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -12266,6 +12782,7 @@
       {
         "date": "2020-07-09",
         "odometer": 72200,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -12280,6 +12797,7 @@
       {
         "date": "2020-07-10",
         "odometer": 72240,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -12294,6 +12812,7 @@
       {
         "date": "2020-07-11",
         "odometer": 72280,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -12308,6 +12827,7 @@
       {
         "date": "2020-07-12",
         "odometer": 72320,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -12322,6 +12842,7 @@
       {
         "date": "2020-07-13",
         "odometer": 72360,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -12336,6 +12857,7 @@
       {
         "date": "2020-07-15",
         "odometer": 72440,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -12350,6 +12872,7 @@
       {
         "date": "2020-07-16",
         "odometer": 72480,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -12364,6 +12887,7 @@
       {
         "date": "2020-07-17",
         "odometer": 72520,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -12378,6 +12902,7 @@
       {
         "date": "2020-07-18",
         "odometer": 72560,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -12392,6 +12917,7 @@
       {
         "date": "2020-07-19",
         "odometer": 72600,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -12406,6 +12932,7 @@
       {
         "date": "2020-07-20",
         "odometer": 72640,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -12420,6 +12947,7 @@
       {
         "date": "2020-07-21",
         "odometer": 72680,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -12434,6 +12962,7 @@
       {
         "date": "2020-07-22",
         "odometer": 72720,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -12448,6 +12977,7 @@
       {
         "date": "2020-07-23",
         "odometer": 72760,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -12462,6 +12992,7 @@
       {
         "date": "2020-07-25",
         "odometer": 72840,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -12476,6 +13007,7 @@
       {
         "date": "2020-07-26",
         "odometer": 72880,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -12490,6 +13022,7 @@
       {
         "date": "2020-07-27",
         "odometer": 72920,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -12504,6 +13037,7 @@
       {
         "date": "2020-07-28",
         "odometer": 72960,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -12518,6 +13052,7 @@
       {
         "date": "2020-07-29",
         "odometer": 73000,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -12532,6 +13067,7 @@
       {
         "date": "2020-07-30",
         "odometer": 73040,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -12546,6 +13082,7 @@
       {
         "date": "2020-07-31",
         "odometer": 73080,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -12560,6 +13097,7 @@
       {
         "date": "2020-08-01",
         "odometer": 73120,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -12574,6 +13112,7 @@
       {
         "date": "2020-08-02",
         "odometer": 73160,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -12588,6 +13127,7 @@
       {
         "date": "2020-08-04",
         "odometer": 73240,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -12602,6 +13142,7 @@
       {
         "date": "2020-08-05",
         "odometer": 73280,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -12616,6 +13157,7 @@
       {
         "date": "2020-08-06",
         "odometer": 73320,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -12630,6 +13172,7 @@
       {
         "date": "2020-08-07",
         "odometer": 73360,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -12644,6 +13187,7 @@
       {
         "date": "2020-08-08",
         "odometer": 73400,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -12658,6 +13202,7 @@
       {
         "date": "2020-08-09",
         "odometer": 73440,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -12672,6 +13217,7 @@
       {
         "date": "2020-08-10",
         "odometer": 73480,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -12686,6 +13232,7 @@
       {
         "date": "2020-08-11",
         "odometer": 73520,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -12700,6 +13247,7 @@
       {
         "date": "2020-08-12",
         "odometer": 73560,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -12714,6 +13262,7 @@
       {
         "date": "2020-08-13",
         "odometer": 73600,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -12728,6 +13277,7 @@
       {
         "date": "2020-08-14",
         "odometer": 73640,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -12742,6 +13292,7 @@
       {
         "date": "2020-08-15",
         "odometer": 73680,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -12756,6 +13307,7 @@
       {
         "date": "2020-08-16",
         "odometer": 73720,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -12770,6 +13322,7 @@
       {
         "date": "2020-08-17",
         "odometer": 73760,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -12784,6 +13337,7 @@
       {
         "date": "2020-08-18",
         "odometer": 73800,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -12798,6 +13352,7 @@
       {
         "date": "2020-08-19",
         "odometer": 73840,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -12812,6 +13367,7 @@
       {
         "date": "2020-08-20",
         "odometer": 73880,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -12826,6 +13382,7 @@
       {
         "date": "2020-08-21",
         "odometer": 73920,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -12840,6 +13397,7 @@
       {
         "date": "2020-08-22",
         "odometer": 73960,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -12854,6 +13412,7 @@
       {
         "date": "2020-08-23",
         "odometer": 74000,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -12868,6 +13427,7 @@
       {
         "date": "2020-11-29",
         "odometer": 77920,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -12882,6 +13442,7 @@
       {
         "date": "2020-11-30",
         "odometer": 77960,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -12896,6 +13457,7 @@
       {
         "date": "2020-12-01",
         "odometer": 78000,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -12910,6 +13472,7 @@
       {
         "date": "2020-12-02",
         "odometer": 78040,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -12924,6 +13487,7 @@
       {
         "date": "2020-12-03",
         "odometer": 78080,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -12938,6 +13502,7 @@
       {
         "date": "2020-12-04",
         "odometer": 78120,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -12952,6 +13517,7 @@
       {
         "date": "2020-12-05",
         "odometer": 78160,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -12966,6 +13532,7 @@
       {
         "date": "2020-12-06",
         "odometer": 78200,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -12980,6 +13547,7 @@
       {
         "date": "2020-12-07",
         "odometer": 78240,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -12994,6 +13562,7 @@
       {
         "date": "2020-12-08",
         "odometer": 78280,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -13008,6 +13577,7 @@
       {
         "date": "2020-12-09",
         "odometer": 78320,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -13022,6 +13592,7 @@
       {
         "date": "2020-12-10",
         "odometer": 78360,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -13036,6 +13607,7 @@
       {
         "date": "2020-12-12",
         "odometer": 78440,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -13050,6 +13622,7 @@
       {
         "date": "2020-12-13",
         "odometer": 78480,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -13064,6 +13637,7 @@
       {
         "date": "2020-12-14",
         "odometer": 78520,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -13078,6 +13652,7 @@
       {
         "date": "2020-12-15",
         "odometer": 78560,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -13092,6 +13667,7 @@
       {
         "date": "2020-12-16",
         "odometer": 78600,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -13106,6 +13682,7 @@
       {
         "date": "2020-12-17",
         "odometer": 78640,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -13120,6 +13697,7 @@
       {
         "date": "2020-12-18",
         "odometer": 78680,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -13134,6 +13712,7 @@
       {
         "date": "2020-12-19",
         "odometer": 78720,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -13148,6 +13727,7 @@
       {
         "date": "2020-12-20",
         "odometer": 78760,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -13162,6 +13742,7 @@
       {
         "date": "2020-12-22",
         "odometer": 78840,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -13176,6 +13757,7 @@
       {
         "date": "2020-12-23",
         "odometer": 78880,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -13190,6 +13772,7 @@
       {
         "date": "2020-12-24",
         "odometer": 78920,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -13204,6 +13787,7 @@
       {
         "date": "2020-12-25",
         "odometer": 78960,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -13218,6 +13802,7 @@
       {
         "date": "2020-12-26",
         "odometer": 79000,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -13232,6 +13817,7 @@
       {
         "date": "2020-12-27",
         "odometer": 79040,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -13246,6 +13832,7 @@
       {
         "date": "2020-12-28",
         "odometer": 79080,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -13260,6 +13847,7 @@
       {
         "date": "2020-12-29",
         "odometer": 79120,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -13274,6 +13862,7 @@
       {
         "date": "2020-12-30",
         "odometer": 79160,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -13288,6 +13877,7 @@
       {
         "date": "2021-01-01",
         "odometer": 79240,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -13302,6 +13892,7 @@
       {
         "date": "2021-01-02",
         "odometer": 79280,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -13316,6 +13907,7 @@
       {
         "date": "2021-01-03",
         "odometer": 79320,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -13330,6 +13922,7 @@
       {
         "date": "2021-01-04",
         "odometer": 79360,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -13344,6 +13937,7 @@
       {
         "date": "2021-01-05",
         "odometer": 79400,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -13358,6 +13952,7 @@
       {
         "date": "2021-01-06",
         "odometer": 79440,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -13372,6 +13967,7 @@
       {
         "date": "2021-01-07",
         "odometer": 79480,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -13386,6 +13982,7 @@
       {
         "date": "2021-01-08",
         "odometer": 79520,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -13400,6 +13997,7 @@
       {
         "date": "2021-01-09",
         "odometer": 79560,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -13414,6 +14012,7 @@
       {
         "date": "2021-01-10",
         "odometer": 79600,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -13428,6 +14027,7 @@
       {
         "date": "2021-01-11",
         "odometer": 79640,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -13442,6 +14042,7 @@
       {
         "date": "2021-01-12",
         "odometer": 79680,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -13456,6 +14057,7 @@
       {
         "date": "2021-01-13",
         "odometer": 79720,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -13470,6 +14072,7 @@
       {
         "date": "2021-01-14",
         "odometer": 79760,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -13484,6 +14087,7 @@
       {
         "date": "2021-01-16",
         "odometer": 79840,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -13498,6 +14102,7 @@
       {
         "date": "2021-01-17",
         "odometer": 79880,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -13512,6 +14117,7 @@
       {
         "date": "2021-01-18",
         "odometer": 79920,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -13526,6 +14132,7 @@
       {
         "date": "2021-01-19",
         "odometer": 79960,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -13540,6 +14147,7 @@
       {
         "date": "2021-01-20",
         "odometer": 80000,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -13554,6 +14162,7 @@
       {
         "date": "2021-01-21",
         "odometer": 80040,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -13568,6 +14177,7 @@
       {
         "date": "2021-01-22",
         "odometer": 80080,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -13582,6 +14192,7 @@
       {
         "date": "2021-01-23",
         "odometer": 80120,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -13596,6 +14207,7 @@
       {
         "date": "2021-01-24",
         "odometer": 80160,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -13610,6 +14222,7 @@
       {
         "date": "2021-01-25",
         "odometer": 80200,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -13624,6 +14237,7 @@
       {
         "date": "2021-01-26",
         "odometer": 80240,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -13638,6 +14252,7 @@
       {
         "date": "2021-01-27",
         "odometer": 80280,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -13652,6 +14267,7 @@
       {
         "date": "2021-01-28",
         "odometer": 80320,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -13666,6 +14282,7 @@
       {
         "date": "2021-01-29",
         "odometer": 80360,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -13680,6 +14297,7 @@
       {
         "date": "2021-01-31",
         "odometer": 80440,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -13694,6 +14312,7 @@
       {
         "date": "2021-02-01",
         "odometer": 80480,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -13708,6 +14327,7 @@
       {
         "date": "2021-02-02",
         "odometer": 80520,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -13722,6 +14342,7 @@
       {
         "date": "2021-02-03",
         "odometer": 80560,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -13736,6 +14357,7 @@
       {
         "date": "2021-02-04",
         "odometer": 80600,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -13750,6 +14372,7 @@
       {
         "date": "2021-02-05",
         "odometer": 80640,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -13764,6 +14387,7 @@
       {
         "date": "2021-02-06",
         "odometer": 80680,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -13778,6 +14402,7 @@
       {
         "date": "2021-02-07",
         "odometer": 80720,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -13792,6 +14417,7 @@
       {
         "date": "2021-02-08",
         "odometer": 80760,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -13806,6 +14432,7 @@
       {
         "date": "2021-02-10",
         "odometer": 80840,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -13820,6 +14447,7 @@
       {
         "date": "2021-02-11",
         "odometer": 80880,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -13834,6 +14462,7 @@
       {
         "date": "2021-02-12",
         "odometer": 80920,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -13848,6 +14477,7 @@
       {
         "date": "2021-02-13",
         "odometer": 80960,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -13862,6 +14492,7 @@
       {
         "date": "2021-02-14",
         "odometer": 81000,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -13876,6 +14507,7 @@
       {
         "date": "2021-02-15",
         "odometer": 81040,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -13890,6 +14522,7 @@
       {
         "date": "2021-02-16",
         "odometer": 81080,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -13904,6 +14537,7 @@
       {
         "date": "2021-02-17",
         "odometer": 81120,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -13918,6 +14552,7 @@
       {
         "date": "2021-02-18",
         "odometer": 81160,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -13932,6 +14567,7 @@
       {
         "date": "2021-02-20",
         "odometer": 81240,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -13946,6 +14582,7 @@
       {
         "date": "2021-02-21",
         "odometer": 81280,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,
@@ -13960,6 +14597,7 @@
       {
         "date": "2021-02-22",
         "odometer": 81320,
+        "energy": "fuel",
         "quantity": 30.5,
         "totalPrice": 44.23,
         "pricePerUnit": 1.45,
@@ -13974,6 +14612,7 @@
       {
         "date": "2021-02-23",
         "odometer": 81360,
+        "energy": "fuel",
         "quantity": 31,
         "totalPrice": 44.95,
         "pricePerUnit": 1.45,
@@ -13988,6 +14627,7 @@
       {
         "date": "2021-02-24",
         "odometer": 81400,
+        "energy": "fuel",
         "quantity": 31.5,
         "totalPrice": 45.67,
         "pricePerUnit": 1.45,
@@ -14002,6 +14642,7 @@
       {
         "date": "2021-02-25",
         "odometer": 81440,
+        "energy": "fuel",
         "quantity": 32,
         "totalPrice": 46.4,
         "pricePerUnit": 1.45,
@@ -14016,6 +14657,7 @@
       {
         "date": "2021-02-26",
         "odometer": 81480,
+        "energy": "fuel",
         "quantity": 32.5,
         "totalPrice": 47.13,
         "pricePerUnit": 1.45,
@@ -14030,6 +14672,7 @@
       {
         "date": "2021-02-27",
         "odometer": 81520,
+        "energy": "fuel",
         "quantity": 33,
         "totalPrice": 47.85,
         "pricePerUnit": 1.45,
@@ -14044,6 +14687,7 @@
       {
         "date": "2021-02-28",
         "odometer": 81560,
+        "energy": "fuel",
         "quantity": 33.5,
         "totalPrice": 48.57,
         "pricePerUnit": 1.45,
@@ -14058,6 +14702,7 @@
       {
         "date": "2021-03-01",
         "odometer": 81600,
+        "energy": "fuel",
         "quantity": 34,
         "totalPrice": 49.3,
         "pricePerUnit": 1.45,
@@ -14072,6 +14717,7 @@
       {
         "date": "2021-03-02",
         "odometer": 81640,
+        "energy": "fuel",
         "quantity": 34.5,
         "totalPrice": 50.02,
         "pricePerUnit": 1.45,
@@ -14086,6 +14732,7 @@
       {
         "date": "2021-03-03",
         "odometer": 81680,
+        "energy": "fuel",
         "quantity": 35,
         "totalPrice": 50.75,
         "pricePerUnit": 1.45,
@@ -14100,6 +14747,7 @@
       {
         "date": "2021-03-04",
         "odometer": 81720,
+        "energy": "fuel",
         "quantity": 35.5,
         "totalPrice": 51.48,
         "pricePerUnit": 1.45,
@@ -14114,6 +14762,7 @@
       {
         "date": "2021-03-05",
         "odometer": 81760,
+        "energy": "fuel",
         "quantity": 36,
         "totalPrice": 52.2,
         "pricePerUnit": 1.45,
@@ -14128,6 +14777,7 @@
       {
         "date": "2021-03-06",
         "odometer": 81800,
+        "energy": "fuel",
         "quantity": 36.5,
         "totalPrice": 52.92,
         "pricePerUnit": 1.45,
@@ -14142,6 +14792,7 @@
       {
         "date": "2021-03-07",
         "odometer": 81840,
+        "energy": "fuel",
         "quantity": 37,
         "totalPrice": 53.65,
         "pricePerUnit": 1.45,
@@ -14156,6 +14807,7 @@
       {
         "date": "2021-03-08",
         "odometer": 81880,
+        "energy": "fuel",
         "quantity": 37.5,
         "totalPrice": 54.38,
         "pricePerUnit": 1.45,
@@ -14170,6 +14822,7 @@
       {
         "date": "2021-03-09",
         "odometer": 81920,
+        "energy": "fuel",
         "quantity": 38,
         "totalPrice": 55.1,
         "pricePerUnit": 1.45,
@@ -14184,6 +14837,7 @@
       {
         "date": "2021-03-10",
         "odometer": 81960,
+        "energy": "fuel",
         "quantity": 30,
         "totalPrice": 43.5,
         "pricePerUnit": 1.45,

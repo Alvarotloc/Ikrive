@@ -28,6 +28,7 @@ const fuelLog = (overrides: Partial<FuelLog>): FuelLog => ({
   vehicleId: 'v1',
   date: '2025-03-10',
   odometer: 120_000,
+  energy: 'fuel',
   quantity: 40,
   totalPrice: 58.36,
   pricePerUnit: 1.459,
@@ -111,7 +112,11 @@ describe('FuelLogsSection', () => {
 
   it('shows quantities in kWh for electric vehicles', async () => {
     setup(
-      { 'GET /vehicles/v1/fuel-logs': { body: [fuelLog({ quantity: 52.125, pricePerUnit: 0.39 })] } },
+      {
+        'GET /vehicles/v1/fuel-logs': {
+          body: [fuelLog({ energy: 'electricity', quantity: 52.125, pricePerUnit: 0.39 })],
+        },
+      },
       { fuelType: 'electric' },
     );
 

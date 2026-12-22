@@ -13,6 +13,8 @@ import {
   computeVehicleStats,
   DEFAULT_USER_SETTINGS,
   expenseSchema,
+  type FuelEnergy,
+  type FuelType,
   fuelLogSchema,
   maintenanceRecordSchema,
   maintenanceScheduleSchema,
@@ -347,6 +349,126 @@ describe('local DataSource', () => {
     });
     expect(writes()).toEqual([]);
     expect(await local.fuelLogs.list(vehicle.id)).toEqual([log]);
+  });
+
+  it('applies the energy rules of the API to fuel logs', async () => {
+    const refuel = { date: '2024-03-01', odometer: 1500, quantity: 40, totalPrice: 60 };
+    const charge = {
+      date: '2024-03-02',
+      odometer: 1600,
+      energy: 'electricity',
+      quantity: 12.5,
+      totalPrice: 2.5,
+    } as const;
+    const hybrid = await createVehicle({ fuelType: 'plugin_hybrid' });
+
+    const fuel = fuelLogSchema.parse(await local.fuelLogs.create(hybrid.id, { ...refuel, energy: 'fuel' }));
+    const charged = fuelLogSchema.parse(await local.fuelLogs.create(hybrid.id, charge));
+
+    expect(fuel).toMatchObject({ energy: 'fuel', quantity: 40 });
+    expect(charged).toMatchObject({ energy: 'electricity', quantity: 12.5, pricePerUnit: 0.2 });
+    expect(await local.fuelLogs.list(hybrid.id)).toEqual([charged, fuel]);
+
+    // Kept on a partial edit; changed alone, the quantity and the prices stay.
+    const partial = await local.fuelLogs.update(hybrid.id, charged.id, { quantity: 10 });
+    expect(partial).toMatchObject({ energy: 'electricity', quantity: 10, totalPrice: 2.5 });
+    const changed = await local.fuelLogs.update(hybrid.id, charged.id, { energy: 'fuel' });
+    expect(changed).toEqual({ ...partial, energy: 'fuel', updatedAt: expect.any(String) });
+
+    // Missing: the default one of the vehicle.
+    for (const [fuelType, energy, other] of [
+      ['plugin_hybrid', 'fuel', null],
+      ['gasoline', 'fuel', 'electricity'],
+      ['electric', 'electricity', 'fuel'],
+    ] as const) {
+      const vehicle = await createVehicle({ fuelType });
+      const log = await local.fuelLogs.create(vehicle.id, refuel);
+      expect(log, fuelType).toMatchObject({ energy, quantity: 40, totalPrice: 60 });
+      if (other === null) continue;
+
+      statements = [];
+      const message = `A vehicle of type ${fuelType} does not admit the energy ${other}`;
+      for (const rejected of [
+        local.fuelLogs.create(vehicle.id, { ...charge, energy: other }),
+        local.fuelLogs.create(vehicle.id, { ...charge, energy: other, date: '2999-01-01' }),
+        local.fuelLogs.update(vehicle.id, log.id, { energy: other, quantity: 30 }),
+      ]) {
+        const problem = await problemOf(rejected);
+        expect(problem).toMatchObject({ status: 400, title: 'Validation failed' });
+        expect(problem.errors).toEqual([{ path: 'energy', message }]);
+      }
+      expect(writes()).toEqual([]);
+      expect(await local.fuelLogs.list(vehicle.id)).toEqual([log]);
+    }
+  });
+
+  it('applies the fuel type change rules of the API', async () => {
+    const setup = async (fuelType: FuelType, energies: readonly FuelEnergy[]) => {
+      const vehicle = await createVehicle({ fuelType });
+      for (const [index, energy] of energies.entries()) {
+        await local.fuelLogs.create(vehicle.id, {
+          date: `2024-03-0${index + 1}`,
+          odometer: 1500 + index,
+          energy,
+          quantity: 40.5,
+          totalPrice: 60,
+          pricePerUnit: 1.499,
+        });
+      }
+      return { vehicle, before: await local.fuelLogs.list(vehicle.id) };
+    };
+
+    for (const [from, to, energies] of [
+      ['gasoline', 'diesel', ['fuel', 'fuel']],
+      ['electric', 'plugin_hybrid', ['electricity', 'electricity']],
+      ['gasoline', 'plugin_hybrid', ['fuel']],
+      ['plugin_hybrid', 'gasoline', ['fuel', 'fuel']],
+      ['plugin_hybrid', 'electric', ['electricity']],
+      ['plugin_hybrid', 'electric', []],
+    ] as const) {
+      const { vehicle, before } = await setup(from, energies);
+      expect((await local.vehicles.update(vehicle.id, { fuelType: to })).fuelType).toBe(to);
+      expect(await local.fuelLogs.list(vehicle.id), `${from} to ${to}`).toEqual(before);
+    }
+
+    // Between types with one energy every log takes the new one, in the transaction of the change.
+    const { vehicle: relabelled, before: logs } = await setup('gasoline', ['fuel', 'fuel']);
+    for (const [to, energy] of [
+      ['electric', 'electricity'],
+      ['gasoline', 'fuel'],
+    ] as const) {
+      statements = [];
+      expect((await local.vehicles.update(relabelled.id, { fuelType: to })).fuelType).toBe(to);
+      expect(writes().map((statement) => statement.split(' ').slice(0, 2).join(' '))).toEqual([
+        expect.stringMatching(/^begin/i),
+        'update "fuel_logs"',
+        'update "vehicles"',
+      ]);
+      expect(await local.fuelLogs.list(relabelled.id)).toEqual(
+        logs.map((log) => ({ ...log, energy, updatedAt: expect.any(String) })),
+      );
+    }
+
+    for (const [to, other, energies] of [
+      ['gasoline', 'electricity', ['fuel', 'electricity']],
+      ['gasoline', 'electricity', ['electricity']],
+      ['electric', 'fuel', ['fuel', 'electricity']],
+    ] as const) {
+      const { vehicle, before } = await setup('plugin_hybrid', energies);
+      const stored = await local.vehicles.get(vehicle.id);
+      statements = [];
+      const problem = await problemOf(local.vehicles.update(vehicle.id, { fuelType: to, model: 'Otro' }));
+      expect(problem).toMatchObject({ status: 400, title: 'Validation failed' });
+      expect(problem.errors).toEqual([
+        {
+          path: 'fuelType',
+          message: `The vehicle has fuel logs with the energy ${other}, which the type ${to} does not admit`,
+        },
+      ]);
+      expect(writes()).toEqual([]);
+      expect(await local.vehicles.get(vehicle.id)).toEqual(stored);
+      expect(await local.fuelLogs.list(vehicle.id)).toEqual(before);
+    }
   });
 
   it('keeps the maintenance reading and the schedule last done in sync', async () => {
@@ -977,64 +1099,92 @@ describe('local DataSource', () => {
     expect(await local.documents.list(vehicle.id)).toEqual([document]);
   });
 
-  it('computes the same stats as computeVehicleStats', async () => {
-    const vehicle = await createVehicle({ purchasePrice: 10000 });
-    await local.odometer.add(vehicle.id, { date: '2024-01-01', value: 500 });
-    await local.fuelLogs.create(vehicle.id, {
-      date: '2024-02-01',
-      odometer: 1100,
-      quantity: 30,
-      totalPrice: 45,
-    });
-    await local.fuelLogs.create(vehicle.id, {
-      date: '2024-02-01',
-      odometer: 1400,
-      quantity: 20,
-      totalPrice: 30,
-    });
-    await local.fuelLogs.create(vehicle.id, {
-      date: '2024-03-01',
-      odometer: 1900,
-      quantity: 35,
-      totalPrice: 52.5,
-    });
-    await local.maintenance.create(vehicle.id, {
-      date: '2024-02-15',
-      category: 'tires',
-      title: 'Ruedas',
-      cost: 300,
-    });
-    await local.expenses.create(vehicle.id, { date: '2024-01-10', category: 'insurance', cost: 250.5 });
-    await local.expenses.create(vehicle.id, { date: '2024-03-01', category: 'tolls', cost: 7.3 });
-
-    const stats = vehicleStatsSchema.parse(await local.stats.get(vehicle.id));
-
-    const readings = await local.odometer.list(vehicle.id);
-    const logs = await local.fuelLogs.list(vehicle.id);
-    const records = await local.maintenance.list(vehicle.id);
-    const expenseRows = await local.expenses.list(vehicle.id);
-    expect(stats).toEqual(
-      computeVehicleStats({
-        purchasePrice: 10000,
-        readings: readings.map(({ date, value }) => ({ date, value })),
-        fuelLogs: [...logs]
-          .reverse()
-          .map(({ date, odometer, quantity, totalPrice, fullTank, missedPrevious }) => ({
+  it.each(['gasoline', 'plugin_hybrid'] as const)(
+    'computes the same stats as computeVehicleStats: %s',
+    async (fuelType) => {
+      const vehicle = await createVehicle({ purchasePrice: 10000, fuelType });
+      await local.odometer.add(vehicle.id, { date: '2024-01-01', value: 500 });
+      await local.fuelLogs.create(vehicle.id, {
+        date: '2024-02-01',
+        odometer: 1100,
+        quantity: 30,
+        totalPrice: 45,
+      });
+      await local.fuelLogs.create(vehicle.id, {
+        date: '2024-02-01',
+        odometer: 1400,
+        quantity: 20,
+        totalPrice: 30,
+      });
+      await local.fuelLogs.create(vehicle.id, {
+        date: '2024-03-01',
+        odometer: 1900,
+        quantity: 35,
+        totalPrice: 52.5,
+      });
+      if (fuelType === 'plugin_hybrid') {
+        for (const [date, odometer] of [
+          ['2024-02-02', 1450],
+          ['2024-02-20', 1650],
+        ] as const) {
+          await local.fuelLogs.create(vehicle.id, {
             date,
             odometer,
-            quantity,
-            totalPrice,
-            fullTank,
-            missedPrevious,
-          })),
-        maintenance: records.map(({ date, category, cost }) => ({ date, category, cost })),
-        expenses: expenseRows.map(({ date, category, cost }) => ({ date, category, cost })),
-      }),
-    );
-    expect(stats.spending).toMatchObject({ expenses: 257.8, total: 10_685.3 });
-    expect(stats.consumption.average).not.toBeNull();
-    expect(stats.series.consumptionBySegment).toHaveLength(2);
-  });
+            energy: 'electricity',
+            quantity: 10,
+            totalPrice: 2,
+          });
+        }
+      }
+      await local.maintenance.create(vehicle.id, {
+        date: '2024-02-15',
+        category: 'tires',
+        title: 'Ruedas',
+        cost: 300,
+      });
+      await local.expenses.create(vehicle.id, { date: '2024-01-10', category: 'insurance', cost: 250.5 });
+      await local.expenses.create(vehicle.id, { date: '2024-03-01', category: 'tolls', cost: 7.3 });
+
+      const stats = vehicleStatsSchema.parse(await local.stats.get(vehicle.id));
+
+      const readings = await local.odometer.list(vehicle.id);
+      const logs = await local.fuelLogs.list(vehicle.id);
+      const records = await local.maintenance.list(vehicle.id);
+      const expenseRows = await local.expenses.list(vehicle.id);
+      expect(stats).toEqual(
+        computeVehicleStats({
+          fuelType,
+          purchasePrice: 10000,
+          readings: readings.map(({ date, value }) => ({ date, value })),
+          fuelLogs: [...logs]
+            .reverse()
+            .map(({ date, odometer, energy, quantity, totalPrice, fullTank, missedPrevious }) => ({
+              date,
+              odometer,
+              energy,
+              quantity,
+              totalPrice,
+              fullTank,
+              missedPrevious,
+            })),
+          maintenance: records.map(({ date, category, cost }) => ({ date, category, cost })),
+          expenses: expenseRows.map(({ date, category, cost }) => ({ date, category, cost })),
+        }),
+      );
+      if (fuelType === 'plugin_hybrid') {
+        expect(stats.spending).toMatchObject({ expenses: 257.8, total: 10_689.3 });
+        expect(stats.byEnergy).toMatchObject({
+          fuel: { consumption: stats.consumption.average, spending: 127.5 },
+          electricity: { consumption: 5, spending: 4 },
+        });
+      } else {
+        expect(stats.spending).toMatchObject({ expenses: 257.8, total: 10_685.3 });
+        expect(stats.byEnergy).toBeNull();
+      }
+      expect(stats.consumption.average).not.toBeNull();
+      expect(stats.series.consumptionBySegment).toHaveLength(2);
+    },
+  );
 
   it('returns the local user and config', async () => {
     expect(meSchema.parse(await local.me())).toEqual({
