@@ -143,20 +143,25 @@ describe('spellings', () => {
 });
 
 describe('closed paths', () => {
-  const CLOSED = {
-    'with OIDC': [
-      '/account-info',
-      '/get-access-token',
-      '/link-social',
-      '/refresh-token',
-      '/sign-in/social',
-      '/unlink-account',
-      '/verify-password',
-    ],
-    'without OIDC': ['/verify-password'],
-  };
+  const SMTP_ENV = { SMTP_HOST: '127.0.0.1', SMTP_FROM: 'ikrive@example.com' };
+  const SOCIAL = [
+    '/account-info',
+    '/get-access-token',
+    '/link-social',
+    '/refresh-token',
+    '/sign-in/social',
+    '/unlink-account',
+  ];
+  const RESET = ['/request-password-reset', '/reset-password'];
+  /** Closed in every mode. */
+  const ALWAYS = ['/reset-password/:token', '/verify-password'];
 
-  it.each(MODES)('closes exactly these paths: %s', async (mode, env) => {
+  it.each([
+    ['with OIDC', OIDC_ENV, [...SOCIAL, ...RESET, ...ALWAYS]],
+    ['without OIDC', {}, [...RESET, ...ALWAYS]],
+    ['with OIDC and SMTP', { ...OIDC_ENV, ...SMTP_ENV }, [...SOCIAL, ...ALWAYS]],
+    ['with SMTP', SMTP_ENV, ALWAYS],
+  ])('closes exactly these paths: %s', async (_mode, env, expected) => {
     const { app, db, dataDir } = await createModeApp(env);
     const config = loadConfig({ NODE_ENV: 'test', BASE_URL: TEST_BASE_URL, DATA_DIR: dataDir });
     // Without OIDC: the endpoints of Better Auth itself.
@@ -183,7 +188,7 @@ describe('closed paths', () => {
       if (response.statusCode === 404 && response.body === 'Not Found') closed.push(path);
     }
 
-    expect(closed.sort()).toEqual(CLOSED[mode]);
+    expect(closed.sort()).toEqual([...expected].sort());
     // The only one that is not served over HTTP.
     expect(withoutPath).toEqual(['setPassword']);
     expect(new Set(requested).size).toBe(endpoints.length - withoutPath.length);
