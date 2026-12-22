@@ -2110,7 +2110,7 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
-      "status": "in_progress"
+      "status": "ready_to_merge"
     },
     {
       "id": 126,
@@ -2311,6 +2311,36 @@
         "Prueba manual en el APK de los híbridos enchufables, los planes sugeridos, la previsión de costes e Inicio en modo local"
       ],
       "sdd": false,
+      "status": "pending"
+    },
+    {
+      "id": 138,
+      "name": "password-change-session-race",
+      "phase": "11",
+      "title": "Ninguna sesión con la contraseña antigua sobrevive al cambio",
+      "description": "Detectado en la revisión de #125: si alguien inicia sesión con la contraseña antigua mientras se guarda la nueva, Better Auth puede validar la antigua y crear la sesión después de borrar las demás. Medido al restablecer: con el login lanzado entre 1 y 3 ms después, la sesión quedó viva en 6 de 6 intentos. Revisar también el cambio de contraseña desde Ajustes (#135), donde no se ha medido. Va antes de #137.",
+      "acceptance": [
+        "Un login con la contraseña antigua que se cruza con un restablecimiento no deja ninguna sesión válida cuando ambos terminan (test que fuerza ese orden, sin depender de tiempos)",
+        "Lo mismo al cambiar la contraseña desde Ajustes, y la sesión nueva de quien la cambia sigue abierta",
+        "Un login normal, con contraseña o con OIDC, funciona igual que ahora en la web y en la app",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 139,
+      "name": "signup-account-enumeration",
+      "phase": "11",
+      "title": "El registro cerrado no revela si un correo tiene cuenta",
+      "description": "Detectado en el spec de #125: POST /api/auth/sign-up/email responde 422 USER_ALREADY_EXISTS… si el correo ya tiene cuenta, también con DISABLE_SIGNUP=true, donde uno nuevo recibe 403. Con el registro cerrado, la respuesta debe ser la misma. Con el registro abierto, ocultarlo exigiría verificar los correos, porque el registro inicia sesión: el spec decide si basta con documentarlo. Va antes de #137.",
+      "acceptance": [
+        "Con DISABLE_SIGNUP=true, el registro responde el mismo estado y el mismo cuerpo exista o no la cuenta (test), sin una diferencia de tiempo que lo revele",
+        "El primer registro y el registro abierto siguen funcionando como ahora",
+        "docs/self-hosting.md explica qué revela el registro abierto y recomienda DISABLE_SIGNUP en instancias públicas",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
       "status": "pending"
     }
   ]

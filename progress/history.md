@@ -1393,3 +1393,15 @@
 - **Sin probar:** un proveedor de correo real (pendiente antes de v0.6.0), los E2E, la imagen Docker (CI del PR) y TLS implícito de extremo a extremo (comprobado a mano con certificado autofirmado).
 - **Avisos aceptados:** un `554 1.2.3.4 …` se guarda como `SMTP 554 1.2.3`; la ruta de prueba sin sesión responde 401 sin límite (no envía nada); los emails de cuenta no se verifican (mitigado por el límite y `DISABLE_SIGNUP`).
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-22 — #125 password-reset-email
+
+- **Rama:** `feat/password-reset-email`. Gate 1 aprobado sin cambios al spec.
+- **Cambios:** «He olvidado mi contraseña» con los endpoints de Better Auth, solo con SMTP (sin él, 404). `apps/api/src/password-reset/` decide a quién se envía y lanza el correo sin esperarlo. Enlace propio `<BASE_URL>/reset-password#token=…`, de un solo uso y 1 hora; en la base solo queda el hash. Páginas `/forgot-password` y `/reset-password`, y `passwordReset` en `/api/public/auth-config`. Al restablecer se cierran todas las sesiones; desactivar una cuenta anula sus enlaces. Sin migración ni dependencias nuevas.
+- **Decisiones del humano (Gate 1):** las cuentas solo OIDC no reciben correo; 3 enlaces vigentes por cuenta, además del límite por IP; los tokens de API, el calendario y los enlaces públicos sobreviven; toda petición tarda al menos 300 ms; tras restablecer hay que iniciar sesión.
+- **Revisión:** APPROVED a la primera (`progress/review_password-reset-email.md`). El leader corrigió después los avisos de documentación (correos sin verificar en `docs/self-hosting.md` y el comentario de SMTP en `.env.example`).
+- **Tests:** api 1009, web 1276, shared 389, db 3, e2e unitarios 6, y el E2E nuevo `password-reset.spec.ts`. `pnpm harness --full` en verde, con 4 workers y un paquete a la vez.
+- **Sin probar:** un proveedor de correo real (pendiente antes de v0.6.0), la app en un dispositivo, el resto de los E2E y la imagen Docker (CI del PR).
+- **Avisos aceptados:** un login con la contraseña antigua lanzado entre 1 y 3 ms después del restablecimiento puede dejar una sesión viva (→ #138); dos enlaces distintos de la misma cuenta usados a la vez funcionan los dos.
+- **Backlog:** añadidas #138 `password-change-session-race` y #139 `signup-account-enumeration` (el registro cerrado revela si un correo tiene cuenta).
+- **Gate 2:** «merge» → PR.
