@@ -3,8 +3,9 @@ import { dataSource } from '@/lib/data-source';
 import { queryKeys } from '@/lib/query-keys';
 
 /**
- * Whether the server offers sign-in with an OIDC provider, and its name. Always refetched (`staleTime: 0`):
- * the server can turn OIDC on, or get its provider back, without the app restarting.
+ * Whether the server offers sign-in with an OIDC provider, and its name, and whether it can reset passwords.
+ * Always refetched (`staleTime: 0`): the server can turn OIDC on, or get its provider back, without the app
+ * restarting.
  */
 export const authConfigQuery = queryOptions({
   queryKey: queryKeys.authConfig,

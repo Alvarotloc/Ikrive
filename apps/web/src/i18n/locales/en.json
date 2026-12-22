@@ -61,6 +61,25 @@
       "flow_expired": "The sign-in expired or was opened in another browser. Try again.",
       "provider_unavailable": "The sign-in provider is not available right now. Try again later.",
       "provider_error": "Sign-in with the provider could not be completed. Try again."
+    },
+    "forgot": {
+      "link": "I forgot my password",
+      "title": "Reset password",
+      "subtitle": "We will email you a link to choose a new one.",
+      "submit": "Send link",
+      "sent": "If there is an account with a password for that email, you will receive a link to choose a new one. It expires in 1 hour. If it does not arrive, check your spam folder. You can have up to 3 links at a time.",
+      "backToLogin": "Back to log in",
+      "unavailable": "This server cannot send emails. Ask its administrator for help.",
+      "tooManyAttempts": "Too many attempts. Wait a minute and try again.",
+      "error": "Something went wrong. Try again."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "subtitle": "To get back into your Ikrive account.",
+      "submit": "Save password",
+      "invalidLink": "The link is not valid or has expired. Request a new one.",
+      "requestNew": "Request a new link",
+      "changed": "Password changed. Sign in with the new one."
     }
   },
   "dashboard": {

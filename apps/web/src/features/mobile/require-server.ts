@@ -5,7 +5,7 @@ import { getServerUrl } from '@/lib/server';
 import { activateLocalDataSource } from './local-mode';
 
 /**
- * `beforeLoad` of `/login` and `/register`, before anything asks the API. In local mode there is no
+ * `beforeLoad` of `/login`, `/register`, `/forgot-password` and `/reset-password`, before anything asks the API. In local mode there is no
  * account: they go to the dashboard. The native app without a saved server has no API to ask (its own
  * origin is the APK), so it goes to `/welcome`.
  */
