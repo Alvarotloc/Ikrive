@@ -21,6 +21,8 @@ Al abrir la app, elige **Mi servidor** y escribe la dirección de tu instancia, 
 
 Si tu servidor tiene configurado el inicio de sesión con OIDC (SSO), el login muestra también el botón **Entrar con** tu proveedor: se abre en el navegador del sistema y vuelves a la app con **Abrir la app**. Configuración en [Inicio de sesión con OIDC](self-hosting.md#inicio-de-sesión-con-oidc-sso).
 
+Si tu servidor puede enviar correo, el login ofrece también **He olvidado mi contraseña**. El enlace que recibes se abre en el navegador, no en la app: elige allí la contraseña nueva y vuelve a la app para iniciar sesión con ella. Detalles en [Recuperar la contraseña](self-hosting.md#recuperar-la-contraseña).
+
 ### CORS: `TRUSTED_ORIGINS`
 
 La app de Android se sirve desde el origen `https://localhost` y llama a tu servidor con CORS. El servidor solo le responde si ese origen está en [`TRUSTED_ORIGINS`](self-hosting.md#variables-de-entorno). El valor por defecto ya lo incluye:
