@@ -82,12 +82,13 @@ function readRefuel(record: CsvRecord, context: CsvValueContext, warnings: CsvRo
   const odometer = readOdometer(cell(record, 0), context, warnings);
   const slots = presentSlots(record);
   const electric = slots.filter((start) => isElectric(cell(record, start)));
+  const energy = electric.length > 0 ? ('electricity' as const) : undefined;
   if (electric.length > 0 && electric.length < slots.length) {
     throw new CsvCellError('mixed_fuel_units', 'quantity');
   }
   if (slots.length <= 1) {
     const start = slots[0] ?? FUEL_SLOTS[0];
-    return {
+    const input = {
       date,
       odometer,
       quantity: readNumber(cell(record, start + 3), context, 'quantity'),
@@ -95,6 +96,7 @@ function readRefuel(record: CsvRecord, context: CsvValueContext, warnings: CsvRo
       pricePerUnit: readNumber(cell(record, start + 1), context, 'pricePerUnit'),
       fullTank: readBoolean(cell(record, start + 4), 'fullTank'),
     };
+    return { input, energy };
   }
   let quantity = 0;
   let totalPrice = 0;
@@ -117,7 +119,7 @@ function readRefuel(record: CsvRecord, context: CsvValueContext, warnings: CsvRo
     quantity: Math.round(quantity * 1000) / 1000,
     totalPrice: Math.round(totalPrice * 100) / 100,
   };
-  return { date, odometer, ...merged, ...resolveFuelPrices(merged), fullTank };
+  return { input: { date, odometer, ...merged, ...resolveFuelPrices(merged), fullTank }, energy };
 }
 
 export const drivvoAdapter: CsvAdapter = {
@@ -174,12 +176,13 @@ export const drivvoAdapter: CsvAdapter = {
         }
         attemptRow(record.line, output.errors, () => {
           const warnings: CsvRowWarning[] = [];
-          const input = readRefuel(record, context, warnings);
+          const { input, energy } = readRefuel(record, context, warnings);
           output.drafts.push({
             sourceRow: record.line,
             sourceId: null,
             kind: 'fuel',
             input,
+            ...(energy ? { energy } : {}),
             warnings,
             dropped: { notes: cell(record, NOTES) !== '', station: cell(record, STATION) !== '' },
           });

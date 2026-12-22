@@ -11,6 +11,10 @@ export type VolumeUnit = (typeof VOLUME_UNITS)[number];
 export const FUEL_QUANTITY_UNITS = ['l', 'gal', 'kwh'] as const;
 export type FuelQuantityUnit = (typeof FUEL_QUANTITY_UNITS)[number];
 
+/** What a fuel log refills: a volume of fuel or a charge in kWh. */
+export const FUEL_ENERGIES = ['fuel', 'electricity'] as const;
+export type FuelEnergy = (typeof FUEL_ENERGIES)[number];
+
 export const LOCALES = ['es', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
 

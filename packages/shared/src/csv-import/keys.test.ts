@@ -5,6 +5,7 @@ import { parseCsvImport } from './parse';
 const fuel = {
   date: '2025-01-10',
   odometer: 10000,
+  energy: 'fuel' as const,
   quantity: 40.5,
   totalPrice: 60.75,
   pricePerUnit: 1.5,
@@ -86,6 +87,13 @@ describe('csvRowKey', () => {
         format,
       ).toEqual(['maintenance|2025-01-01|100|revision|']);
     }
+  });
+
+  it('ignores the energy of a refuel', () => {
+    // A charge imported as fuel by an older version still matches the row of the file.
+    expect(csvRowKey({ kind: 'fuel', data: { ...fuel, energy: 'electricity' } })).toBe(
+      csvRowKey({ kind: 'fuel', data: fuel }),
+    );
   });
 
   it('ignores price per unit and category in the key', () => {

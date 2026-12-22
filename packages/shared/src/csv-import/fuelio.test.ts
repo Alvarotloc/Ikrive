@@ -31,6 +31,7 @@ describe('fuelio', () => {
         data: {
           date: '2025-01-10',
           odometer: 10000,
+          energy: 'fuel',
           quantity: 40.5,
           totalPrice: 60.75,
           pricePerUnit: 1.5,
@@ -46,6 +47,7 @@ describe('fuelio', () => {
         data: {
           date: '2025-02-14',
           odometer: 10651,
+          energy: 'fuel',
           quantity: 35.25,
           totalPrice: 52.17,
           pricePerUnit: 1.48,

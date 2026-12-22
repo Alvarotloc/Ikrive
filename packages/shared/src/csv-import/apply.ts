@@ -5,7 +5,7 @@ import type { CreateExpense, Expense } from '../schemas/expenses';
 import type { CreateFuelLog } from '../schemas/fuel-logs';
 import type { CreateMaintenanceRecord } from '../schemas/maintenance';
 import { csvRowKey } from './keys';
-import type { CsvImportResult, CsvRow, CsvSourceUnits } from './types';
+import type { CsvFuelLog, CsvImportResult, CsvRow, CsvSourceUnits } from './types';
 
 /**
  * Decodes the bytes of a CSV as UTF-8 and strips the BOM. Invalid bytes become U+FFFD and set
@@ -51,7 +51,7 @@ function storedKeys(existing: CsvImportExisting): Set<string> {
   // `csvRowKey` only reads the fields picked in `CsvImportExisting`.
   return new Set([
     ...existing.readings.map(({ date, value }) => csvRowKey({ kind: 'odometer', data: { date, value } })),
-    ...existing.fuelLogs.map((log) => csvRowKey({ kind: 'fuel', data: log as CreateFuelLog })),
+    ...existing.fuelLogs.map((log) => csvRowKey({ kind: 'fuel', data: log as CsvFuelLog })),
     ...existing.maintenance.map((record) =>
       csvRowKey({ kind: 'maintenance', data: record as CreateMaintenanceRecord }),
     ),

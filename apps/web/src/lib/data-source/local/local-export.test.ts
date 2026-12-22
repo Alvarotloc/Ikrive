@@ -104,6 +104,24 @@ async function seed() {
 const exportedFields = ({ vehicleId: _vehicleId, status: _status, ...fields }: VehicleDocument) => fields;
 
 describe('local data export', () => {
+  it('exports the energy of each fuel log', async () => {
+    const vehicle = await local.vehicles.create({ make: 'Seat', model: 'León', fuelType: 'plugin_hybrid' });
+    const log = { odometer: 1000, quantity: 10, totalPrice: 20 };
+    await local.fuelLogs.create(vehicle.id, { ...log, date: '2024-02-01' });
+    await local.fuelLogs.create(vehicle.id, { ...log, date: '2024-02-02', energy: 'electricity' });
+
+    const { document } = await unzip((await exportBlob()).blob);
+
+    expect(document.formatVersion).toBe(1);
+    const parsed = dataExportSchema.parse(document);
+    for (const { vehicles } of [document, parsed]) {
+      expect(vehicles[0]?.fuelLogs.map(({ date, energy }) => [date, energy])).toEqual([
+        ['2024-02-01', 'fuel'],
+        ['2024-02-02', 'electricity'],
+      ]);
+    }
+  });
+
   it('exports a zip whose data.json satisfies dataExportSchema', async () => {
     await local.settings.update({ currency: 'USD', distanceUnit: 'mi' });
     const { vehicle, empty, schedule, record, pdf, jpeg } = await seed();

@@ -134,6 +134,13 @@
       "when": 1797345807132,
       "tag": "0018_recurring_expenses",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797949579450,
+      "tag": "0019_fuel_log_energy",
+      "breakpoints": true
     }
   ]
 }

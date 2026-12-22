@@ -16,14 +16,16 @@ export function localStats(db: LocalDb): DataSource['stats'] {
       const maintenance = await listMaintenanceRecords(db, vehicleId);
       const expenses = await listExpenses(db, vehicleId);
       return computeVehicleStats({
+        fuelType: vehicle.fuelType,
         purchasePrice: vehicle.purchasePrice,
         readings: readings.map(({ date, value }) => ({ date, value })),
         // Listed newest first; reversed, same-day refuels keep their creation order.
         fuelLogs: fuelLogs
           .reverse()
-          .map(({ date, odometer, quantity, totalPrice, fullTank, missedPrevious }) => ({
+          .map(({ date, odometer, energy, quantity, totalPrice, fullTank, missedPrevious }) => ({
             date,
             odometer,
+            energy,
             quantity,
             totalPrice,
             fullTank,

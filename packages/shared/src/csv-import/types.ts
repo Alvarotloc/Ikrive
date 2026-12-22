@@ -1,4 +1,4 @@
-import type { DistanceUnit, FuelQuantityUnit } from '../enums';
+import type { DistanceUnit, FuelEnergy, FuelQuantityUnit } from '../enums';
 import type { CreateExpense } from '../schemas/expenses';
 import type { CreateFuelLog } from '../schemas/fuel-logs';
 import type { CreateMaintenanceRecord } from '../schemas/maintenance';
@@ -38,8 +38,11 @@ export type CsvGenericMapping = {
 };
 
 export interface CsvImportOptions {
-  /** Units of the vehicle: `quantity` comes from `fuelQuantityUnit(fuelType, volumeUnit)`. */
-  target: { distance: DistanceUnit; quantity: FuelQuantityUnit };
+  /**
+   * Units of the vehicle, from `csvImportTarget`. `charges`: it is a plug-in hybrid, so its refuels may
+   * also be charges in kWh.
+   */
+  target: { distance: DistanceUnit; quantity: FuelQuantityUnit; charges?: boolean };
   dateFormat?: CsvDateFormat;
   decimalSeparator?: CsvDecimalSeparator;
   /** Overrides the units detected in the file. */
@@ -58,9 +61,12 @@ interface CsvRowBase {
   warnings: CsvRowWarning[];
 }
 
+/** The parser always sets the energy: the database would take a missing one as fuel. */
+export type CsvFuelLog = CreateFuelLog & { energy: FuelEnergy };
+
 export type CsvRow =
   | (CsvRowBase & { kind: 'odometer'; data: CreateOdometerReading })
-  | (CsvRowBase & { kind: 'fuel'; data: CreateFuelLog })
+  | (CsvRowBase & { kind: 'fuel'; data: CsvFuelLog })
   | (CsvRowBase & { kind: 'maintenance'; data: CreateMaintenanceRecord })
   | (CsvRowBase & { kind: 'expense'; data: CreateExpense });
 
@@ -126,6 +132,8 @@ export interface CsvDraftRow {
   sourceId: string | null;
   kind: CsvRowKind;
   input: Record<string, unknown>;
+  /** Refuels whose source tells that they are charges; only used in a plug-in hybrid. */
+  energy?: 'electricity';
   warnings: CsvRowWarning[];
   dropped: { notes: boolean; station: boolean };
 }

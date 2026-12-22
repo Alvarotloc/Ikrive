@@ -3,6 +3,8 @@ import {
   type CreateOdometerReading,
   type CreateVehicle,
   canDeleteOdometerReading,
+  type FuelType,
+  fuelTypeChange,
   initialOdometerReading,
   type OdometerReading,
   odometerConflictMessage,
@@ -13,7 +15,7 @@ import {
   validateOdometerWrite,
   vehicleStatus,
 } from '@ikrive/shared';
-import { BadRequestError, ConflictError, NotFoundError } from '../../lib/errors';
+import { AppError, BadRequestError, ConflictError, NotFoundError } from '../../lib/errors';
 import { toWebpPhoto } from '../../lib/images';
 import type { FileStorage } from '../../lib/storage';
 import type { AttachmentsRepository } from '../attachments/repository';
@@ -60,6 +62,16 @@ export function createVehiclesService({ repo, storage, settings, attachments }: 
     return vehicle;
   };
 
+  /** What the new fuel type does to the fuel logs; a 400 when it does not admit those of a plug-in hybrid. */
+  const checkFuelTypeChange = (vehicle: VehicleRow, fuelType: FuelType | undefined) => {
+    if (fuelType === undefined || fuelType === vehicle.fuelType) return { kind: 'keep' } as const;
+    const change = fuelTypeChange(vehicle.fuelType, fuelType, repo.listFuelEnergies(vehicle.id));
+    if (change.kind === 'rejected') {
+      throw new AppError(400, 'Validation failed', change.issue.message, [change.issue]);
+    }
+    return change;
+  };
+
   const today = (userId: string) => todayIn(settings.get(userId).timezone);
 
   return {
@@ -81,7 +93,13 @@ export function createVehiclesService({ repo, storage, settings, attachments }: 
       const current = requireOwned(userId, id);
       const { archived, ...changes } = input;
       const archivedAt = archivedAtAfterUpdate(current.archivedAt, archived, new Date());
-      return toDto(repo.update(id, { ...changes, archivedAt }));
+      const fuelChange = checkFuelTypeChange(current, changes.fuelType);
+      const values = { ...changes, archivedAt };
+      return toDto(
+        fuelChange.kind === 'relabel'
+          ? repo.updateRelabellingFuelLogs(id, values, fuelChange.energy)
+          : repo.update(id, values),
+      );
     },
 
     /** Deletes the vehicle with the attachments of its records and documents: rows first, files afterwards. */

@@ -373,6 +373,61 @@ describe('local CSV import', () => {
     });
   });
 
+  describe('energy of the refuels', () => {
+    const DRIVVO = [
+      '##Refuelling',
+      Array.from({ length: 21 }, (_, index) => `C${index}`).join(','),
+      '100,2025-01-01,Gasoline,1.5,60,40,Yes,,,,,,,,,,,,,,',
+      '200,2025-01-05,Electricity,0.2,2.5,12.5,Yes,,,,,,,,,,,,,,',
+    ].join('\n');
+    const LUBELOGGER = 'Date,Odometer,FuelConsumed,Cost\n2025-02-01,300,10,2\n2025-02-05,400,11,2.2\n';
+    const energies = () =>
+      db
+        .select({ odometer: fuelLogs.odometer, energy: fuelLogs.energy, quantity: fuelLogs.quantity })
+        .from(fuelLogs)
+        .orderBy(asc(fuelLogs.odometer))
+        .all();
+
+    it('imports charges into a plug-in hybrid', async () => {
+      const { id } = await local.vehicles.create({ make: 'Seat', model: 'León', fuelType: 'plugin_hybrid' });
+      const kwh = { sourceUnits: { quantity: 'kwh' } } as const;
+
+      const drivvo = await local.csvImport.import(id, csvFile(DRIVVO));
+      const charges = await local.csvImport.import(id, csvFile(LUBELOGGER), kwh);
+
+      expect(drivvo).toMatchObject({ created: { fuel: 2 }, errors: [] });
+      expect(charges).toMatchObject({ created: { fuel: 2 }, errors: [] });
+      expect(await energies()).toEqual([
+        { odometer: 100, energy: 'fuel', quantity: 40 },
+        { odometer: 200, energy: 'electricity', quantity: 12.5 },
+        { odometer: 300, energy: 'electricity', quantity: 10 },
+        { odometer: 400, energy: 'electricity', quantity: 11 },
+      ]);
+
+      // As a version without energies would have stored them.
+      await db.update(fuelLogs).set({ energy: 'fuel' }).where(eq(fuelLogs.odometer, 200));
+      const stored = await energies();
+      for (const again of [
+        await local.csvImport.import(id, csvFile(DRIVVO)),
+        await local.csvImport.import(id, csvFile(LUBELOGGER), kwh),
+      ]) {
+        expect(again).toMatchObject({ created: { fuel: 0 }, duplicates: 2 });
+      }
+      expect(await energies()).toEqual(stored);
+    });
+
+    it('imports refuels of an electric vehicle as electricity', async () => {
+      const { id } = await local.vehicles.create({ make: 'Seat', model: 'Born', fuelType: 'electric' });
+
+      await local.csvImport.import(id, csvFile(LUBELOGGER));
+
+      expect(await energies()).toEqual([
+        { odometer: 300, energy: 'electricity', quantity: 10 },
+        { odometer: 400, energy: 'electricity', quantity: 11 },
+      ]);
+    });
+  });
+
   describe('same result after the speed-up', () => {
     const SNAPSHOT = '__snapshots__/csv-import-equivalence.json';
     const dataset = equivalenceDataset();

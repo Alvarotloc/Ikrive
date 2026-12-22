@@ -1406,3 +1406,15 @@
 - **Avisos aceptados:** un login con la contraseña antigua lanzado entre 1 y 3 ms después del restablecimiento puede dejar una sesión viva (→ #138); dos enlaces distintos de la misma cuenta usados a la vez funcionan los dos.
 - **Backlog:** añadidas #138 `password-change-session-race` y #139 `signup-account-enumeration` (el registro cerrado revela si un correo tiene cuenta).
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-22 — #127 plug-in-hybrid-api
+
+- **Rama:** `feat/plug-in-hybrid-api`. Gate 1 aprobado sin cambios al spec.
+- **Cambios:** cada repostaje guarda su `energy` (`fuel` o `electricity`); solo un `plugin_hybrid` admite ambas y el resto responde 400. Migración `0019_fuel_log_energy`: los repostajes de los eléctricos pasan a `electricity` y los demás quedan como `fuel`. `byEnergy` en las estadísticas (consumo, tramos, gasto y coste por km de cada energía); los totales `fuel` incluyen las cargas. El zip sigue en `formatVersion` 1 y uno antiguo toma la energía por defecto del vehículo. En CSV, las filas de Drivvo solo eléctricas y `sourceUnits.quantity: 'kwh'` entran como cargas en un PHEV. API y modo local comparten las reglas de `packages/shared`.
+- **Decisiones del humano (Gate 1):** entre tipos que no son PHEV se reetiquetan los repostajes, como antes; salir de un PHEV con repostajes no admitidos da 400; los consumos se miden sobre todos los km entre llenos de cada energía; las filas mixtas de Drivvo se siguen rechazando.
+- **Revisión:** APPROVED a la primera (`progress/review_plug-in-hybrid-api.md`).
+- **Tests:** api 1032, web 1283, shared 420, db 3, e2e unitarios 6. `pnpm harness --full` en verde, con 4 workers y un paquete a la vez.
+- **Sin probar:** los E2E y la imagen Docker (CI del PR) y el APK (previsto en #137).
+- **Avisos aceptados:** hasta #128 la web muestra las cargas en litros y un error genérico al salir de PHEV: no publicar una versión entre #127 y #128. Los kWh ya apuntados como litros en un PHEV quedan como combustible y se corrigen con un PATCH de `energy`.
+- **Posibles features:** cargas gratuitas (hoy el precio debe ser mayor que 0) y cargas sin odómetro.
+- **Gate 2:** «merge» → PR.

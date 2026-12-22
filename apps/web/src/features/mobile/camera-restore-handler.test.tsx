@@ -109,6 +109,7 @@ const documentDraft: DocumentFormInput = {
 const stats: VehicleStats = {
   distance: { driven: null, perYear: null, perMonth: null },
   consumption: { average: null },
+  byEnergy: null,
   costPerDistance: { fuel: null, maintenance: null, expenses: null, total: null },
   spending: {
     purchase: null,

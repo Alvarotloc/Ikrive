@@ -1,4 +1,4 @@
-import { type CsvImportRequest, type CsvImportSummary, fuelQuantityUnit, todayIn } from '@ikrive/shared';
+import { type CsvImportRequest, type CsvImportSummary, csvImportTarget, todayIn } from '@ikrive/shared';
 import {
   csvImportProblemErrors,
   csvImportSummary,
@@ -52,7 +52,7 @@ export function createCsvImportService({
       const { dryRun, ...parserOptions } = options;
       const result = parseCsvImport(text, {
         ...parserOptions,
-        target: { distance: distanceUnit, quantity: fuelQuantityUnit(vehicle.fuelType, volumeUnit) },
+        target: csvImportTarget(vehicle.fuelType, { distanceUnit, volumeUnit }),
       });
       if (result.status !== 'parsed') {
         throw new BadRequestError('The CSV cannot be imported', csvImportProblemErrors(result));

@@ -1,10 +1,11 @@
-import type { ReadingChange } from '@ikrive/shared';
+import type { FuelEnergy, ReadingChange } from '@ikrive/shared';
 import { and, desc, eq } from 'drizzle-orm';
 import type { Db } from '../../db/client';
 import { fuelLogs, odometerReadings } from '../../db/schema';
 
 export type FuelLogRow = typeof fuelLogs.$inferSelect;
-export type NewFuelLogRow = typeof fuelLogs.$inferInsert;
+/** With its energy: the column's default would store a charge as fuel. */
+export type NewFuelLogRow = typeof fuelLogs.$inferInsert & { energy: FuelEnergy };
 
 /** Odometer point written as the log's linked `fuel` reading. */
 export interface FuelReading {

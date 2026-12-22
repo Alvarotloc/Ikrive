@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { detectCsvFormat } from './detect';
 import { parseCsvImport } from './parse';
+import type { CsvImportOptions } from './types';
 
 const text = readFileSync(new URL('./fixtures/drivvo.csv', import.meta.url), 'utf8');
 const target = { distance: 'km', quantity: 'l' } as const;
@@ -22,6 +23,7 @@ describe('drivvo', () => {
         data: {
           date: '2025-01-05',
           odometer: 20000,
+          energy: 'fuel',
           quantity: 40,
           totalPrice: 60,
           pricePerUnit: 1.5,
@@ -35,6 +37,7 @@ describe('drivvo', () => {
         data: {
           date: '2025-02-10',
           odometer: 20500,
+          energy: 'fuel',
           quantity: 40,
           totalPrice: 46,
           pricePerUnit: 1.15,
@@ -263,6 +266,37 @@ describe('drivvo', () => {
     if (result.status !== 'parsed') throw new Error(result.status);
     expect(result.errors).toEqual([{ row: 3, code: 'mixed_fuel_units', field: 'quantity' }]);
     expect(result.rows.map((row) => row.sourceRow)).toEqual([4]);
+  });
+
+  it('reads electric rows as charges in a plug-in hybrid', () => {
+    const rows = [
+      '100,2025-01-01,Gasoline,2,20,10,Yes,,,,,,,,,,,,,,',
+      '200,2025-01-02,Electricidad,0.2,2,10,Yes,,,,,,,,,,,,,,',
+      // Two electric slots are merged into one charge.
+      '300,2025-01-03,Electric,0.2,2,10,Yes,kWh,0.4,2,5,No,,,,,,,,,',
+      '400,2025-01-04,Gasoline,2,20,10,Yes,Electricity,0.3,3,10,Yes,,,,,,,,,',
+    ];
+    const energies = (options: CsvImportOptions) => {
+      const result = parseCsvImport(withRow(rows.join('\n')), options);
+      if (result.status !== 'parsed') throw new Error(result.status);
+      expect(result.errors).toEqual([{ row: 6, code: 'mixed_fuel_units', field: 'quantity' }]);
+      return result.rows.map((row) =>
+        row.kind === 'fuel' ? [row.sourceRow, row.data.energy, row.data.quantity] : [],
+      );
+    };
+    expect(energies({ target: { ...target, charges: true } })).toEqual([
+      [3, 'fuel', 10],
+      [4, 'electricity', 10],
+      [5, 'electricity', 15],
+    ]);
+    // In a gasoline car they are still imported as any other refuel.
+    for (const gasoline of [target, { ...target, charges: false }]) {
+      expect(energies({ target: gasoline })).toEqual([
+        [3, 'fuel', 10],
+        [4, 'fuel', 10],
+        [5, 'fuel', 15],
+      ]);
+    }
   });
 
   describe.each(['constructor', '__proto__'])('a section named %s', (name) => {

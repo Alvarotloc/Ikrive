@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { validateOdometerWrite } from '../domain/odometer-writes';
 import { csvImportSummarySchema } from '../schemas/csv-import';
-import type { CreateFuelLog } from '../schemas/fuel-logs';
 import {
   type CsvImportExisting,
   type CsvImportPlan,
@@ -13,7 +12,7 @@ import {
 } from './apply';
 import { csvRowKey } from './keys';
 import { parseCsvImport } from './parse';
-import type { CsvImportResult, CsvRow } from './types';
+import type { CsvFuelLog, CsvImportResult, CsvRow } from './types';
 
 const TODAY = '2025-06-30';
 const target = { distance: 'km', quantity: 'l' } as const;
@@ -26,6 +25,7 @@ const fuel = (sourceRow: number, date: string, odometer: number, quantity = 40, 
   const data = {
     date,
     odometer,
+    energy: 'fuel' as const,
     quantity,
     totalPrice,
     pricePerUnit: totalPrice / quantity,
@@ -243,7 +243,7 @@ describe('planCsvImport', () => {
 function referencePlan(rows: readonly CsvRow[], existing: CsvImportExisting, today: string): CsvImportPlan {
   const seen = new Set([
     ...existing.readings.map(({ date, value }) => csvRowKey({ kind: 'odometer', data: { date, value } })),
-    ...existing.fuelLogs.map((log) => csvRowKey({ kind: 'fuel', data: log as CreateFuelLog })),
+    ...existing.fuelLogs.map((log) => csvRowKey({ kind: 'fuel', data: log as CsvFuelLog })),
   ]);
   const readings = [...existing.readings];
   const plan: CsvImportPlan = { accepted: [], duplicates: 0, rejected: [] };

@@ -29,6 +29,7 @@ const imperial = {
 const withData: VehicleStats = {
   distance: { driven: 12_000, perYear: 14_600, perMonth: 1_217 },
   consumption: { average: 6.54 },
+  byEnergy: null,
   costPerDistance: { fuel: 0.085, maintenance: 0.0412, expenses: 0.0453, total: 0.1715 },
   spending: {
     purchase: 18_000,
@@ -121,6 +122,7 @@ const mediumHistory: VehicleStats = {
 const withoutData: VehicleStats = {
   distance: { driven: null, perYear: null, perMonth: null },
   consumption: { average: null },
+  byEnergy: null,
   costPerDistance: { fuel: null, maintenance: null, expenses: null, total: null },
   spending: {
     purchase: 18_000,

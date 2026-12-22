@@ -1,7 +1,10 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import type { FuelEnergy, FuelType } from '@ikrive/shared';
+import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
+import { fuelLogs, vehicles } from '../src/db/schema';
 import { isSupportedPhoto } from '../src/lib/images';
 import { createTestApp, incompleteMultipart, signUp } from './helpers';
 
@@ -341,4 +344,98 @@ describe('vehicles', () => {
     const intact = await app.inject({ method: 'GET', url: base, headers: { cookie: owner.cookie } });
     expect(intact.json()).toMatchObject({ make: 'Seat', odometer: { value: 1_000 } });
   });
+});
+
+describe('fuel type change with fuel logs', () => {
+  /** A vehicle with one log per energy, and how to change it and read what is stored. */
+  async function setup(fuelType: FuelType, energies: FuelEnergy[]) {
+    const { app, db } = await createTestApp();
+    const { cookie } = await signUp(app);
+    const vehicle = await createVehicle(app, cookie, { ...leon, fuelType });
+    const url = `/api/vehicles/${vehicle.id}`;
+    for (const [index, energy] of energies.entries()) {
+      const response = await app.inject({
+        method: 'POST',
+        url: `${url}/fuel-logs`,
+        headers: { cookie },
+        payload: {
+          date: `2025-01-0${index + 1}`,
+          odometer: 1_000 + index,
+          energy,
+          quantity: 40.5,
+          totalPrice: 60,
+          pricePerUnit: 1.499,
+        },
+      });
+      expect(response.statusCode, response.body).toBe(201);
+    }
+    return {
+      patch: (payload: Record<string, unknown>) =>
+        app.inject({ method: 'PATCH', url, headers: { cookie }, payload }),
+      logs: () => db.select().from(fuelLogs).where(eq(fuelLogs.vehicleId, vehicle.id)).all(),
+      vehicle: () => db.select().from(vehicles).where(eq(vehicles.id, vehicle.id)).get(),
+    };
+  }
+
+  it.each<[FuelType, FuelType, FuelEnergy[]]>([
+    ['gasoline', 'diesel', ['fuel', 'fuel']],
+    ['electric', 'plugin_hybrid', ['electricity', 'electricity']],
+    ['gasoline', 'plugin_hybrid', ['fuel']],
+    ['plugin_hybrid', 'gasoline', ['fuel', 'fuel']],
+    ['plugin_hybrid', 'electric', ['electricity']],
+    ['plugin_hybrid', 'electric', []],
+  ])('keeps the logs when the new type admits them: %s to %s with %j', async (from, to, energies) => {
+    const { patch, logs } = await setup(from, energies);
+    const before = logs();
+    expect(before.map((log) => log.energy)).toEqual(energies);
+
+    const response = await patch({ fuelType: to });
+
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.json().fuelType).toBe(to);
+    expect(logs()).toEqual(before);
+  });
+
+  it('relabels the logs between types with one energy', async () => {
+    const { patch, logs, vehicle } = await setup('gasoline', ['fuel', 'fuel']);
+    const before = logs();
+    const relabelled = (energy: FuelEnergy) =>
+      before.map((log) => ({ ...log, energy, updatedAt: expect.any(Date) }));
+
+    const electric = await patch({ fuelType: 'electric', model: 'Born' });
+
+    expect(electric.statusCode, electric.body).toBe(200);
+    expect(vehicle()).toMatchObject({ fuelType: 'electric', model: 'Born' });
+    expect(logs()).toEqual(relabelled('electricity'));
+
+    expect((await patch({ fuelType: 'gasoline' })).statusCode).toBe(200);
+    expect(vehicle()).toMatchObject({ fuelType: 'gasoline', model: 'Born' });
+    expect(logs()).toEqual(relabelled('fuel'));
+  });
+
+  it.each<[FuelType, FuelEnergy[]]>([
+    ['gasoline', ['fuel', 'electricity']],
+    ['gasoline', ['electricity']],
+    ['electric', ['fuel', 'electricity']],
+  ])(
+    'rejects leaving plug-in hybrid with logs the new type does not admit: to %s with %j',
+    async (to, energies) => {
+      const { patch, logs, vehicle } = await setup('plugin_hybrid', energies);
+      const before = { logs: logs(), vehicle: vehicle() };
+
+      const response = await patch({ fuelType: to, model: 'Otro', archived: true });
+
+      expect(response.statusCode, response.body).toBe(400);
+      expect(response.headers['content-type']).toContain('application/problem+json');
+      expect(response.json()).toMatchObject({
+        title: 'Validation failed',
+        errors: [{ path: 'fuelType', message: expect.any(String) }],
+      });
+      expect({ logs: logs(), vehicle: vehicle() }).toEqual(before);
+
+      // The rest of the vehicle can still be edited, also sending its current type.
+      expect((await patch({ fuelType: 'plugin_hybrid', model: 'Otro' })).statusCode).toBe(200);
+      expect(logs()).toEqual(before.logs);
+    },
+  );
 });

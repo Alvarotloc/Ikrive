@@ -1,5 +1,5 @@
 import { expenses, fuelLogs, maintenanceRecords, odometerReadings } from '@ikrive/db/schema';
-import { CSV_IMPORT_MAX_BYTES, csvImportRequestSchema, fuelQuantityUnit, todayIn } from '@ikrive/shared';
+import { CSV_IMPORT_MAX_BYTES, csvImportRequestSchema, csvImportTarget, todayIn } from '@ikrive/shared';
 import {
   type CsvRow,
   csvImportProblemErrors,
@@ -13,7 +13,7 @@ import type { DataSource } from '../types';
 import type { LocalDb, LocalTx } from './database';
 import { listExpenses } from './expenses';
 import { fileBytes } from './files';
-import { listFuelLogs } from './fuel-logs';
+import { listFuelLogs, type NewFuelLogRow } from './fuel-logs';
 import { listMaintenanceRecords } from './maintenance';
 import { parseInput, problem } from './problems';
 import { settingsRow } from './settings';
@@ -40,7 +40,7 @@ async function insertInBatches<T>(
  */
 async function applyRows(tx: LocalTx, vehicleId: string, rows: readonly CsvRow[]): Promise<void> {
   const readings: (typeof odometerReadings.$inferInsert)[] = [];
-  const logs: (typeof fuelLogs.$inferInsert)[] = [];
+  const logs: NewFuelLogRow[] = [];
   const records: (typeof maintenanceRecords.$inferInsert)[] = [];
   const costs: (typeof expenses.$inferInsert)[] = [];
   const reading = (date: string, value: number, source: 'manual' | 'fuel' | 'maintenance') => {
@@ -87,7 +87,7 @@ export function localCsvImport(db: LocalDb): DataSource['csvImport'] {
       const { text, replaced } = decodeCsv(await fileBytes(file));
       const result = parseCsvImport(text, {
         ...options,
-        target: { distance: distanceUnit, quantity: fuelQuantityUnit(vehicle.fuelType, volumeUnit) },
+        target: csvImportTarget(vehicle.fuelType, { distanceUnit, volumeUnit }),
       });
       if (result.status !== 'parsed') {
         throw problem(400, 'Bad Request', 'The CSV cannot be imported', csvImportProblemErrors(result));

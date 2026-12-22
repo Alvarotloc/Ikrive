@@ -22,6 +22,7 @@ describe('lubelogger', () => {
         {
           date: '2025-01-03',
           odometer: 30000,
+          energy: 'fuel',
           quantity: 38.2,
           totalPrice: 57.3,
           pricePerUnit: 1.5,
@@ -35,6 +36,7 @@ describe('lubelogger', () => {
         {
           date: '2025-01-20',
           odometer: 30480,
+          energy: 'fuel',
           quantity: 20,
           totalPrice: 30,
           pricePerUnit: 1.5,

@@ -1,6 +1,7 @@
 import { LOCAL_USER_ID } from '@ikrive/db';
 import {
   attachments,
+  fuelLogs,
   maintenanceRecords,
   odometerReadings,
   vehicleDocuments,
@@ -12,6 +13,8 @@ import {
   createOdometerReadingSchema,
   createVehicleSchema,
   detectPhotoFormat,
+  type FuelType,
+  fuelTypeChange,
   initialOdometerReading,
   type OdometerReading,
   odometerConflictMessage,
@@ -26,7 +29,7 @@ import { and, desc, eq, inArray, isNotNull, isNull, or, type SQL } from 'drizzle
 import type { DataSource } from '../types';
 import type { LocalDb } from './database';
 import { assertUploadSize, assertWebp, fileBytes, type LocalDeps, localPhotoUrl, removeFiles } from './files';
-import { badRequest, conflict, notFound, parseInput } from './problems';
+import { badRequest, conflict, notFound, parseInput, problem } from './problems';
 import { localToday } from './settings';
 
 export type VehicleRow = typeof vehicles.$inferSelect;
@@ -86,6 +89,23 @@ async function toDto(db: LocalDb, row: VehicleRow): Promise<Vehicle> {
   };
 }
 
+/** What the new fuel type does to the fuel logs; a 400 when it does not admit those of a plug-in hybrid. */
+async function checkFuelTypeChange(db: LocalDb, vehicle: VehicleRow, fuelType: FuelType | undefined) {
+  if (fuelType === undefined || fuelType === vehicle.fuelType) return { kind: 'keep' } as const;
+  const stored = await db
+    .selectDistinct({ energy: fuelLogs.energy })
+    .from(fuelLogs)
+    .where(eq(fuelLogs.vehicleId, vehicle.id))
+    .all();
+  const change = fuelTypeChange(
+    vehicle.fuelType,
+    fuelType,
+    stored.map(({ energy }) => energy),
+  );
+  if (change.kind === 'rejected') throw problem(400, 'Validation failed', undefined, [change.issue]);
+  return change;
+}
+
 const PHOTO_FOLDER = 'vehicles';
 
 /** `vehicles` of the local `DataSource`; the photo is recoded to WebP and kept in the local store. */
@@ -131,12 +151,18 @@ export function localVehicles(db: LocalDb, { files, images }: LocalDeps): DataSo
       const { archived, ...fields } = parseInput(updateVehicleSchema, changes);
       const current = await requireVehicle(db, id);
       const archivedAt = archivedAtAfterUpdate(current.archivedAt, archived, new Date());
-      const updated = await db
-        .update(vehicles)
-        .set({ ...fields, archivedAt })
-        .where(eq(vehicles.id, id))
-        .returning()
-        .get();
+      const fuelChange = await checkFuelTypeChange(db, current, fields.fuelType);
+      const updated = await db.transaction(async (tx) => {
+        if (fuelChange.kind === 'relabel') {
+          await tx.update(fuelLogs).set({ energy: fuelChange.energy }).where(eq(fuelLogs.vehicleId, id));
+        }
+        return tx
+          .update(vehicles)
+          .set({ ...fields, archivedAt })
+          .where(eq(vehicles.id, id))
+          .returning()
+          .get();
+      });
       return toDto(db, updated);
     },
 

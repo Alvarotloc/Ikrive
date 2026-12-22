@@ -9,10 +9,12 @@ import {
   DUPLICATE_IMPORT_PROBLEM_TYPE,
   dataExportSchema,
   dataImportSummarySchema,
+  type FuelEnergy,
+  type FuelType,
   photoExportPath,
 } from '@ikrive/shared';
 import { streamDataExportZip } from '@ikrive/shared/data-export-zip';
-import { and, count, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 import sharp from 'sharp';
 import { describe, expect, it, vi } from 'vitest';
@@ -1026,6 +1028,152 @@ describe('data import', () => {
       expect(job.created).toBe(2);
       const copies = bRows().filter((row) => row.title === 'Garaje' && row.recurrenceMonths === null);
       expect(copies.map((row) => row.date)).toEqual(['2026-12-15']);
+    });
+
+    describe('energy of the fuel logs', () => {
+      /** Two accounts, and how to add vehicles with fuel logs to the first one. */
+      async function energySetup() {
+        const { app, db, dataDir } = await createTestApp();
+        const a = await newUser(app, 'ada@example.com', 'Ada');
+        const b = await newUser(app, 'bob@example.com', 'Bob');
+        const add = async (model: string, fuelType: FuelType, energies: (FuelEnergy | undefined)[]) => {
+          const vehicle = await a.api.post('/api/vehicles', { make: 'Seat', model, fuelType });
+          for (const [index, energy] of energies.entries()) {
+            await a.api.post(`/api/vehicles/${vehicle.id}/fuel-logs`, {
+              date: `2025-03-0${index + 1}`,
+              odometer: 1000 + index,
+              energy,
+              quantity: 12.5 + index,
+              totalPrice: 20,
+              pricePerUnit: 1.599,
+            });
+          }
+          return `/api/vehicles/${vehicle.id}`;
+        };
+        /** What is stored for a user: `[energy, quantity, totalPrice, pricePerUnit]` per log, by model. */
+        const stored = (userId: string) => {
+          const byModel: Record<string, unknown[]> = {};
+          const rows = db
+            .select()
+            .from(fuelLogs)
+            .innerJoin(vehicles, eq(vehicles.id, fuelLogs.vehicleId))
+            .where(eq(vehicles.ownerId, userId))
+            .orderBy(asc(vehicles.model), asc(fuelLogs.date))
+            .all();
+          for (const { vehicles: vehicle, fuel_logs: log } of rows) {
+            byModel[vehicle.model] ??= [];
+            byModel[vehicle.model]?.push([log.energy, log.quantity, log.totalPrice, log.pricePerUnit]);
+          }
+          return byModel;
+        };
+        return { app, db, dataDir, a, b, add, stored };
+      }
+
+      it('round-trips the charges of a plug-in hybrid', async () => {
+        const { app, a, b, add, stored } = await energySetup();
+        await add('León', 'plugin_hybrid', ['fuel', 'electricity']);
+        const exported = await download(app, a.cookie);
+        expect(exported.document.formatVersion).toBe(1);
+        expect(exported.document.vehicles[0]?.fuelLogs.map((log) => log.energy)).toEqual([
+          'fuel',
+          'electricity',
+        ]);
+
+        const response = await upload(app, b.cookie, exported.zip);
+
+        expect(response.statusCode, response.body).toBe(201);
+        expect(stored(b.userId)).toEqual({
+          León: [
+            ['fuel', 12.5, 20, 1.599],
+            ['electricity', 13.5, 20, 1.599],
+          ],
+        });
+        const reexported = await download(app, b.cookie);
+        expect(normalize(reexported.document)).toEqual(normalize(exported.document));
+      });
+
+      it('imports a v1 zip without energy', async () => {
+        const { app, a, b, add, stored } = await energySetup();
+        await add('Combustion', 'gasoline', [undefined]);
+        await add('Electric', 'electric', [undefined, undefined]);
+        await add('Hybrid', 'plugin_hybrid', [undefined]);
+        const exported = await download(app, a.cookie);
+        // A document written before the energy existed: no `energy` key in its fuel logs.
+        const document = clone(exported.document);
+        const old = {
+          ...document,
+          vehicles: document.vehicles.map((vehicle) => ({
+            ...vehicle,
+            fuelLogs: vehicle.fuelLogs.map(({ energy: _energy, ...log }) => log),
+          })),
+        };
+        expect(JSON.stringify(old)).not.toContain('"energy"');
+
+        const response = await upload(app, b.cookie, await rezip(exported.entries, { document: old }));
+
+        expect(response.statusCode, response.body).toBe(201);
+        expect(stored(b.userId)).toEqual({
+          Combustion: [['fuel', 12.5, 20, 1.599]],
+          Electric: [
+            ['electricity', 12.5, 20, 1.599],
+            ['electricity', 13.5, 20, 1.599],
+          ],
+          Hybrid: [['fuel', 12.5, 20, 1.599]],
+        });
+      });
+
+      it('rejects an energy the vehicle does not admit', async () => {
+        const { app, db, dataDir, a, b, add } = await energySetup();
+        await add('León', 'gasoline', ['fuel', 'fuel']);
+        const exported = await download(app, a.cookie);
+        const document = clone(exported.document);
+        Object.assign(document.vehicles[0]?.fuelLogs[1] ?? {}, { energy: 'electricity' });
+        const before = snapshot(db, dataDir);
+
+        const response = await upload(app, b.cookie, await rezip(exported.entries, { document }));
+
+        expectRejected(response, 400, before, snapshot(db, dataDir));
+        expect(response.json().errors).toEqual([
+          { path: 'vehicles.0.fuelLogs.1.energy', message: expect.any(String) },
+        ]);
+      });
+
+      it('re-imports the export after changing the fuel type', async () => {
+        const { app, a, b, add, stored } = await energySetup();
+        for (const [from, to, energies] of [
+          ['gasoline', 'diesel', ['fuel', 'fuel']],
+          ['electric', 'plugin_hybrid', ['electricity', 'electricity']],
+          ['gasoline', 'plugin_hybrid', ['fuel']],
+          ['plugin_hybrid', 'gasoline', ['fuel', 'fuel']],
+          ['plugin_hybrid', 'electric', ['electricity']],
+          ['gasoline', 'electric', ['fuel', 'fuel']],
+          ['electric', 'gasoline', ['electricity']],
+        ] as const) {
+          await a.api.patch(await add(`${from} to ${to}`, from, [...energies]), { fuelType: to });
+        }
+        const exported = await download(app, a.cookie);
+
+        const response = await upload(app, b.cookie, exported.zip);
+
+        expect(response.statusCode, response.body).toBe(201);
+        expect(response.json()).toMatchObject({ vehicles: 7, fuelLogs: 11 });
+        expect(stored(b.userId)).toEqual(stored(a.userId));
+        const energiesOf = Object.fromEntries(
+          Object.entries(stored(b.userId)).map(([model, logs]) => [
+            model,
+            logs.map((log) => (log as unknown[])[0]),
+          ]),
+        );
+        expect(energiesOf).toEqual({
+          'gasoline to diesel': ['fuel', 'fuel'],
+          'electric to plugin_hybrid': ['electricity', 'electricity'],
+          'gasoline to plugin_hybrid': ['fuel'],
+          'plugin_hybrid to gasoline': ['fuel', 'fuel'],
+          'plugin_hybrid to electric': ['electricity'],
+          'gasoline to electric': ['electricity', 'electricity'],
+          'electric to gasoline': ['fuel'],
+        });
+      });
     });
 
     it('imports a v1 zip without recurrence fields', async () => {
