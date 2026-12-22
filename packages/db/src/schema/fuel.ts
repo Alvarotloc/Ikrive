@@ -1,3 +1,4 @@
+import { FUEL_ENERGIES } from '@ikrive/shared';
 import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import { odometerReadings, vehicles } from './vehicles';
 
@@ -19,7 +20,12 @@ export const fuelLogs = sqliteTable(
     odometer: integer().notNull(),
     /** Reading created from this log. Kept in sync with `odometer` in the same transaction. */
     odometerReadingId: text().references(() => odometerReadings.id, { onDelete: 'set null' }),
-    /** Unit derived on read: `fuelQuantityUnit(vehicle.fuelType, settings.volumeUnit)`. */
+    /**
+     * Always one the vehicle admits (`fuelEnergiesOf`). The default only exists because SQLite needs it to
+     * add the column: every insert must set the energy, or a charge would be stored as fuel.
+     */
+    energy: text({ enum: FUEL_ENERGIES }).notNull().default('fuel'),
+    /** Unit derived on read: `fuelEnergyUnit(energy, settings.volumeUnit)`. */
     quantity: real().notNull(),
     /** Decimal amount in the user's currency, 2 decimals when computed. */
     totalPrice: real().notNull(),
