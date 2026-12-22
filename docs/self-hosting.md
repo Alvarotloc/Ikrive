@@ -283,7 +283,7 @@ Para restaurarlo, en otra cuenta o en otra instancia, usa *Ajustes › Importar 
 - El zip no puede superar `IMPORT_MAX_MB` (ni su contenido descomprimido) y cada fichero sigue limitado por `MAX_UPLOAD_MB`.
 - Un mismo export no se importa dos veces en la misma cuenta: el segundo intento se rechaza (`409`) con el aviso «Este export ya se importó en tu cuenta».
 - Cada dato debe cumplir los mismos límites que al crearlo: si alguno no los cumple, se rechaza el import entero (`400`) sin guardar nada.
-- Importa el zip en la misma versión de Ikrive o en una posterior. En una anterior a v0.4.0 se pierden sin aviso los otros gastos y los documentos con sus archivos; en v0.4.0, los gastos recurrentes se importan como gastos normales, también sin aviso. Una versión sin canales de correo (v0.5.0 o anterior) rechaza con `400` un zip que tenga alguno: bórralo antes de exportar.
+- Importa el zip en la misma versión de Ikrive o en una posterior. En una anterior a v0.4.0 se pierden sin aviso los otros gastos y los documentos con sus archivos; en v0.4.0, los gastos recurrentes se importan como gastos normales, también sin aviso. Una versión sin canales de correo (v0.5.0 o anterior) rechaza con `400` un zip que tenga alguno: bórralo antes de exportar. Y v0.5.0 o anterior no conoce el campo `energy` de los repostajes: importa las cargas de un híbrido enchufable como combustible, con los kWh como litros o galones y sin aviso.
 
 Para traer el historial de otra app (Fuelio, Drivvo, LubeLogger o un CSV cualquiera) a un vehículo, usa *Ajustes › Importar desde otra app*, con vista previa antes de guardar.
 

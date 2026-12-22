@@ -134,7 +134,9 @@ Añadidas en las fases siguientes:
   - Al crearlo se genera una lectura de odómetro.
 - **maintenance_schedules**: vehicle_id, título, categoría, `interval_months?` y/o `interval_distance?` (vence lo primero que llegue), umbral de aviso en dos campos (`warn_days` para la fecha y `warn_distance` para los km) y último realizado (`last_done_date`, `last_done_odometer?`). `next_due_date`, `next_due_odometer` y el estado no se guardan: se calculan al leer con la fecha de hoy y las lecturas de odómetro.
   - Al registrar un mantenimiento vinculado se recalcula el siguiente vencimiento.
-- **fuel_logs**: fecha, km, cantidad (L o kWh), precio total, precio por unidad, `full_tank` y `missed_previous`.
+- **fuel_logs**: fecha, km, `energy` (`fuel` | `electricity`), cantidad, precio total, precio por unidad, `full_tank` y `missed_previous`.
+  - La unidad de la cantidad no se guarda: sale de `energy` (kWh en una carga; la unidad de volumen del usuario en combustible).
+  - Un `plugin_hybrid` admite las dos energías; un `electric`, solo `electricity`, y el resto, solo `fuel`. En una carga, `full_tank` es la batería cargada hasta el nivel habitual.
   - También genera una lectura de odómetro.
 - **attachments**: owner, `entity_type` (`maintenance` | `document`)/`entity_id`, nombre original, mime, tamaño, sha256, ruta en disco con nombre aleatorio y tipo.
   - Se descargan solo a través de la API y con control de acceso.
