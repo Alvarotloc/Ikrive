@@ -16,6 +16,8 @@ if (!existsSync(serverEntry) || !existsSync(join(webDist, 'index.html'))) {
 }
 
 const port = process.env.E2E_PORT ?? '3100';
+/** Where `tests/password-reset.spec.ts` listens as a mail server. Nobody else sends mail. */
+const smtpPort = process.env.E2E_SMTP_PORT ?? '3101';
 const dataDir = mkdtempSync(join(tmpdir(), 'ikrive-e2e-'));
 console.log(`e2e DATA_DIR=${dataDir}`);
 
@@ -32,6 +34,10 @@ const child = spawn(process.execPath, [serverEntry], {
     DATA_DIR: dataDir,
     WEB_DIST_DIR: webDist,
     REMINDERS_ENABLED: 'false',
+    SMTP_HOST: '127.0.0.1',
+    SMTP_PORT: smtpPort,
+    SMTP_SECURITY: 'none',
+    SMTP_FROM: 'Ikrive <ikrive@e2e.test>',
     LOG_LEVEL: 'warn',
   },
 });
