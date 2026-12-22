@@ -2110,7 +2110,7 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
-      "status": "ready_to_merge"
+      "status": "done"
     },
     {
       "id": 126,
