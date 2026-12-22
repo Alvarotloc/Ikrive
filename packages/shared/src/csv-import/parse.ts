@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { FuelEnergy } from '../enums';
 import { createExpenseSchema } from '../schemas/expenses';
 import { createFuelLogSchema } from '../schemas/fuel-logs';
 import { createMaintenanceRecordSchema } from '../schemas/maintenance';
@@ -38,7 +39,8 @@ function schemaError(draft: CsvDraftRow, error: z.ZodError): CsvRowError {
   return { row: draft.sourceRow, code: absent ? 'missing_field' : 'out_of_range', field };
 }
 
-function validateDraft(draft: CsvDraftRow): CsvRow | CsvRowError {
+/** `fuelEnergy`: the energy of the row when it is a refuel (`rowEnergy`). */
+function validateDraft(draft: CsvDraftRow, fuelEnergy: FuelEnergy): CsvRow | CsvRowError {
   const base = { sourceRow: draft.sourceRow, sourceId: draft.sourceId, warnings: draft.warnings };
   if (draft.kind === 'odometer') {
     const result = createOdometerReadingSchema.safeParse(draft.input);
@@ -53,7 +55,8 @@ function validateDraft(draft: CsvDraftRow): CsvRow | CsvRowError {
   if (draft.kind === 'fuel') {
     const result = createFuelLogSchema.safeParse(draft.input);
     if (!result.success) return schemaError(draft, result.error);
-    return { ...base, kind: 'fuel', data: result.data, key: csvRowKey({ kind: 'fuel', data: result.data }) };
+    const data = { ...result.data, energy: fuelEnergy };
+    return { ...base, kind: 'fuel', data, key: csvRowKey({ kind: 'fuel', data }) };
   }
   if (draft.kind === 'expense') {
     const result = createExpenseSchema.safeParse(draft.input);
@@ -84,7 +87,19 @@ function resolveUnits(detected: CsvSourceUnits, override: CsvImportOptions['sour
 
 const unitsDiffer = (source: CsvSourceUnits, target: CsvImportOptions['target']) =>
   (source.distance !== null && source.distance !== target.distance) ||
-  (source.quantity !== null && source.quantity !== target.quantity);
+  (source.quantity !== null &&
+    source.quantity !== target.quantity &&
+    !(target.charges && source.quantity === 'kwh'));
+
+/** What the adapter tells, only in a plug-in hybrid; otherwise, by the unit of the quantities. */
+function rowEnergy(
+  draft: CsvDraftRow,
+  source: CsvSourceUnits,
+  target: CsvImportOptions['target'],
+): FuelEnergy {
+  if (target.charges && draft.energy) return draft.energy;
+  return (source.quantity ?? target.quantity) === 'kwh' ? 'electricity' : 'fuel';
+}
 
 function buildParsed(
   doc: CsvDocument,
@@ -92,6 +107,7 @@ function buildParsed(
   dateFormat: CsvDateFormat,
   decimalSeparator: CsvDecimalSeparator,
   sourceUnits: CsvSourceUnits,
+  target: CsvImportOptions['target'],
   output: CsvAdapterOutput,
 ): CsvImportResult {
   const rows: CsvRow[] = [];
@@ -101,7 +117,7 @@ function buildParsed(
   ];
   const droppedFuelFields = { notes: false, station: false };
   for (const draft of output.drafts) {
-    const validated = validateDraft(draft);
+    const validated = validateDraft(draft, rowEnergy(draft, sourceUnits, target));
     if ('code' in validated) {
       errors.push(validated);
       continue;
@@ -152,6 +168,7 @@ function parseGeneric(
     mapping.dateFormat,
     mapping.decimalSeparator,
     source,
+    target,
     normalizeGeneric(doc, mapping),
   );
 }
@@ -180,5 +197,5 @@ export function parseCsvImport(text: string, options: CsvImportOptions): CsvImpo
     return { status: 'unit_mismatch', format: adapter.format, source, target: options.target };
   }
   const output = adapter.normalize(doc, { dateFormat, decimalSeparator });
-  return buildParsed(doc, adapter.format, dateFormat, decimalSeparator, source, output);
+  return buildParsed(doc, adapter.format, dateFormat, decimalSeparator, source, options.target, output);
 }

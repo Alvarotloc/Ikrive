@@ -241,6 +241,7 @@ export function buildDataExport({ rows, settings, appVersion, exportedAt, presen
         date: fuelLog.date,
         odometer: fuelLog.odometer,
         odometerReadingId: fuelLog.odometerReadingId,
+        energy: fuelLog.energy,
         quantity: fuelLog.quantity,
         totalPrice: fuelLog.totalPrice,
         pricePerUnit: fuelLog.pricePerUnit,

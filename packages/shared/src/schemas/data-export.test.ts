@@ -90,6 +90,7 @@ const fuelLog = (overrides: Partial<Vehicle['fuelLogs'][number]> = {}): Vehicle[
   date: '2024-02-01',
   odometer: 1500,
   odometerReadingId: FUEL_READING,
+  energy: 'fuel',
   quantity: 40.5,
   totalPrice: 60.75,
   pricePerUnit: 1.5,
@@ -264,6 +265,40 @@ describe('dataExportSchema', () => {
     expect(dataExportSchema.parse(fixture([vehicle({ expenses: [series] })])).vehicles[0]?.expenses).toEqual([
       series,
     ]);
+  });
+
+  it('reads a v1 fuel log without energy as null', () => {
+    // A fuel log written before the energy existed.
+    const { energy: _energy, ...old } = fuelLog();
+    const parsed = dataExportSchema.parse(
+      fixture([vehicle({ fuelLogs: [old as Vehicle['fuelLogs'][number]] })]),
+    );
+    expect(parsed.vehicles[0]?.fuelLogs).toEqual([{ ...old, energy: null }]);
+    // Whatever the vehicle: the import completes it.
+    for (const fuelType of ['electric', 'plugin_hybrid'] as const) {
+      const document = fixture([vehicle({ fuelType, fuelLogs: [fuelLog({ energy: null })] })]);
+      expect(dataExportSchema.parse(document)).toEqual(document);
+    }
+  });
+
+  it('rejects an energy the vehicle does not admit', () => {
+    for (const [fuelType, energy, admitted] of [
+      ['gasoline', 'fuel', true],
+      ['gasoline', 'electricity', false],
+      ['electric', 'fuel', false],
+      ['electric', 'electricity', true],
+      ['plugin_hybrid', 'fuel', true],
+      ['plugin_hybrid', 'electricity', true],
+    ] as const) {
+      const result = dataExportSchema.safeParse(
+        fixture([vehicle({ fuelType, fuelLogs: [fuelLog({ energy })] })]),
+      );
+      expect(
+        (result.error?.issues ?? []).map((issue) => issue.path.join('.')),
+        `${fuelType} ${energy}`,
+      ).toEqual(admitted ? [] : ['vehicles.0.fuelLogs.0.energy']);
+    }
+    rejects(fixture([vehicle({ fuelLogs: [{ ...fuelLog(), energy: 'diesel' as 'fuel' }] })]));
   });
 
   it('rejects an expense recurrence out of range or ending before its date', () => {

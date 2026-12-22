@@ -1,7 +1,13 @@
 import { z } from 'zod';
 import { attachmentExportPath, photoExportPath } from '../domain/data-export';
 import { attachmentFileNameSchema } from '../domain/files';
-import { ATTACHMENT_MIME_TYPES, type NotificationChannelType, ODOMETER_SOURCES } from '../enums';
+import { fuelEnergyIssue } from '../domain/fuel';
+import {
+  ATTACHMENT_MIME_TYPES,
+  FUEL_ENERGIES,
+  type NotificationChannelType,
+  ODOMETER_SOURCES,
+} from '../enums';
 import { createVehicleDocumentSchema } from './documents';
 import { expenseFieldsSchema, recurrenceMonthsSchema } from './expenses';
 import { fuelLogFieldsSchema } from './fuel-logs';
@@ -66,9 +72,14 @@ const maintenanceRecordExportSchema = createMaintenanceRecordSchema.required().e
   attachments: z.array(attachmentExportSchema),
 });
 
-/** Both prices are stored, so both are required (the create schema computes the missing one). */
+/**
+ * Both prices are stored, so both are required (the create schema computes the missing one). The energy
+ * goes after `.required()` (it would make it mandatory): a log of an export made before it existed is
+ * read as `null`, the default energy of its vehicle. The export always writes the stored one.
+ */
 const fuelLogExportSchema = fuelLogFieldsSchema.required().extend({
   id: exportIdSchema,
+  energy: z.enum(FUEL_ENERGIES).nullable().default(null),
   /** `id` of a reading of the same vehicle. */
   odometerReadingId: exportIdSchema.nullable(),
   createdAt: timestampSchema,
@@ -165,7 +176,7 @@ const dataExportObjectSchema = z.object({
 
 /**
  * Integrity of the document: unique ids per collection, internal references resolvable inside the
- * same vehicle, every reading linked at most once, and file paths equal to the generated ones (so
+ * same vehicle, every reading linked at most once, energies the vehicle admits, and file paths equal to the generated ones (so
  * `../`, absolute paths or foreign ids are rejected by construction).
  */
 function checkIntegrity(document: DataExportShape, ctx: z.RefinementCtx) {
@@ -236,6 +247,8 @@ function checkIntegrity(document: DataExportShape, ctx: z.RefinementCtx) {
       const path = [...base, 'fuelLogs', i];
       unique('fuelLogs', fuelLog.id, path);
       linkReading(readings, fuelLog.odometerReadingId, path);
+      const energyIssue = fuelEnergyIssue(vehicle.fuelType, fuelLog.energy ?? undefined);
+      if (energyIssue) issue(energyIssue.message, [...path, energyIssue.path]);
     });
 
     vehicle.expenses.forEach((expense, i) => {

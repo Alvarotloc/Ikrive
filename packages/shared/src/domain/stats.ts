@@ -1,4 +1,4 @@
-import type { ExpenseCategory, MaintenanceCategory } from '../enums';
+import type { ExpenseCategory, FuelEnergy, FuelType, MaintenanceCategory } from '../enums';
 import type { VehicleStats } from '../schemas/stats';
 import {
   averageDistancePerMonth,
@@ -10,6 +10,7 @@ import {
 export interface StatsFuelLog {
   date: string;
   odometer: number;
+  energy: FuelEnergy;
   quantity: number;
   totalPrice: number;
   fullTank: boolean;
@@ -29,6 +30,7 @@ export interface StatsExpense {
 }
 
 export interface VehicleStatsInput {
+  fuelType: FuelType;
   purchasePrice: number | null;
   readings: readonly OdometerPoint[];
   fuelLogs: readonly StatsFuelLog[];
@@ -37,6 +39,7 @@ export interface VehicleStatsInput {
 }
 
 export type ConsumptionSegment = VehicleStats['series']['consumptionBySegment'][number];
+export type EnergyStats = NonNullable<VehicleStats['byEnergy']>[FuelEnergy];
 export type DistanceByMonth = VehicleStats['series']['distanceByMonth'][number];
 export type SpendingByMonth = VehicleStats['series']['spendingByMonth'][number];
 export type SpendingByCategory = VehicleStats['spending']['byCategory'][number];
@@ -244,8 +247,25 @@ export function spendingByMonth(
   }));
 }
 
+/** Statistics of one energy: the logs of the other one neither open, close nor void its segments. */
+function energyStats(
+  logs: readonly StatsFuelLog[],
+  energy: FuelEnergy,
+  distance: number | null,
+): EnergyStats {
+  const own = logs.filter((log) => log.energy === energy);
+  const spending = sum(own.map((log) => log.totalPrice));
+  return {
+    consumption: averageConsumption(own),
+    costPerDistance: costPerDistance(spending, distance),
+    spending: roundMoney(spending),
+    consumptionBySegment: consumptionSegments(own),
+  };
+}
+
 /** Every statistic of a vehicle, in the units and currency the data was stored in. */
 export function computeVehicleStats({
+  fuelType,
   purchasePrice,
   readings,
   fuelLogs,
@@ -253,6 +273,13 @@ export function computeVehicleStats({
   expenses,
 }: VehicleStatsInput): VehicleStats {
   const driven = distanceDriven(readings);
+  const byEnergy =
+    fuelType === 'plugin_hybrid'
+      ? {
+          fuel: energyStats(fuelLogs, 'fuel', driven),
+          electricity: energyStats(fuelLogs, 'electricity', driven),
+        }
+      : null;
   const fuel = sum(fuelLogs.map((log) => log.totalPrice));
   const maintenanceCost = sum(withCost(maintenance).map((record) => record.cost));
   const expensesCost = sum(expenses.map((expense) => expense.cost));
@@ -262,7 +289,9 @@ export function computeVehicleStats({
       perYear: averageDistancePerYear(readings),
       perMonth: averageDistancePerMonth(readings),
     },
-    consumption: { average: averageConsumption(fuelLogs) },
+    // Litres and kWh cannot be added up: in a plug-in hybrid these are the ones of the fuel.
+    consumption: { average: byEnergy ? byEnergy.fuel.consumption : averageConsumption(fuelLogs) },
+    byEnergy,
     costPerDistance: {
       fuel: costPerDistance(fuel, driven),
       maintenance: costPerDistance(maintenanceCost, driven),
@@ -280,7 +309,7 @@ export function computeVehicleStats({
     },
     series: {
       distanceByMonth: distanceByMonth(readings),
-      consumptionBySegment: consumptionSegments(fuelLogs),
+      consumptionBySegment: byEnergy ? byEnergy.fuel.consumptionBySegment : consumptionSegments(fuelLogs),
       spendingByMonth: spendingByMonth(fuelLogs, maintenance, expenses),
     },
   };

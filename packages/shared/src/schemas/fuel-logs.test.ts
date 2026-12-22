@@ -49,6 +49,23 @@ describe('createFuelLogSchema', () => {
     expect(updateFuelLogSchema.parse({ fullTank: false })).toEqual({ fullTank: false });
   });
 
+  it('leaves a missing energy undefined on create and edit', () => {
+    expect(createFuelLogSchema.parse(valid).energy).toBeUndefined();
+    expect(updateFuelLogSchema.parse({ quantity: 30 })).toEqual({ quantity: 30 });
+    for (const energy of ['fuel', 'electricity'] as const) {
+      expect(createFuelLogSchema.parse({ ...valid, energy }).energy).toBe(energy);
+      expect(updateFuelLogSchema.parse({ energy })).toEqual({ energy });
+    }
+    for (const energy of ['diesel', '', null]) {
+      for (const result of [
+        createFuelLogSchema.safeParse({ ...valid, energy }),
+        updateFuelLogSchema.safeParse({ energy }),
+      ]) {
+        expect(result.error?.issues.map((issue) => issue.path)).toEqual([['energy']]);
+      }
+    }
+  });
+
   it('rejects a computed price over the money limit on the sent field', () => {
     const { totalPrice: _totalPrice, ...base } = valid;
     for (const [payload, path] of [

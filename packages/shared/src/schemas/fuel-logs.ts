@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { resolveFuelPrices } from '../domain/fuel';
+import { FUEL_ENERGIES } from '../enums';
 import { MONEY_MAX, moneySchema, odometerValueSchema } from './common';
 import { isoDateSchema } from './vehicles';
 
@@ -8,7 +9,17 @@ export const fuelLogFieldsSchema = z.object({
   date: isoDateSchema,
   /** Odometer at the time of the refuel. Creates or updates a linked `fuel` reading. */
   odometer: odometerValueSchema,
-  /** In `fuelQuantityUnit(vehicle.fuelType, settings.volumeUnit)`: litres, gallons or kWh. */
+  /** No default: the services tell a missing energy apart (the vehicle's on create, unchanged on edit). */
+  energy: z
+    .enum(FUEL_ENERGIES)
+    .optional()
+    .describe(
+      'Qué se repuso: `fuel` (cantidad en la unidad de volumen del usuario) o `electricity` (una carga, en kWh). ' +
+        'Un vehículo `plugin_hybrid` admite las dos, uno `electric` solo `electricity` y el resto solo `fuel`; ' +
+        'cualquier otra combinación da un 400. Sin este campo, un repostaje nuevo toma `electricity` en un ' +
+        '`electric` y `fuel` en los demás, y uno editado conserva la que tenía.',
+    ),
+  /** In `fuelEnergyUnit(energy, settings.volumeUnit)`: litres, gallons or kWh. */
   quantity: z.number().positive().max(10_000),
   /** Decimal amounts in the user's currency. */
   totalPrice: moneySchema.positive(),
@@ -72,6 +83,7 @@ export const fuelLogSchema = z.object({
   vehicleId: z.string(),
   date: isoDateSchema,
   odometer: z.number().int(),
+  energy: z.enum(FUEL_ENERGIES),
   quantity: z.number(),
   totalPrice: z.number(),
   pricePerUnit: z.number(),

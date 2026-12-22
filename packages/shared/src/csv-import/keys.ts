@@ -6,8 +6,8 @@ import type { CsvRow } from './types';
 
 /**
  * Deterministic key built only from normalized fields, so the same record matches across files,
- * formats and rows already stored. Price per unit and category are left out on purpose (a category
- * corrected after importing must not duplicate the row on the next import). A maintenance cost of 0
+ * formats and rows already stored. Price per unit, energy and category are left out on purpose (a category
+ * or an energy corrected after importing must not duplicate the row on the next import). A maintenance cost of 0
  * counts as no cost: Fuelio exports 0 for an absent amount, so the formats can only match so.
  */
 export function csvRowKey(row: Pick<CsvRow, 'kind' | 'data'>): string {

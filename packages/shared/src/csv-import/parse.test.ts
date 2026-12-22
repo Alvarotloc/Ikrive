@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { csvImportTarget } from '../domain/fuel';
 import { createExpenseSchema } from '../schemas/expenses';
 import { createFuelLogSchema } from '../schemas/fuel-logs';
 import { createMaintenanceRecordSchema } from '../schemas/maintenance';
@@ -106,6 +107,54 @@ describe('parseCsvImport', () => {
     });
     expect(result.sourceUnits).toEqual({ distance: 'mi', quantity: null });
     expect(result.rows[0]?.data).toMatchObject({ odometer: 10000 });
+  });
+
+  describe('energy of the refuels', () => {
+    const generic = {
+      kind: 'fuel' as const,
+      columns: { date: 0, odometer: 1, quantity: 2, totalPrice: 3 },
+      dateFormat: 'ymd' as const,
+      decimalSeparator: '.' as const,
+    };
+    const units = { distanceUnit: 'km', volumeUnit: 'l' } as const;
+    const files: [string, Partial<CsvImportOptions>][] = [
+      ['Date,Odometer,FuelConsumed,Cost\n2025-01-01,100,10,20\n2025-01-02,200,10,20\n', {}],
+      ['fecha,km,cantidad,total\n2025-01-01,100,10,20\n2025-01-02,200,10,20\n', { mapping: generic }],
+    ];
+    const energies = (result: Parsed) => result.rows.map((row) => row.kind === 'fuel' && row.data.energy);
+
+    it('labels fuel rows with the energy of the vehicle', () => {
+      for (const [text, options] of files) {
+        for (const [fuelType, energy] of [
+          ['gasoline', 'fuel'],
+          ['plugin_hybrid', 'fuel'],
+          ['electric', 'electricity'],
+        ] as const) {
+          const result = parsed(text, { ...options, target: csvImportTarget(fuelType, units) });
+          expect(energies(result), fuelType).toEqual([energy, energy]);
+        }
+      }
+    });
+
+    it('reads a kWh file as charges only in a plug-in hybrid', () => {
+      for (const [text, options] of files) {
+        const inKwh = { ...options, sourceUnits: { quantity: 'kwh' } } as const;
+        const result = parsed(text, { ...inKwh, target: csvImportTarget('plugin_hybrid', units) });
+        expect(energies(result)).toEqual(['electricity', 'electricity']);
+        expect(result.rows[0]?.data).toMatchObject({ quantity: 10, totalPrice: 20 });
+        expect(parseCsvImport(text, { ...inKwh, target: csvImportTarget('gasoline', units) })).toMatchObject({
+          status: 'unit_mismatch',
+          source: { quantity: 'kwh' },
+        });
+      }
+      // The other volume unit is still a mismatch.
+      expect(
+        parseCsvImport(files[0]?.[0] ?? '', {
+          sourceUnits: { quantity: 'gal' },
+          target: csvImportTarget('plugin_hybrid', units),
+        }),
+      ).toMatchObject({ status: 'unit_mismatch' });
+    });
   });
 
   it('returns schema-valid data for every kind', () => {

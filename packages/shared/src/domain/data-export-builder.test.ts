@@ -133,6 +133,7 @@ function rows(): DataExportInputRows {
         date: '2026-01-03',
         odometer: 50,
         odometerReadingId: 'r3',
+        energy: 'fuel',
         quantity: 40,
         totalPrice: 60,
         pricePerUnit: 1.5,
@@ -235,6 +236,25 @@ describe('buildDataExport', () => {
     ]);
     const empty = buildDataExport(input({ rows: { ...rows(), expenses: [] } })).document;
     expect(empty.vehicles.map((v) => v.expenses)).toEqual([[], []]);
+  });
+
+  it('exports the energy of each fuel log', () => {
+    const [refuel] = rows().fuelLogs;
+    if (!refuel) throw new Error('No fuel log');
+    const fuelLogs = [
+      refuel,
+      { ...refuel, id: 'f2', odometerReadingId: null, energy: 'electricity' as const },
+    ];
+    const vehicles = rows().vehicles.map((row) => ({ ...row, fuelType: 'plugin_hybrid' as const }));
+    const { document } = buildDataExport(input({ rows: { ...rows(), vehicles, fuelLogs } }));
+    const energies = (exported: typeof document) =>
+      exported.vehicles[1]?.fuelLogs.map(({ id, energy }) => [id, energy]);
+    expect(document.formatVersion).toBe(1);
+    expect(energies(document)).toEqual([
+      ['f1', 'fuel'],
+      ['f2', 'electricity'],
+    ]);
+    expect(energies(dataExportSchema.parse(document))).toEqual(energies(document));
   });
 
   it('exports the expense recurrence', () => {
