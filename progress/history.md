@@ -1401,7 +1401,8 @@
 - **Decisiones del humano (Gate 1):** las cuentas solo OIDC no reciben correo; 3 enlaces vigentes por cuenta, además del límite por IP; los tokens de API, el calendario y los enlaces públicos sobreviven; toda petición tarda al menos 300 ms; tras restablecer hay que iniciar sesión.
 - **Revisión:** APPROVED a la primera (`progress/review_password-reset-email.md`). El leader corrigió después los avisos de documentación (correos sin verificar en `docs/self-hosting.md` y el comentario de SMTP en `.env.example`).
 - **Tests:** api 1009, web 1276, shared 389, db 3, e2e unitarios 6, y el E2E nuevo `password-reset.spec.ts`. `pnpm harness --full` en verde, con 4 workers y un paquete a la vez.
-- **Sin probar:** un proveedor de correo real (pendiente antes de v0.6.0), la app en un dispositivo, el resto de los E2E y la imagen Docker (CI del PR).
+- **Prueba con Gmail y en dispositivo** (`smtp.gmail.com:587`, STARTTLS y contraseña de aplicación; HONOR, Android 16, APK debug instalada encima, servidor temporal con BD nueva por USB): llegan el correo de «Probar» (#124) y el del enlace, ninguno a spam. Pedido desde la app, contraseña cambiada con el enlace y login en la app con la nueva; la antigua da 401, no quedan enlaces pendientes ni sesiones anteriores y el token no sale en el log. Copia en `~/ikrive-backups/2026-12-22-pre-125/`; base de datos sin cambios (sha256) y ajustes de la app restaurados.
+- **CI del PR:** E2E completos, imagen Docker y APK en verde.
 - **Avisos aceptados:** un login con la contraseña antigua lanzado entre 1 y 3 ms después del restablecimiento puede dejar una sesión viva (→ #138); dos enlaces distintos de la misma cuenta usados a la vez funcionan los dos.
 - **Backlog:** añadidas #138 `password-change-session-race` y #139 `signup-account-enumeration` (el registro cerrado revela si un correo tiene cuenta).
 - **Gate 2:** «merge» → PR.
