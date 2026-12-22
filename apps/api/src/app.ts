@@ -83,6 +83,7 @@ import { createVehiclesService } from './modules/vehicles/service';
 import { createOidcDiscovery, describeFailure } from './oidc/discovery';
 import { OIDC_PATHS } from './oidc/plugin';
 import { createTurn } from './oidc/turn';
+import { createPasswordReset } from './password-reset/service';
 import authPlugin from './plugins/auth';
 import corsPlugin from './plugins/cors';
 import errorsPlugin, { problem } from './plugins/errors';
@@ -149,7 +150,10 @@ export async function buildApp({ config, db, fetch = globalThis.fetch, logStream
   };
   // Not awaited: a provider that is down or hangs must not delay the start.
   void oidc?.discovery.refresh();
-  const auth = createAuth(db, config, oidc);
+  // One for the password reset and the notification channels.
+  const mailer = createMailer(config.SMTP);
+  const passwordReset = createPasswordReset({ db, mailer, baseUrl: config.BASE_URL, log: app.log });
+  const auth = createAuth(db, config, oidc, passwordReset);
   const apiTokensService = createApiTokensService(createApiTokensRepository(db));
   await app.register(authPlugin, {
     auth,
@@ -244,7 +248,7 @@ export async function buildApp({ config, db, fetch = globalThis.fetch, logStream
   const dispatcher = createNotificationDispatcher({
     db,
     fetch,
-    mailer: createMailer(config.SMTP),
+    mailer,
     baseUrl: config.BASE_URL,
   });
   const notificationChannelsService = createNotificationChannelsService({
@@ -291,6 +295,7 @@ export async function buildApp({ config, db, fetch = globalThis.fetch, logStream
       await api.register(healthRoutes);
       await api.register(authConfigRoutes, {
         oidc: oidc && { name: oidc.config.providerName, discovery: oidc.discovery },
+        passwordReset: passwordReset !== null,
       });
       await api.register(clientConfigRoutes, {
         maxUploadMb: config.MAX_UPLOAD_MB,
