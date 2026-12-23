@@ -618,6 +618,31 @@ describe('local mode', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('vehicle page adds a charge to a plug-in hybrid on the device', async () => {
+    mockObjectUrls();
+    const local = await localData();
+    const vehicle = await local.vehicles.create({ make: 'Kia', model: 'Niro', fuelType: 'plugin_hybrid' });
+    const { user } = await renderApp(`/vehicles/${vehicle.id}`);
+
+    await user.click(await screen.findByRole('button', { name: 'Añadir repostaje' }));
+    const form = await screen.findByRole('dialog');
+    await user.click(within(form).getByRole('radio', { name: 'Carga eléctrica' }));
+    await user.type(within(form).getByLabelText('Kilometraje (km)'), '12000');
+    await user.type(within(form).getByLabelText('Cantidad (kWh)'), '12');
+    await user.type(within(form).getByLabelText('Precio por kWh (EUR)'), '0,18');
+    await user.click(within(form).getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('Carga añadida')).toBeInTheDocument();
+    const edit = await screen.findByRole('button', { name: /^Editar la carga del/ });
+    const row = edit.closest('li');
+    expect(row).toHaveTextContent('12 kWh');
+    expect(row).toHaveTextContent(/Carga · .* · 12\.000 km · 0,18\s€\/kWh/);
+    expect(await local.fuelLogs.list(vehicle.id)).toEqual([
+      expect.objectContaining({ energy: 'electricity', quantity: 12, totalPrice: 2.16, pricePerUnit: 0.18 }),
+    ]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('vehicle page adds a recurring expense on the device and shows its next date', async () => {
     mockObjectUrls();
     const local = await localData();

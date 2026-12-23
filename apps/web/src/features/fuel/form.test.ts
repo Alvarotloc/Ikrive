@@ -1,4 +1,4 @@
-import type { FuelLog } from '@ikrive/shared';
+import { FUEL_TYPES, type FuelLog } from '@ikrive/shared';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/api-client';
 import { todayIso } from '@/lib/format';
@@ -116,7 +116,7 @@ describe('fuel form', () => {
   });
 
   it('defaults a new log to today, full tank and the last odometer', () => {
-    expect(defaultsFrom({ lastOdometer: 132_480 })).toEqual({
+    expect(defaultsFrom({ fuelType: 'gasoline', lastOdometer: 132_480 })).toEqual({
       date: todayIso(),
       odometer: '132480',
       quantity: '',
@@ -125,11 +125,11 @@ describe('fuel form', () => {
       fullTank: true,
       missedPrevious: false,
     });
-    expect(defaultsFrom({}).odometer).toBe('');
+    expect(defaultsFrom({ fuelType: 'gasoline' }).odometer).toBe('');
   });
 
   it('prefills the form from a log', () => {
-    expect(defaultsFrom({ log, lastOdometer: 130_000 })).toEqual({
+    expect(defaultsFrom({ fuelType: 'gasoline', log, lastOdometer: 130_000 })).toEqual({
       date: '2025-03-10',
       odometer: '120000',
       quantity: '40,125',
@@ -138,6 +138,30 @@ describe('fuel form', () => {
       fullTank: false,
       missedPrevious: true,
     });
+  });
+
+  it('proposes fuel for a new log of a plug-in hybrid', () => {
+    expect(defaultsFrom({ fuelType: 'plugin_hybrid' }).energy).toBe('fuel');
+  });
+
+  it('takes the stored energy when editing', () => {
+    for (const energy of ['fuel', 'electricity'] as const) {
+      const defaults = defaultsFrom({ fuelType: 'plugin_hybrid', log: { ...log, energy } });
+      expect(defaults.energy).toBe(energy);
+      expect(fuelFormSchema.parse(defaults).energy).toBe(energy);
+    }
+  });
+
+  it('leaves the energy out for other fuel types', () => {
+    const others = FUEL_TYPES.filter((fuelType) => fuelType !== 'plugin_hybrid');
+    expect(others.length).toBeGreaterThan(0);
+    for (const fuelType of others) {
+      const energy = fuelType === 'electric' ? 'electricity' : 'fuel';
+      expect(defaultsFrom({ fuelType }).energy, fuelType).toBeUndefined();
+      const edited = defaultsFrom({ fuelType, log: { ...log, energy } });
+      expect(edited.energy, fuelType).toBeUndefined();
+      expect(JSON.stringify(fuelFormSchema.parse(edited)), fuelType).not.toContain('energy');
+    }
   });
 
   it('maps a 409 problem to the odometer field', () => {
