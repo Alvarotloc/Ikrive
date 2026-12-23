@@ -36,6 +36,8 @@ test('resets a forgotten password with the link of the mail and closes the sessi
     await page.goto('/login');
     await page.getByRole('link', { name: t('auth.forgot.link') }).click();
     await expect(page).toHaveURL('/forgot-password');
+    // The URL changes before the page does, and the login also has an email field.
+    await expect(page.getByRole('heading', { name: t('auth.forgot.title') })).toBeVisible();
     await page.getByLabel(t('auth.email')).fill(email);
     await page.getByRole('button', { name: t('auth.forgot.submit') }).click();
     await expect(page.getByRole('status')).toHaveText(t('auth.forgot.sent'));
