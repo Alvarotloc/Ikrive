@@ -291,6 +291,8 @@
       "namePlaceholder": "For example: the daily driver",
       "registration": "Plate and mileage",
       "currentOdometerHint": "It will be saved as the first reading, dated today.",
+      "fuelTypeHasCharges": "There are saved electric charges and this type does not allow them. Correct the ones logged by mistake or delete the ones you do not need, and try again.",
+      "fuelTypeHasFuel": "There are saved fuel refuels and this type does not allow them. Correct the ones logged by mistake or delete the ones you do not need, and try again.",
       "purchase": "Purchase and notes",
       "purchaseDescription": "Used to work out the cost of ownership and for the sale report."
     },
@@ -438,25 +440,44 @@
     "edit": "Edit refuel",
     "empty": "No refuels logged yet.",
     "created": "Refuel added",
+    "created_charge": "Charge added",
     "updated": "Refuel updated",
+    "updated_charge": "Charge updated",
     "deleted": "Refuel deleted",
+    "deleted_charge": "Charge deleted",
     "deleteTitle": "Delete the refuel of {{date}}?",
+    "deleteTitle_charge": "Delete the charge of {{date}}?",
     "deleteDescription": "The refuel and its odometer reading will be deleted. This cannot be undone.",
+    "deleteDescription_charge": "The charge and its odometer reading will be deleted. This cannot be undone.",
     "editLabel": "Edit the refuel of {{date}}",
+    "editLabel_charge": "Edit the charge of {{date}}",
     "deleteLabel": "Delete the refuel of {{date}}",
+    "deleteLabel_charge": "Delete the charge of {{date}}",
     "fullTank": "Full",
+    "fullTank_charge": "Full",
     "partial": "Partial",
     "computed": "Calculated",
     "recomputeHint": "Clear a field to recalculate it from the other two.",
     "lastReading": "Last reading: {{value}} on {{date}}",
     "fields": {
+      "energy": "What did you add?",
       "date": "Date",
       "odometer": "Odometer ({{unit}})",
       "quantity": "Quantity ({{unit}})",
       "totalPrice": "Total price ({{currency}})",
       "pricePerUnit": "Price per {{unit}} ({{currency}})",
       "fullTank": "Full tank",
-      "missedPrevious": "I missed a previous refuel"
+      "fullTank_charge": "Battery charged to its usual level",
+      "missedPrevious": "I missed a previous refuel",
+      "missedPrevious_charge": "I missed a previous charge"
+    },
+    "energyOptions": {
+      "fuel": "Fuel",
+      "electricity": "Electric charge"
+    },
+    "energies": {
+      "fuel": "Fuel",
+      "electricity": "Charge"
     },
     "units": {
       "l": "L",
@@ -754,21 +775,31 @@
     "metrics": {
       "perYear": "Distance per year",
       "consumption": "Average consumption",
+      "consumptionFuel": "Average fuel consumption",
+      "consumptionElectricity": "Average electric consumption",
+      "consumptionBasis": "Over all the distance driven, on either energy",
       "fuelCostPerDistance": "Fuel per {{unit}}",
+      "energyCostPerDistance": "Fuel and charges per {{unit}}",
+      "energyCostHint": "Fuel {{fuel}} · charges {{electricity}}",
       "maintenanceCostPerDistance": "Maintenance per {{unit}}",
       "expensesCostPerDistance": "Other expenses per {{unit}}",
       "totalCost": "Total cost",
       "totalCostHint": "Purchase {{purchase}} · fuel {{fuel}} · maintenance {{maintenance}} · other expenses {{expenses}}",
-      "totalCostHint_noPurchase": "Fuel {{fuel}} · maintenance {{maintenance}} · other expenses {{expenses}}"
+      "totalCostHint_noPurchase": "Fuel {{fuel}} · maintenance {{maintenance}} · other expenses {{expenses}}",
+      "totalCostHint_phev": "Purchase {{purchase}} · fuel {{fuel}} · charges {{electricity}} · maintenance {{maintenance}} · other expenses {{expenses}}",
+      "totalCostHint_phevNoPurchase": "Fuel {{fuel}} · charges {{electricity}} · maintenance {{maintenance}} · other expenses {{expenses}}"
     },
     "pending": {
       "perYear": "Needs odometer readings at least 30 days apart",
       "consumption": "Needs two full-tank refuels with no missed refuel between them",
+      "consumptionElectricity": "Needs two full charges with no missed charge between them",
       "costPerDistance": "Needs at least two odometer readings with distance driven"
     },
     "charts": {
       "distanceByMonth": "Distance per month",
       "consumptionBySegment": "Consumption per segment",
+      "consumptionFuel": "Fuel consumption per segment",
+      "consumptionElectricity": "Electric consumption per segment",
       "spendingByMonth": "Spending per month",
       "spendingByCategory": "Spending per category"
     },
@@ -776,12 +807,14 @@
       "distance": "Distance",
       "consumption": "Consumption",
       "fuel": "Fuel",
+      "fuelAndCharges": "Fuel and charges",
       "maintenance": "Maintenance",
       "expenses": "Other expenses"
     },
     "empty": {
       "distanceByMonth": "Needs at least two odometer readings to show the distance per month.",
       "consumptionBySegment": "Needs two full-tank refuels with no missed refuel between them to show the consumption.",
+      "consumptionElectricity": "Needs two full charges with no missed charge between them to show the consumption.",
       "spendingByMonth": "Needs a refuel, a maintenance record with a cost or an expense to show the spending per month.",
       "spendingByCategory": "Needs a maintenance record with a cost or an expense to show the spending per category."
     }

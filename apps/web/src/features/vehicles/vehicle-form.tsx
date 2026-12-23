@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { FUEL_TYPES, VEHICLE_TYPES, type Vehicle } from '@ikrive/shared';
+import { FUEL_TYPES, fuelEnergiesOf, VEHICLE_TYPES, type Vehicle } from '@ikrive/shared';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { ApiError } from '@/lib/api-client';
 import { useFormat } from '@/lib/format';
 import { parseDecimal, parseInteger } from './numbers';
 
@@ -57,10 +58,17 @@ function defaultsFrom(vehicle?: Vehicle): FormInput {
   };
 }
 
+/** A 400 on `fuelType`: the vehicle has refuels with an energy that the new type does not admit. */
+const isFuelTypeError = (error: unknown) =>
+  error instanceof ApiError &&
+  error.problem.status === 400 &&
+  Boolean(error.problem.errors?.some(({ path }) => path === 'fuelType'));
+
 interface VehicleFormProps {
   /** Vehicle being edited; omit to create a new one. */
   vehicle?: Vehicle;
-  /** Saves the vehicle; if it rejects, the form shows a generic error toast and stays as it is. */
+  /** Saves the vehicle; if it rejects, the form stays as it is and shows a generic error toast, or the
+   * reason on the fuel type when the saved refuels prevent changing it. */
   onSubmit: (values: VehicleFormValues) => Promise<unknown>;
   onCancel: () => void;
 }
@@ -77,7 +85,13 @@ export function VehicleForm({ vehicle, onSubmit, onCancel }: VehicleFormProps) {
   const submit = form.handleSubmit(async (values) => {
     try {
       await onSubmit(values);
-    } catch {
+    } catch (error) {
+      if (isFuelTypeError(error)) {
+        const admitsCharges = fuelEnergiesOf(values.fuelType).includes('electricity');
+        const key = admitsCharges ? 'fuelTypeHasFuel' : 'fuelTypeHasCharges';
+        form.setError('fuelType', { message: t(`vehicles.form.${key}`) }, { shouldFocus: true });
+        return;
+      }
       toast.error(t('common.error'));
     }
   });
@@ -93,7 +107,7 @@ export function VehicleForm({ vehicle, onSubmit, onCancel }: VehicleFormProps) {
         <CardHeader>
           <CardTitle>{t('vehicles.form.identity')}</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-5 sm:grid-cols-2">
+        <CardContent className="grid items-start gap-5 sm:grid-cols-2">
           <FormField {...field('make')}>
             <Input id="make" autoComplete="off" placeholder="Seat" {...form.register('make')} />
           </FormField>

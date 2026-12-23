@@ -153,6 +153,29 @@ function setup(
   return { fetchMock, ...rendered };
 }
 
+/** A plug-in hybrid with both energies: what `computeStats` returns has the fuel in the common figures. */
+const plugInHybrid: VehicleStats = {
+  ...withData,
+  consumption: { average: 2.1 },
+  byEnergy: {
+    fuel: {
+      consumption: 2.1,
+      costPerDistance: 0.031,
+      spending: 820.5,
+      consumptionBySegment: withData.series.consumptionBySegment,
+    },
+    electricity: {
+      consumption: 13.25,
+      costPerDistance: 0.054,
+      spending: 200,
+      consumptionBySegment: [
+        { startDate: '2025-01-08', endDate: '2025-01-20', distance: 90, quantity: 11.7, consumption: 13 },
+        { startDate: '2025-01-20', endDate: '2025-02-10', distance: 80, quantity: 10.8, consumption: 13.5 },
+      ],
+    },
+  },
+};
+
 /** A key figure card, found by its label. */
 const metric = async (label: string) => (await screen.findByText(label)).closest('div') as HTMLElement;
 
@@ -681,5 +704,175 @@ describe('VehicleStatsSection with a long history', () => {
     expect(ticks.map((tick) => tick.textContent)).toEqual(['Seguro', 'Neumáticos', 'Aceite', 'Varios']);
     expect(within(categories).getByText('Mantenimiento')).toBeInTheDocument();
     expect(within(categories).getByText('Otros gastos')).toBeInTheDocument();
+  });
+});
+
+/** Everything that only a plug-in hybrid shows. */
+const plugInHybridTexts =
+  /Consumo medio de combustible|Consumo eléctrico|Consumo de combustible|cargas|Sobre toda la distancia/i;
+
+describe('VehicleStatsSection by energy', () => {
+  it('shows a single consumption without a breakdown', async () => {
+    for (const [fuelType, unit] of [
+      ['gasoline', 'L'],
+      ['electric', 'kWh'],
+    ] as const) {
+      const { container, unmount } = setup(withData, { fuelType });
+
+      expect(
+        await within(await metric('Consumo medio')).findByText(`6,54 ${unit}/100 km`),
+      ).toBeInTheDocument();
+      const cards = [...container.querySelectorAll('span.label-caps')].map((label) => label.textContent);
+      expect(cards).toEqual(keyFigures);
+      const figures = screen.getAllByRole('figure');
+      expect(figures.map((figure) => figure.querySelector('figcaption')?.textContent)).toEqual(chartNames);
+      expect((await hover(await chart('Consumo por tramo'))).items).toEqual([
+        `Consumo : 6,44 ${unit}/100 km`,
+      ]);
+      const total = await metric('Coste total');
+      expect(total).toHaveTextContent(`combustible ${money(1_020.5)} · mantenimiento`);
+      expect(container).not.toHaveTextContent(plugInHybridTexts);
+      unmount();
+    }
+  });
+
+  describe('plug-in hybrid', () => {
+    const basis = 'Sobre toda la distancia recorrida, con cualquier energía';
+    const phev = (stats: VehicleStats, routes?: MockRoutes) =>
+      setup(stats, { fuelType: 'plugin_hybrid', routes });
+
+    it.each([
+      { units: 'metric', settings: DEFAULT_USER_SETTINGS, fuel: '2,1 L/100 km', charge: '13,25 kWh/100 km' },
+      { units: 'imperial', settings: imperial, fuel: '2,1 gal/100 mi', charge: '13,25 kWh/100 mi' },
+    ])('shows both average consumptions in their units ($units)', async ({ settings, fuel, charge }) => {
+      phev(plugInHybrid, { 'GET /settings': { body: settings } });
+
+      const fuelCard = await metric('Consumo medio de combustible');
+      expect(await within(fuelCard).findByText(fuel)).toBeInTheDocument();
+      expect(within(fuelCard).getByText(basis)).toBeInTheDocument();
+      const chargeCard = await metric('Consumo eléctrico medio');
+      expect(await within(chargeCard).findByText(charge)).toBeInTheDocument();
+      expect(within(chargeCard).getByText(basis)).toBeInTheDocument();
+      expect(screen.queryByText('Consumo medio')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      {
+        missing: 'electricity',
+        card: 'Consumo eléctrico medio',
+        cardText: 'Hacen falta dos cargas completas sin cargas olvidadas entre ellas',
+        figure: 'Consumo eléctrico por tramo',
+        figureText: 'Hacen falta dos cargas completas sin cargas olvidadas entre ellas para ver el consumo.',
+        kept: {
+          card: 'Consumo medio de combustible',
+          value: '2,1 L/100 km',
+          figure: 'Consumo de combustible por tramo',
+        },
+      },
+      {
+        missing: 'fuel',
+        card: 'Consumo medio de combustible',
+        cardText: 'Hacen falta dos repostajes de depósito lleno sin repostajes olvidados entre ellos',
+        figure: 'Consumo de combustible por tramo',
+        figureText:
+          'Hacen falta dos repostajes de depósito lleno sin repostajes olvidados entre ellos para ver el consumo.',
+        kept: {
+          card: 'Consumo eléctrico medio',
+          value: '13,25 kWh/100 km',
+          figure: 'Consumo eléctrico por tramo',
+        },
+      },
+    ] as const)(
+      'explains what is missing for one energy and keeps the other ($missing)',
+      async ({ missing, card, cardText, figure, figureText, kept }) => {
+        const byEnergy = plugInHybrid.byEnergy as NonNullable<VehicleStats['byEnergy']>;
+        phev({
+          ...plugInHybrid,
+          byEnergy: {
+            ...byEnergy,
+            [missing]: { ...byEnergy[missing], consumption: null, consumptionBySegment: [] },
+          },
+        });
+
+        const emptyCard = await metric(card);
+        expect(within(emptyCard).getByText('—')).toBeInTheDocument();
+        expect(within(emptyCard).getByText(cardText)).toBeInTheDocument();
+        expect(emptyCard).not.toHaveTextContent(basis);
+        const emptyFigure = screen.getByRole('figure', { name: figure });
+        expect(within(emptyFigure).getByText(figureText)).toBeInTheDocument();
+        expect(emptyFigure.querySelector('svg')).toBeNull();
+
+        expect(within(await metric(kept.card)).getByText(kept.value)).toBeInTheDocument();
+        expect(within(await metric(kept.card)).getByText(basis)).toBeInTheDocument();
+        expect((await chart(kept.figure)).querySelector('.recharts-line-curve')).not.toBeNull();
+      },
+    );
+
+    it('draws a consumption chart per energy', async () => {
+      phev(plugInHybrid);
+
+      const fuel = await chart('Consumo de combustible por tramo');
+      const electricity = await chart('Consumo eléctrico por tramo');
+      expect(screen.getAllByRole('figure')).toHaveLength(5);
+      expect(screen.queryByRole('figure', { name: 'Consumo por tramo' })).not.toBeInTheDocument();
+      expect(pointDots(fuel)).toHaveLength(2);
+      expect(pointDots(electricity)).toHaveLength(2);
+      expect(await hover(fuel)).toEqual({
+        label: '5 ene 2025 – 1 feb 2025640 km',
+        items: ['Consumo : 6,44 L/100 km'],
+      });
+      expect(await hover(electricity)).toEqual({
+        label: '8 ene 2025 – 20 ene 202590 km',
+        items: ['Consumo : 13 kWh/100 km'],
+      });
+    });
+
+    it('splits the cost per distance and the total cost into fuel and charges', async () => {
+      const cost = (value: number) => `${money(value, 'EUR', { min: 2, max: 3 })}/km`;
+      const { unmount } = phev(plugInHybrid);
+
+      const perDistance = await metric('Combustible y cargas por km');
+      expect(within(perDistance).getByText(cost(0.085))).toBeInTheDocument();
+      expect(
+        within(perDistance).getByText(`Combustible ${cost(0.031)} · cargas ${cost(0.054)}`),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Combustible por km')).not.toBeInTheDocument();
+      const rest = `cargas ${money(200)} · mantenimiento ${money(494.4)} · otros gastos ${money(543.8)}`;
+      const total = await metric('Coste total');
+      expect(within(total).getByText(money(20_058.7))).toBeInTheDocument();
+      expect(
+        within(total).getByText(`Compra ${money(18_000)} · combustible ${money(820.5)} · ${rest}`),
+      ).toBeInTheDocument();
+      unmount();
+
+      phev({ ...plugInHybrid, spending: { ...plugInHybrid.spending, purchase: null, total: 2_058.7 } });
+      expect(
+        within(await metric('Coste total')).getByText(`Combustible ${money(820.5)} · ${rest}`),
+      ).toBeInTheDocument();
+    });
+
+    it('explains what is missing for the cost per distance', async () => {
+      const none = { consumption: null, costPerDistance: null, spending: 0, consumptionBySegment: [] };
+      phev({ ...withoutData, byEnergy: { fuel: none, electricity: none } });
+
+      const card = await metric('Combustible y cargas por km');
+      expect(within(card).getByText('—')).toBeInTheDocument();
+      expect(
+        within(card).getByText('Hacen falta al menos dos lecturas del odómetro con distancia recorrida'),
+      ).toBeInTheDocument();
+    });
+
+    it('names the monthly series as fuel and charges', async () => {
+      phev(plugInHybrid);
+
+      const figure = await chart('Gasto por mes');
+      const legend = [...figure.querySelectorAll('.recharts-legend-item-text')];
+      expect(legend.map((item) => item.textContent)).toEqual([
+        'Combustible y cargas',
+        'Mantenimiento',
+        'Otros gastos',
+      ]);
+      expect((await hover(figure)).items[0]).toBe(`Combustible y cargas : ${money(60)}`);
+    });
   });
 });

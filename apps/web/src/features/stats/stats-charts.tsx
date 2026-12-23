@@ -1,4 +1,4 @@
-import type { FuelType, VehicleStats } from '@ikrive/shared';
+import { defaultFuelEnergy, type FuelEnergy, type FuelType, type VehicleStats } from '@ikrive/shared';
 import {
   type CSSProperties,
   type ReactNode,
@@ -40,11 +40,11 @@ import { useStatsFormat } from './use-stats-format';
 const CHART_HEIGHT = 240;
 // The first paint uses this size until the container is measured (and in jsdom, which never measures it).
 const INITIAL_DIMENSION = { width: 480, height: CHART_HEIGHT };
-/** Width of the Y axis of the three time series charts. */
+/** Width of the Y axis of the time series charts. */
 const Y_AXIS_WIDTH = 56;
-/** Left and right margins of the three time series charts together (5 + 5 px). */
+/** Left and right margins of the time series charts together (5 + 5 px). */
 const CHART_MARGIN_X = 10;
-/** Margins of the three time series charts: set here so that `usePlotWidth` does not rely on Recharts' default. */
+/** Margins of the time series charts: set here so that `usePlotWidth` does not rely on Recharts' default. */
 const TIME_SERIES_MARGIN = { top: 5, right: CHART_MARGIN_X / 2, bottom: 5, left: CHART_MARGIN_X / 2 };
 
 /** Width of the plot area (the container minus the Y axis and the side margins), and the callback that measures it. */
@@ -202,34 +202,97 @@ export function ChartFigure({
   );
 }
 
+/** The consumption per segment of one energy, in its unit. */
+function ConsumptionChart({
+  title,
+  emptyText,
+  energy,
+  segments,
+}: {
+  title: string;
+  emptyText: string;
+  energy: FuelEnergy;
+  segments: VehicleStats['series']['consumptionBySegment'];
+}) {
+  const { t } = useTranslation();
+  const format = useStatsFormat(energy);
+  const [plotWidth, onResize] = usePlotWidth();
+  // With segments in more than one year, an axis label without its year could be any of them.
+  const withYear = useMemo(() => spansSeveralYears(segments.map((segment) => segment.endDate)), [segments]);
+  const formatTick = withYear ? format.shortDateWithYear : format.shortDate;
+  const [labelWidth, figureRef] = useXAxisLabelWidth(segments, 'endDate', formatTick);
+  const density = seriesDensity(segments.length, plotWidth, labelWidth);
+
+  return (
+    <ChartFigure
+      title={title}
+      empty={segments.length === 0}
+      emptyText={emptyText}
+      onResize={onResize}
+      figureRef={figureRef}
+    >
+      <LineChart data={segments} margin={TIME_SERIES_MARGIN}>
+        <CartesianGrid vertical={false} stroke={COLORS.grid} />
+        <XAxis
+          dataKey="endDate"
+          tickFormatter={formatTick}
+          tick={tick}
+          interval={density.interval}
+          {...axis}
+        />
+        <YAxis
+          tickFormatter={format.number}
+          tick={tick}
+          width={Y_AXIS_WIDTH}
+          allowDecimals={false}
+          {...axis}
+        />
+        <Tooltip
+          contentStyle={tooltipStyle}
+          labelFormatter={(_, payload) => {
+            const segment = payload[0]?.payload as (typeof segments)[number] | undefined;
+            if (!segment) return null;
+            return (
+              <>
+                {`${format.date(segment.startDate)} – ${format.date(segment.endDate)}`}
+                <br />
+                {format.distance(segment.distance)}
+              </>
+            );
+          }}
+          formatter={(value) => format.consumption(Number(value))}
+        />
+        <Line
+          dataKey="consumption"
+          name={t('stats.series.consumption')}
+          stroke={COLORS.primary}
+          strokeWidth={2}
+          dot={density.long ? false : { r: 3, fill: COLORS.primary }}
+          isAnimationActive={density.animate}
+          type="linear"
+        />
+      </LineChart>
+    </ChartFigure>
+  );
+}
+
 /**
- * The four statistics charts: distance and spending per month, consumption per segment and spending per
- * category (maintenance and other expenses together).
+ * The statistics charts: distance and spending per month, consumption per segment (one chart per energy in a
+ * plug-in hybrid) and spending per category (maintenance and other expenses together).
  */
 export function StatsCharts({ stats, fuelType }: { stats: VehicleStats; fuelType: FuelType }) {
   const { t } = useTranslation();
-  const format = useStatsFormat(fuelType);
+  const energy = defaultFuelEnergy(fuelType);
+  const format = useStatsFormat(energy);
+  const { byEnergy } = stats;
   const { distanceByMonth, consumptionBySegment, spendingByMonth } = stats.series;
   const byCategory = categorySpendingRows(stats.spending, t);
   const [distanceWidth, onDistanceResize] = usePlotWidth();
-  const [consumptionWidth, onConsumptionResize] = usePlotWidth();
   const [spendingWidth, onSpendingResize] = usePlotWidth();
-  // With segments in more than one year, an axis label without its year could be any of them.
-  const consumptionWithYear = useMemo(
-    () => spansSeveralYears(consumptionBySegment.map((segment) => segment.endDate)),
-    [consumptionBySegment],
-  );
-  const consumptionTick = consumptionWithYear ? format.shortDateWithYear : format.shortDate;
   const [distanceLabelWidth, distanceRef] = useXAxisLabelWidth(distanceByMonth, 'month', format.month);
-  const [consumptionLabelWidth, consumptionRef] = useXAxisLabelWidth(
-    consumptionBySegment,
-    'endDate',
-    consumptionTick,
-  );
   const [spendingLabelWidth, spendingRef] = useXAxisLabelWidth(spendingByMonth, 'month', format.month);
   // Long histories keep every point, but drop the dots, the entry animation and the labels that do not fit.
   const distance = seriesDensity(distanceByMonth.length, distanceWidth, distanceLabelWidth);
-  const consumption = seriesDensity(consumptionBySegment.length, consumptionWidth, consumptionLabelWidth);
   const spending = seriesDensity(spendingByMonth.length, spendingWidth, spendingLabelWidth);
 
   return (
@@ -273,55 +336,29 @@ export function StatsCharts({ stats, fuelType }: { stats: VehicleStats; fuelType
         </BarChart>
       </ChartFigure>
 
-      <ChartFigure
-        title={t('stats.charts.consumptionBySegment')}
-        empty={consumptionBySegment.length === 0}
-        emptyText={t('stats.empty.consumptionBySegment')}
-        onResize={onConsumptionResize}
-        figureRef={consumptionRef}
-      >
-        <LineChart data={consumptionBySegment} margin={TIME_SERIES_MARGIN}>
-          <CartesianGrid vertical={false} stroke={COLORS.grid} />
-          <XAxis
-            dataKey="endDate"
-            tickFormatter={consumptionTick}
-            tick={tick}
-            interval={consumption.interval}
-            {...axis}
+      {byEnergy ? (
+        <>
+          <ConsumptionChart
+            title={t('stats.charts.consumptionFuel')}
+            emptyText={t('stats.empty.consumptionBySegment')}
+            energy="fuel"
+            segments={byEnergy.fuel.consumptionBySegment}
           />
-          <YAxis
-            tickFormatter={format.number}
-            tick={tick}
-            width={Y_AXIS_WIDTH}
-            allowDecimals={false}
-            {...axis}
+          <ConsumptionChart
+            title={t('stats.charts.consumptionElectricity')}
+            emptyText={t('stats.empty.consumptionElectricity')}
+            energy="electricity"
+            segments={byEnergy.electricity.consumptionBySegment}
           />
-          <Tooltip
-            contentStyle={tooltipStyle}
-            labelFormatter={(_, payload) => {
-              const segment = payload[0]?.payload as (typeof consumptionBySegment)[number] | undefined;
-              if (!segment) return null;
-              return (
-                <>
-                  {`${format.date(segment.startDate)} – ${format.date(segment.endDate)}`}
-                  <br />
-                  {format.distance(segment.distance)}
-                </>
-              );
-            }}
-            formatter={(value) => format.consumption(Number(value))}
-          />
-          <Line
-            dataKey="consumption"
-            name={t('stats.series.consumption')}
-            stroke={COLORS.primary}
-            strokeWidth={2}
-            dot={consumption.long ? false : { r: 3, fill: COLORS.primary }}
-            isAnimationActive={consumption.animate}
-            type="linear"
-          />
-        </LineChart>
-      </ChartFigure>
+        </>
+      ) : (
+        <ConsumptionChart
+          title={t('stats.charts.consumptionBySegment')}
+          emptyText={t('stats.empty.consumptionBySegment')}
+          energy={energy}
+          segments={consumptionBySegment}
+        />
+      )}
 
       <ChartFigure
         title={t('stats.charts.spendingByMonth')}
@@ -353,7 +390,7 @@ export function StatsCharts({ stats, fuelType }: { stats: VehicleStats; fuelType
           />
           <Bar
             dataKey="fuel"
-            name={t('stats.series.fuel')}
+            name={byEnergy ? t('stats.series.fuelAndCharges') : t('stats.series.fuel')}
             stackId="spending"
             fill={COLORS.fuel}
             isAnimationActive={spending.animate}

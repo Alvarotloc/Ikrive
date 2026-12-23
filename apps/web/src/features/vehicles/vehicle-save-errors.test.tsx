@@ -1,4 +1,4 @@
-import { DEFAULT_USER_SETTINGS, type Me } from '@ikrive/shared';
+import { DEFAULT_USER_SETTINGS, type FuelType, type Me, type Vehicle } from '@ikrive/shared';
 import { screen, waitFor } from '@testing-library/react';
 import type { AsyncRemoteCallback } from 'drizzle-orm/sqlite-proxy';
 import { toast } from 'sonner';
@@ -79,6 +79,111 @@ describe('saving a vehicle fails', () => {
     expect(router.state.location.pathname).toBe('/vehicles/new');
     await waitFor(async () => expect(await dataSource().vehicles.list('all')).toEqual([]));
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  const phev: Vehicle = {
+    id: 'v1',
+    name: null,
+    make: 'Kia',
+    model: 'Niro',
+    version: null,
+    year: 2022,
+    plate: null,
+    vin: null,
+    type: 'car',
+    fuelType: 'plugin_hybrid',
+    purchaseDate: null,
+    purchasePrice: null,
+    purchaseOdometer: null,
+    notes: null,
+    status: 'active',
+    soldAt: null,
+    archivedAt: null,
+    photoUrl: null,
+    odometer: null,
+    createdAt: '2025-01-01T10:00:00.000Z',
+    updatedAt: '2025-01-01T10:00:00.000Z',
+  };
+  const editRoutes = {
+    'GET /me': { body: me },
+    'GET /settings': { body: DEFAULT_USER_SETTINGS },
+    'GET /notifications': { body: { items: [], total: 0, unreadCount: 0 } },
+    'GET /vehicles/v1': { body: phev },
+  };
+
+  it.each<{ fuelType: FuelType; message: string }>([
+    {
+      fuelType: 'gasoline',
+      message:
+        'Hay cargas eléctricas guardadas y este tipo no las admite. Corrige las que estén mal apuntadas o elimina las que sobren, y vuelve a intentarlo.',
+    },
+    {
+      fuelType: 'electric',
+      message:
+        'Hay repostajes de combustible guardados y este tipo no los admite. Corrige los que estén mal apuntados o elimina los que sobren, y vuelve a intentarlo.',
+    },
+  ])(
+    'explains on the field why a plug-in hybrid cannot change its fuel type ($fuelType)',
+    async ({ fuelType, message }) => {
+      mockMediaQuery(true);
+      mockApi({
+        ...editRoutes,
+        'PATCH /vehicles/v1': {
+          status: 400,
+          body: {
+            type: 'about:blank',
+            title: 'Validation failed',
+            status: 400,
+            errors: [{ path: 'fuelType', message: 'The vehicle has fuel logs with another energy' }],
+          },
+        },
+      });
+      const { user, router } = await renderApp('/vehicles/v1/edit');
+
+      const model = await screen.findByLabelText('Modelo');
+      await user.clear(model);
+      await user.type(model, 'Niro PHEV');
+      const select = screen.getByLabelText('Combustible');
+      await user.selectOptions(select, fuelType);
+      await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+      expect(select).toHaveAttribute('aria-invalid', 'true');
+      expect(select).toHaveAccessibleDescription(message);
+      expect(select).toHaveFocus();
+      expect(select).toHaveValue(fuelType);
+      expect(model).toHaveValue('Niro PHEV');
+      expect(screen.queryByText('Algo ha ido mal')).not.toBeInTheDocument();
+      expect(router.state.location.pathname).toBe('/vehicles/v1/edit');
+    },
+  );
+
+  it('keeps the generic error for other failures when editing', async () => {
+    mockMediaQuery(true);
+    for (const response of [
+      serverError,
+      {
+        status: 400,
+        body: {
+          type: 'about:blank',
+          title: 'Validation failed',
+          status: 400,
+          errors: [{ path: 'year', message: 'Too big' }],
+        },
+      },
+    ]) {
+      mockApi({ ...editRoutes, 'PATCH /vehicles/v1': response });
+      const { user, unmount } = await renderApp('/vehicles/v1/edit');
+
+      await user.selectOptions(await screen.findByLabelText('Combustible'), 'gasoline');
+      await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+      expect(await screen.findByText('Algo ha ido mal')).toBeInTheDocument();
+      expect(screen.getByLabelText('Combustible')).not.toHaveAttribute('aria-invalid', 'true');
+      expect(screen.queryByText(/este tipo no l[ao]s admite/)).not.toBeInTheDocument();
+      toast.dismiss();
+      unmount();
+    }
   });
 
   it('shows an error when saving the settings fails', async () => {

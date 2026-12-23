@@ -2159,7 +2159,7 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 129,
@@ -2338,6 +2338,25 @@
         "Con DISABLE_SIGNUP=true, el registro responde el mismo estado y el mismo cuerpo exista o no la cuenta (test), sin una diferencia de tiempo que lo revele",
         "El primer registro y el registro abierto siguen funcionando como ahora",
         "docs/self-hosting.md explica qué revela el registro abierto y recomienda DISABLE_SIGNUP en instancias públicas",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 140,
+      "name": "csv-import-energy",
+      "phase": "11",
+      "title": "Elegir combustible o carga al importar un CSV en un híbrido enchufable",
+      "description": "Detectado en el spec de #128: al importar un CSV en un híbrido enchufable, el asistente guarda como combustible todas las filas salvo las eléctricas de Drivvo, también los kWh de un CSV genérico, y no lo avisa. El parser de packages/shared ya admite cargas (sourceUnits.quantity: 'kwh'): falta que el asistente lo pregunte. Las filas mixtas de Drivvo se siguen rechazando. Va después de #128 y antes de #137.",
+      "acceptance": [
+        "Al importar repostajes en un híbrido enchufable desde un origen que no indica la energía, el asistente pregunta si son combustible o cargas antes de importar",
+        "Si se eligen cargas, los repostajes se guardan con energy electricity y la cantidad en kWh, sin convertirla",
+        "Las filas de Drivvo que indican su energía la conservan",
+        "Antes de confirmar, el asistente muestra cuántos repostajes de combustible y cuántas cargas se van a importar",
+        "El resto de tipos de vehículo no cambia",
+        "Funciona en servidor y en modo local",
+        "Todos los textos existen en es y en",
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,

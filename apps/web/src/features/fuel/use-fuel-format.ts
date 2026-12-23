@@ -1,16 +1,16 @@
 import {
   DEFAULT_USER_SETTINGS,
+  type FuelEnergy,
   type FuelQuantityUnit,
-  type FuelType,
-  fuelQuantityUnit,
+  fuelEnergyUnit,
 } from '@ikrive/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { settingsQuery } from '@/features/settings/queries';
 
-/** Quantity unit of a vehicle's refuels (the user's volume unit, or kWh if electric) and its formatters. */
-export function useFuelFormat(fuelType: FuelType): {
+/** Quantity unit of a refuel by its energy (the user's volume unit, or kWh for a charge) and its formatters. */
+export function useFuelFormat(energy: FuelEnergy): {
   unit: FuelQuantityUnit;
   unitLabel: string;
   /** "40,125 L" (up to 3 decimals). */
@@ -21,7 +21,7 @@ export function useFuelFormat(fuelType: FuelType): {
   const { t, i18n } = useTranslation();
   const { data: settings = DEFAULT_USER_SETTINGS } = useQuery(settingsQuery);
   const locale = i18n.language;
-  const unit = fuelQuantityUnit(fuelType, settings.volumeUnit);
+  const unit = fuelEnergyUnit(energy, settings.volumeUnit);
   const unitLabel = t(`fuel.units.${unit}`);
 
   return useMemo(() => {
