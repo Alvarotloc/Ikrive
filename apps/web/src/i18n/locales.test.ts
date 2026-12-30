@@ -10,6 +10,7 @@ import {
   DOCUMENT_STATUSES,
   DOCUMENT_TYPES,
   EXPENSE_CATEGORIES,
+  FUEL_ENERGIES,
   FUEL_QUANTITY_UNITS,
   MAINTENANCE_CATEGORIES,
   NOTIFICATION_CHANNEL_TYPES,
@@ -45,6 +46,40 @@ describe('locales', () => {
         expect(translated, key).not.toBe('');
         expect(translated, key).not.toBe(text);
       }
+    }
+  });
+
+  it('has the plug-in hybrid texts in both languages', () => {
+    const keys = [
+      ...['energy', 'fullTank_charge', 'missedPrevious_charge'].map((key) => `fuel.fields.${key}`),
+      ...FUEL_ENERGIES.flatMap((energy) => [`fuel.energyOptions.${energy}`, `fuel.energies.${energy}`]),
+      ...['fullTank', 'created', 'updated', 'deleted', 'editLabel', 'deleteLabel'].map(
+        (key) => `fuel.${key}_charge`,
+      ),
+      'fuel.deleteTitle_charge',
+      'fuel.deleteDescription_charge',
+      'vehicles.form.fuelTypeHasCharges',
+      'vehicles.form.fuelTypeHasFuel',
+      'stats.metrics.consumptionFuel',
+      'stats.metrics.consumptionElectricity',
+      'stats.metrics.consumptionBasis',
+      'stats.metrics.energyCostPerDistance',
+      'stats.metrics.energyCostHint',
+      'stats.metrics.totalCostHint_phev',
+      'stats.metrics.totalCostHint_phevNoPurchase',
+      'stats.pending.consumptionElectricity',
+      'stats.charts.consumptionFuel',
+      'stats.charts.consumptionElectricity',
+      'stats.series.fuelAndCharges',
+      'stats.empty.consumptionElectricity',
+    ];
+    const textAt = (locale: object, key: string) =>
+      key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], locale);
+    for (const key of keys) {
+      const [spanish, english] = [textAt(es, key), textAt(en, key)];
+      expect(spanish, key).toEqual(expect.stringMatching(/\S/));
+      expect(english, key).toEqual(expect.stringMatching(/\S/));
+      expect(english, key).not.toBe(spanish);
     }
   });
 

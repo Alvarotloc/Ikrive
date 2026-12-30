@@ -1,4 +1,17 @@
-import { type FuelLog, resolveFuelPrices } from '@ikrive/shared';
+import {
+  type FuelEnergy,
+  type FuelLog,
+  type FuelType,
+  fuelEnergiesOf,
+  resolveFuelPrices,
+} from '@ikrive/shared';
+
+/** Whether each refuel of the vehicle may be fuel or a charge: only in a plug-in hybrid. */
+export const hasEnergyChoice = (fuelType: FuelType) => fuelEnergiesOf(fuelType).length > 1;
+
+/** i18n `context` of the texts of a refuel: the charges of a plug-in hybrid have their own. */
+export const chargeContext = (fuelType: FuelType, energy: FuelEnergy | undefined) =>
+  hasEnergyChoice(fuelType) && energy === 'electricity' ? 'charge' : undefined;
 
 /** The three values of a refuel: any two of them determine the third. */
 export type FuelValueField = 'quantity' | 'totalPrice' | 'pricePerUnit';

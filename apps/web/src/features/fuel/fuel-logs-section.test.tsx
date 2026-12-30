@@ -125,6 +125,83 @@ describe('FuelLogsSection', () => {
     expect(row).toHaveTextContent('0,39 €/kWh');
   });
 
+  const charge = fuelLog({
+    id: 'charge',
+    date: '2025-06-02',
+    odometer: 125_300,
+    energy: 'electricity',
+    quantity: 12.5,
+    totalPrice: 2.25,
+    pricePerUnit: 0.18,
+  });
+
+  it('shows each log of a plug-in hybrid in the unit of its energy', async () => {
+    setup({ 'GET /vehicles/v1/fuel-logs': { body: [march, charge] } }, { fuelType: 'plugin_hybrid' });
+
+    const [first, second] = await screen.findAllByRole('listitem');
+    expect(first).toHaveTextContent(`${money(2.25)} · 12,5 kWh`);
+    expect(first).toHaveTextContent(`Carga · ${date('2025-06-02')} · 125.300 km · 0,18 €/kWh`);
+    expect(second).toHaveTextContent(`${money(58.36)} · 40 L`);
+    expect(second).toHaveTextContent(`Combustible · ${date('2025-03-10')} · 120.000 km · 1,459 €/L`);
+  });
+
+  it('names a charge in its badge, actions and delete dialog', async () => {
+    let logs = [march, charge];
+    const { user } = setup(
+      {
+        'GET /vehicles/v1/fuel-logs': () => ({ body: logs }),
+        'DELETE /vehicles/v1/fuel-logs/charge': () => {
+          logs = [march];
+          return { status: 204 };
+        },
+      },
+      { fuelType: 'plugin_hybrid' },
+    );
+
+    const [first, second] = (await screen.findAllByRole('listitem')) as [HTMLElement, HTMLElement];
+    expect(within(first).getByText('Completa')).toBeInTheDocument();
+    expect(
+      within(first).getByRole('button', { name: `Editar la carga del ${date('2025-06-02')}` }),
+    ).toBeInTheDocument();
+    // The refuel next to it keeps its own texts.
+    expect(within(second).getByText('Lleno')).toBeInTheDocument();
+    expect(
+      within(second).getByRole('button', { name: `Eliminar el repostaje del ${date('2025-03-10')}` }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(first).getByRole('button', { name: `Eliminar la carga del ${date('2025-06-02')}` }),
+    );
+    const confirm = screen.getByRole('alertdialog');
+    expect(confirm).toHaveTextContent(`¿Eliminar la carga del ${date('2025-06-02')}?`);
+    expect(confirm).toHaveTextContent(
+      'Se borrarán la carga y su lectura de kilómetros. No se puede deshacer.',
+    );
+    await user.click(within(confirm).getByRole('button', { name: 'Eliminar' }));
+
+    expect(await screen.findByText('Carga eliminada')).toBeInTheDocument();
+    expect(rows()).toHaveLength(1);
+  });
+
+  it('does not name the energy in other vehicles', async () => {
+    for (const [fuelType, log] of [
+      ['gasoline', march],
+      ['electric', charge],
+    ] as const) {
+      const { unmount } = setup({ 'GET /vehicles/v1/fuel-logs': { body: [log] } }, { fuelType });
+      const [row] = (await screen.findAllByRole('listitem')) as [HTMLElement];
+      expect(within(row).getByText(/·/, { selector: 'span' }).textContent).toMatch(
+        new RegExp(`^${date(log.date)} · `),
+      );
+      expect(row).not.toHaveTextContent(/Combustible|Carga/);
+      expect(within(row).getByText('Lleno')).toBeInTheDocument();
+      expect(
+        within(row).getByRole('button', { name: `Editar el repostaje del ${date(log.date)}` }),
+      ).toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it('shows the empty message when there are no logs', async () => {
     setup({ 'GET /vehicles/v1/fuel-logs': { body: [] } });
 

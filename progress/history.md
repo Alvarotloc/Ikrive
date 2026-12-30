@@ -1418,3 +1418,15 @@
 - **Avisos aceptados:** hasta #128 la web muestra las cargas en litros y un error genérico al salir de PHEV: no publicar una versión entre #127 y #128. Los kWh ya apuntados como litros en un PHEV quedan como combustible y se corrigen con un PATCH de `energy`.
 - **Posibles features:** cargas gratuitas (hoy el precio debe ser mayor que 0) y cargas sin odómetro.
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-23 — #128 plug-in-hybrid-web
+
+- **Rama:** `feat/plug-in-hybrid-web`. Gate 1 aprobado con un cambio: el error al cambiar el tipo de combustible no propone reetiquetar repostajes bien apuntados, porque convertiría kWh en litros.
+- **Cambios:** en un PHEV, el formulario de repostaje pregunta si es combustible o carga (también al editar, sin perder los números, para corregir los kWh apuntados como litros), y la lista muestra la energía y la unidad de cada fila. Estadísticas con dos consumos medios, dos gráficos y el coste desglosado, según `byEnergy`; «Gasto por mes» suma ambos. El 400 al cambiar `fuelType` se explica en su campo. Solo web: sin cambios en la API, la base de datos ni `packages/`.
+- **Fuera del spec:** `items-start` en la rejilla de «Identificación» del formulario del vehículo, para que un error largo no estire el campo vecino.
+- **Revisión:** APPROVED a la primera (`progress/review_plug-in-hybrid-web.md`), con 25 mutaciones, todas detectadas.
+- **Tests:** api 1032, web 1311, shared 420, db 3, e2e unitarios 6, y un E2E nuevo en `fuel-stats.spec.ts`. `pnpm harness --full` en verde, con 4 workers y un paquete a la vez.
+- **Sin probar:** el resto de los E2E y la imagen Docker (CI del PR), Safari y Firefox, y la interfaz en inglés en pantalla. En la APK (#137): actualizar encima de una instalación local con datos (migración `0019`), añadir y corregir una carga con el teclado abierto, y las estadísticas.
+- **Avisos aceptados:** en un móvil de 390×844, con una carga y un valor calculado, hay que desplazar el diálogo para llegar a «Guardar».
+- **Backlog:** añadida #140 `csv-import-energy`.
+- **Gate 2:** «merge» → PR.

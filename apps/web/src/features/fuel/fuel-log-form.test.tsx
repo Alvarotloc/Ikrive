@@ -1,5 +1,5 @@
 import { DEFAULT_USER_SETTINGS, type FuelLog, type UserSettings, type Vehicle } from '@ikrive/shared';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { Toaster, toast } from 'sonner';
 import { afterEach, describe, expect, it, type Mock } from 'vitest';
@@ -405,5 +405,193 @@ describe('FuelLogFormDialog', () => {
     expect(queryClient.getQueryState(queryKeys.vehicles.detail('v1'))?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(queryKeys.vehicles.odometer('v1'))?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(queryKeys.vehicles.fuelLogs('v1'))?.isInvalidated).toBe(true);
+  });
+
+  it('does not ask for the energy of other vehicles', async () => {
+    for (const [fuelType, unit] of [
+      ['gasoline', 'L'],
+      ['electric', 'kWh'],
+    ] as const) {
+      const { user, fetchMock, unmount } = setup(
+        { 'POST /vehicles/v1/fuel-logs': { status: 201, body: log } },
+        { vehicle: { ...car, fuelType } },
+      );
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+      expect(screen.queryByText('¿Qué has repuesto?')).not.toBeInTheDocument();
+      expect(screen.getByLabelText(label.fullTank)).toBeInTheDocument();
+      expect(screen.getByLabelText(label.missedPrevious)).toBeInTheDocument();
+
+      await user.type(screen.getByLabelText(`Cantidad (${unit})`), '40');
+      await user.type(screen.getByLabelText(label.totalPrice), '58,36');
+      await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+      await waitFor(() => expect(requests(fetchMock, 'POST', '/vehicles/v1/fuel-logs')).toHaveLength(1));
+      expect(requests(fetchMock, 'POST', '/vehicles/v1/fuel-logs')[0]).not.toHaveProperty('energy');
+      unmount();
+    }
+  });
+
+  describe('plug-in hybrid', () => {
+    const phev: FuelVehicle = { ...car, fuelType: 'plugin_hybrid' };
+    const chargeLog: FuelLog = {
+      ...log,
+      energy: 'electricity',
+      quantity: 12,
+      totalPrice: 2.16,
+      pricePerUnit: 0.18,
+      fullTank: true,
+    };
+    const chargeLabel = {
+      quantity: 'Cantidad (kWh)',
+      pricePerUnit: 'Precio por kWh (EUR)',
+      fullTank: 'Batería cargada hasta el nivel habitual',
+      missedPrevious: 'Me salté una carga anterior',
+    };
+    const fuelOption = () => screen.getByRole('radio', { name: 'Combustible' });
+    const chargeOption = () => screen.getByRole('radio', { name: 'Carga eléctrica' });
+
+    it('asks for fuel or charge and proposes fuel', () => {
+      setup({}, { vehicle: phev });
+
+      const choice = screen.getByRole('group', { name: '¿Qué has repuesto?' });
+      expect(within(choice).getAllByRole('radio')).toEqual([fuelOption(), chargeOption()]);
+      expect(fuelOption()).toBeChecked();
+      expect(chargeOption()).not.toBeChecked();
+      expect(screen.getByRole('heading', { name: 'Añadir repostaje' })).toBeInTheDocument();
+      expect(screen.getByLabelText(label.fullTank)).toBeChecked();
+      expect(screen.getByLabelText(label.missedPrevious)).toBeInTheDocument();
+    });
+
+    it('labels the values with the unit of the chosen energy', async () => {
+      for (const volumeUnit of ['l', 'gal'] as const) {
+        const unit = volumeUnit === 'l' ? 'L' : 'gal';
+        const { user, unmount } = setup(
+          {},
+          { vehicle: phev, settings: { ...DEFAULT_USER_SETTINGS, volumeUnit } },
+        );
+        expect(await screen.findByLabelText(`Cantidad (${unit})`)).toBeInTheDocument();
+        expect(screen.getByLabelText(`Precio por ${unit} (EUR)`)).toBeInTheDocument();
+
+        await user.click(chargeOption());
+        expect(screen.getByLabelText(chargeLabel.quantity)).toBeInTheDocument();
+        expect(screen.getByLabelText(chargeLabel.pricePerUnit)).toBeInTheDocument();
+        expect(screen.queryByLabelText(`Cantidad (${unit})`)).not.toBeInTheDocument();
+        expect(screen.getByLabelText(chargeLabel.fullTank)).toBeInTheDocument();
+        expect(screen.getByLabelText(chargeLabel.missedPrevious)).toBeInTheDocument();
+        expect(screen.queryByLabelText(label.fullTank)).not.toBeInTheDocument();
+
+        await user.click(fuelOption());
+        expect(screen.getByLabelText(`Cantidad (${unit})`)).toBeInTheDocument();
+        expect(screen.getByLabelText(`Precio por ${unit} (EUR)`)).toBeInTheDocument();
+        expect(screen.getByLabelText(label.fullTank)).toBeInTheDocument();
+        unmount();
+      }
+    });
+
+    it('keeps the typed values when the energy changes', async () => {
+      const { user } = setup({}, { vehicle: phev });
+      await user.clear(screen.getByLabelText(label.odometer));
+      await user.type(screen.getByLabelText(label.odometer), '133000');
+      await user.type(valueInput('quantity'), '12');
+      await user.type(valueInput('totalPrice'), '2,16');
+      await user.click(screen.getByLabelText(label.fullTank));
+      await user.click(screen.getByLabelText(label.missedPrevious));
+      fireEvent.change(screen.getByLabelText(label.date), { target: { value: '2025-03-20' } });
+
+      await user.click(chargeOption());
+
+      expect(screen.getByLabelText(label.odometer)).toHaveValue('133000');
+      expect(screen.getByLabelText(chargeLabel.quantity)).toHaveValue('12');
+      expect(screen.getByLabelText(label.totalPrice)).toHaveValue('2,16');
+      expect(screen.getByLabelText(chargeLabel.pricePerUnit)).toHaveValue('0,18');
+      expect(screen.getByLabelText(chargeLabel.pricePerUnit)).toHaveAccessibleDescription('Calculado');
+      expect(screen.getByLabelText(chargeLabel.fullTank)).not.toBeChecked();
+      expect(screen.getByLabelText(chargeLabel.missedPrevious)).toBeChecked();
+      expect(screen.getByLabelText(label.date)).toHaveValue('2025-03-20');
+
+      // The computed value stays in sync after the change.
+      await user.type(screen.getByLabelText(chargeLabel.quantity), '0');
+      expect(screen.getByLabelText(chargeLabel.pricePerUnit)).toHaveValue('0,018');
+    });
+
+    it('creates a charge', async () => {
+      const { user, fetchMock } = setup(
+        { 'POST /vehicles/v1/fuel-logs': { status: 201, body: chargeLog } },
+        { vehicle: phev },
+      );
+
+      await user.click(chargeOption());
+      await user.type(screen.getByLabelText(chargeLabel.quantity), '12');
+      await user.type(screen.getByLabelText(chargeLabel.pricePerUnit), '0,18');
+      await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+      expect(await screen.findByText('Carga añadida')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(requests(fetchMock, 'POST', '/vehicles/v1/fuel-logs')).toEqual([
+        {
+          energy: 'electricity',
+          date: todayIso(),
+          odometer: 132_480,
+          quantity: 12,
+          totalPrice: 2.16,
+          pricePerUnit: 0.18,
+          fullTank: true,
+          missedPrevious: false,
+        },
+      ]);
+    });
+
+    it('sends the fuel energy when it is not changed', async () => {
+      const { user, fetchMock } = setup(
+        { 'POST /vehicles/v1/fuel-logs': { status: 201, body: log } },
+        { vehicle: phev },
+      );
+
+      await user.type(valueInput('quantity'), '40');
+      await user.type(valueInput('totalPrice'), '58,36');
+      await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+      expect(await screen.findByText('Repostaje añadido')).toBeInTheDocument();
+      expect(requests(fetchMock, 'POST', '/vehicles/v1/fuel-logs')).toEqual([
+        expect.objectContaining({ energy: 'fuel', quantity: 40 }),
+      ]);
+    });
+
+    it('turns a fuel log into a charge when editing', async () => {
+      const { user, fetchMock } = setup(
+        { 'PATCH /vehicles/v1/fuel-logs/f1': { body: { ...log, energy: 'electricity' } } },
+        { vehicle: phev, log },
+      );
+      expect(fuelOption()).toBeChecked();
+
+      await user.click(chargeOption());
+      await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+      expect(await screen.findByText('Carga actualizada')).toBeInTheDocument();
+      expect(requests(fetchMock, 'PATCH', '/vehicles/v1/fuel-logs/f1')).toEqual([
+        {
+          energy: 'electricity',
+          date: '2025-03-10',
+          odometer: 120_000,
+          quantity: 40,
+          totalPrice: 58.4,
+          pricePerUnit: 1.459,
+          fullTank: false,
+          missedPrevious: true,
+        },
+      ]);
+    });
+
+    it('opens a charge with its energy and texts', () => {
+      setup({}, { vehicle: phev, log: chargeLog });
+
+      expect(screen.getByRole('heading', { name: 'Editar repostaje' })).toBeInTheDocument();
+      expect(chargeOption()).toBeChecked();
+      expect(fuelOption()).not.toBeChecked();
+      expect(screen.getByLabelText(chargeLabel.quantity)).toHaveValue('12');
+      expect(screen.getByLabelText(chargeLabel.pricePerUnit)).toHaveValue('0,18');
+      expect(screen.getByLabelText(chargeLabel.fullTank)).toBeChecked();
+      expect(screen.getByLabelText(chargeLabel.missedPrevious)).toBeChecked();
+    });
   });
 });

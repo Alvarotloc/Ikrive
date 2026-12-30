@@ -1,4 +1,12 @@
-import { type FuelLog, isoDateSchema, moneySchema, odometerValueSchema } from '@ikrive/shared';
+import {
+  defaultFuelEnergy,
+  FUEL_ENERGIES,
+  type FuelLog,
+  type FuelType,
+  isoDateSchema,
+  moneySchema,
+  odometerValueSchema,
+} from '@ikrive/shared';
 import { z } from 'zod';
 import { parseInteger } from '@/features/vehicles/numbers';
 import i18n from '@/i18n';
@@ -9,6 +17,7 @@ import {
   FUEL_FRACTION_DIGITS,
   FUEL_VALUE_FIELDS,
   formatInputNumber,
+  hasEnergyChoice,
   parseFuelNumber,
 } from './fuel';
 
@@ -29,6 +38,8 @@ const fuelNumber = (digits: number) =>
 /** Same limits as `createFuelLogSchema`; any two of the three values complete the third on parse. */
 export const fuelFormSchema = z
   .object({
+    /** Only asked, and sent, when the vehicle admits more than one energy. */
+    energy: z.enum(FUEL_ENERGIES).optional(),
     date: isoDateSchema,
     odometer: z.string().transform(parseInteger).pipe(odometerValueSchema),
     quantity: fuelNumber(FUEL_FRACTION_DIGITS.quantity).pipe(z.number().positive().max(10_000).nullable()),
@@ -61,12 +72,22 @@ export type FuelFormValues = z.output<typeof fuelFormSchema>;
 
 /**
  * Form values for editing `log`, or the defaults of a new refuel: today, a full tank and the last
- * odometer reading proposed.
+ * odometer reading proposed. The energy is only set when the vehicle admits more than one.
  */
-export function defaultsFrom({ log, lastOdometer }: { log?: FuelLog; lastOdometer?: number }): FuelFormInput {
+export function defaultsFrom({
+  fuelType,
+  log,
+  lastOdometer,
+}: {
+  fuelType: FuelType;
+  log?: FuelLog;
+  lastOdometer?: number;
+}): FuelFormInput {
+  const energy = hasEnergyChoice(fuelType) ? (log?.energy ?? defaultFuelEnergy(fuelType)) : undefined;
   const number = (value: number) => formatInputNumber(value, i18n.language);
   if (log) {
     return {
+      energy,
       date: log.date,
       odometer: String(log.odometer),
       quantity: number(log.quantity),
@@ -77,6 +98,7 @@ export function defaultsFrom({ log, lastOdometer }: { log?: FuelLog; lastOdomete
     };
   }
   return {
+    energy,
     date: todayIso(),
     odometer: lastOdometer === undefined ? '' : String(lastOdometer),
     quantity: '',

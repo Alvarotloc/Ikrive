@@ -22,7 +22,7 @@ import {
 import { useFormat } from '@/lib/format';
 import { usePage } from '@/lib/use-page';
 import { cn } from '@/lib/utils';
-import { sortFuelLogs } from './fuel';
+import { chargeContext, hasEnergyChoice, sortFuelLogs } from './fuel';
 import { FuelLogFormDialog } from './fuel-log-form';
 import { fuelLogsQuery, useDeleteFuelLog } from './queries';
 import { useFuelFormat } from './use-fuel-format';
@@ -80,9 +80,15 @@ export function FuelLogsSection({ vehicle }: { vehicle: FuelVehicle }) {
 function FuelLogRow({ vehicle, log, onEdit }: { vehicle: FuelVehicle; log: FuelLog; onEdit: () => void }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const fuel = useFuelFormat(vehicle.fuelType);
+  const fuel = useFuelFormat(log.energy);
+  const context = chargeContext(vehicle.fuelType, log.energy);
   const date = format.date(log.date);
-  const details = [date, format.distance(log.odometer), fuel.pricePerUnit(log.pricePerUnit)];
+  const details = [
+    ...(hasEnergyChoice(vehicle.fuelType) ? [t(`fuel.energies.${log.energy}`)] : []),
+    date,
+    format.distance(log.odometer),
+    fuel.pricePerUnit(log.pricePerUnit),
+  ];
 
   // On phones the badge and the actions share the first line, so the text below keeps the full width.
   return (
@@ -93,7 +99,7 @@ function FuelLogRow({ vehicle, log, onEdit }: { vehicle: FuelVehicle; log: FuelL
         variant="stamp"
         className="col-start-1 row-start-1 min-w-20 justify-center justify-self-start uppercase sm:justify-self-auto"
       >
-        {log.fullTank ? t('fuel.fullTank') : t('fuel.partial')}
+        {log.fullTank ? t('fuel.fullTank', { context }) : t('fuel.partial')}
       </Badge>
       <div className="col-span-2 col-start-1 row-start-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1">
         <strong className="block font-semibold break-words">
@@ -107,19 +113,20 @@ function FuelLogRow({ vehicle, log, onEdit }: { vehicle: FuelVehicle; log: FuelL
           size="icon"
           className="size-9"
           onClick={onEdit}
-          aria-label={t('fuel.editLabel', { date })}
+          aria-label={t('fuel.editLabel', { context, date })}
         >
           <Pencil aria-hidden />
         </Button>
-        <DeleteFuelLogDialog vehicleId={vehicle.id} log={log} date={date} />
+        <DeleteFuelLogDialog vehicle={vehicle} log={log} date={date} />
       </div>
     </li>
   );
 }
 
-function DeleteFuelLogDialog({ vehicleId, log, date }: { vehicleId: string; log: FuelLog; date: string }) {
+function DeleteFuelLogDialog({ vehicle, log, date }: { vehicle: FuelVehicle; log: FuelLog; date: string }) {
   const { t } = useTranslation();
-  const remove = useDeleteFuelLog(vehicleId);
+  const remove = useDeleteFuelLog(vehicle.id);
+  const context = chargeContext(vehicle.fuelType, log.energy);
 
   return (
     <AlertDialog>
@@ -128,14 +135,14 @@ function DeleteFuelLogDialog({ vehicleId, log, date }: { vehicleId: string; log:
           variant="ghost"
           size="icon"
           className="size-9 text-destructive hover:text-destructive"
-          aria-label={t('fuel.deleteLabel', { date })}
+          aria-label={t('fuel.deleteLabel', { context, date })}
         >
           <Trash2 aria-hidden />
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
-        <AlertDialogTitle>{t('fuel.deleteTitle', { date })}</AlertDialogTitle>
-        <AlertDialogDescription>{t('fuel.deleteDescription')}</AlertDialogDescription>
+        <AlertDialogTitle>{t('fuel.deleteTitle', { context, date })}</AlertDialogTitle>
+        <AlertDialogDescription>{t('fuel.deleteDescription', { context })}</AlertDialogDescription>
         <DialogFooter>
           <AlertDialogCancel asChild>
             <Button variant="ghost">{t('common.cancel')}</Button>
@@ -146,7 +153,7 @@ function DeleteFuelLogDialog({ vehicleId, log, date }: { vehicleId: string; log:
               onClick={async () => {
                 try {
                   await remove.mutateAsync(log.id);
-                  toast.success(t('fuel.deleted'));
+                  toast.success(t('fuel.deleted', { context }));
                 } catch {
                   toast.error(t('common.error'));
                 }

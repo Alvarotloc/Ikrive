@@ -291,6 +291,8 @@
       "namePlaceholder": "Por ejemplo: el coche de diario",
       "registration": "Matrícula y kilometraje",
       "currentOdometerHint": "Se guardará como la primera lectura, con fecha de hoy.",
+      "fuelTypeHasCharges": "Hay cargas eléctricas guardadas y este tipo no las admite. Corrige las que estén mal apuntadas o elimina las que sobren, y vuelve a intentarlo.",
+      "fuelTypeHasFuel": "Hay repostajes de combustible guardados y este tipo no los admite. Corrige los que estén mal apuntados o elimina los que sobren, y vuelve a intentarlo.",
       "purchase": "Compra y notas",
       "purchaseDescription": "Sirven para calcular el coste de propiedad y para el informe de venta."
     },
@@ -438,25 +440,44 @@
     "edit": "Editar repostaje",
     "empty": "Todavía no hay repostajes registrados.",
     "created": "Repostaje añadido",
+    "created_charge": "Carga añadida",
     "updated": "Repostaje actualizado",
+    "updated_charge": "Carga actualizada",
     "deleted": "Repostaje eliminado",
+    "deleted_charge": "Carga eliminada",
     "deleteTitle": "¿Eliminar el repostaje del {{date}}?",
+    "deleteTitle_charge": "¿Eliminar la carga del {{date}}?",
     "deleteDescription": "Se borrarán el repostaje y su lectura de kilómetros. No se puede deshacer.",
+    "deleteDescription_charge": "Se borrarán la carga y su lectura de kilómetros. No se puede deshacer.",
     "editLabel": "Editar el repostaje del {{date}}",
+    "editLabel_charge": "Editar la carga del {{date}}",
     "deleteLabel": "Eliminar el repostaje del {{date}}",
+    "deleteLabel_charge": "Eliminar la carga del {{date}}",
     "fullTank": "Lleno",
+    "fullTank_charge": "Completa",
     "partial": "Parcial",
     "computed": "Calculado",
     "recomputeHint": "Vacía un campo para recalcularlo con los otros dos.",
     "lastReading": "Última lectura: {{value}} el {{date}}",
     "fields": {
+      "energy": "¿Qué has repuesto?",
       "date": "Fecha",
       "odometer": "Kilometraje ({{unit}})",
       "quantity": "Cantidad ({{unit}})",
       "totalPrice": "Precio total ({{currency}})",
       "pricePerUnit": "Precio por {{unit}} ({{currency}})",
       "fullTank": "Depósito lleno",
-      "missedPrevious": "Me salté un repostaje anterior"
+      "fullTank_charge": "Batería cargada hasta el nivel habitual",
+      "missedPrevious": "Me salté un repostaje anterior",
+      "missedPrevious_charge": "Me salté una carga anterior"
+    },
+    "energyOptions": {
+      "fuel": "Combustible",
+      "electricity": "Carga eléctrica"
+    },
+    "energies": {
+      "fuel": "Combustible",
+      "electricity": "Carga"
     },
     "units": {
       "l": "L",
@@ -754,21 +775,31 @@
     "metrics": {
       "perYear": "Distancia al año",
       "consumption": "Consumo medio",
+      "consumptionFuel": "Consumo medio de combustible",
+      "consumptionElectricity": "Consumo eléctrico medio",
+      "consumptionBasis": "Sobre toda la distancia recorrida, con cualquier energía",
       "fuelCostPerDistance": "Combustible por {{unit}}",
+      "energyCostPerDistance": "Combustible y cargas por {{unit}}",
+      "energyCostHint": "Combustible {{fuel}} · cargas {{electricity}}",
       "maintenanceCostPerDistance": "Mantenimiento por {{unit}}",
       "expensesCostPerDistance": "Otros gastos por {{unit}}",
       "totalCost": "Coste total",
       "totalCostHint": "Compra {{purchase}} · combustible {{fuel}} · mantenimiento {{maintenance}} · otros gastos {{expenses}}",
-      "totalCostHint_noPurchase": "Combustible {{fuel}} · mantenimiento {{maintenance}} · otros gastos {{expenses}}"
+      "totalCostHint_noPurchase": "Combustible {{fuel}} · mantenimiento {{maintenance}} · otros gastos {{expenses}}",
+      "totalCostHint_phev": "Compra {{purchase}} · combustible {{fuel}} · cargas {{electricity}} · mantenimiento {{maintenance}} · otros gastos {{expenses}}",
+      "totalCostHint_phevNoPurchase": "Combustible {{fuel}} · cargas {{electricity}} · mantenimiento {{maintenance}} · otros gastos {{expenses}}"
     },
     "pending": {
       "perYear": "Hacen falta lecturas del odómetro separadas al menos 30 días",
       "consumption": "Hacen falta dos repostajes de depósito lleno sin repostajes olvidados entre ellos",
+      "consumptionElectricity": "Hacen falta dos cargas completas sin cargas olvidadas entre ellas",
       "costPerDistance": "Hacen falta al menos dos lecturas del odómetro con distancia recorrida"
     },
     "charts": {
       "distanceByMonth": "Distancia por mes",
       "consumptionBySegment": "Consumo por tramo",
+      "consumptionFuel": "Consumo de combustible por tramo",
+      "consumptionElectricity": "Consumo eléctrico por tramo",
       "spendingByMonth": "Gasto por mes",
       "spendingByCategory": "Gasto por categoría"
     },
@@ -776,12 +807,14 @@
       "distance": "Distancia",
       "consumption": "Consumo",
       "fuel": "Combustible",
+      "fuelAndCharges": "Combustible y cargas",
       "maintenance": "Mantenimiento",
       "expenses": "Otros gastos"
     },
     "empty": {
       "distanceByMonth": "Hacen falta al menos dos lecturas del odómetro para ver la distancia por mes.",
       "consumptionBySegment": "Hacen falta dos repostajes de depósito lleno sin repostajes olvidados entre ellos para ver el consumo.",
+      "consumptionElectricity": "Hacen falta dos cargas completas sin cargas olvidadas entre ellas para ver el consumo.",
       "spendingByMonth": "Hace falta un repostaje, un mantenimiento con coste o un gasto para ver el gasto por mes.",
       "spendingByCategory": "Hace falta un mantenimiento con coste o un gasto para ver el gasto por categoría."
     }

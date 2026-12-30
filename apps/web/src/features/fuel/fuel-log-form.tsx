@@ -1,5 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { DEFAULT_USER_SETTINGS, type FuelLog, type Vehicle } from '@ikrive/shared';
+import {
+  DEFAULT_USER_SETTINGS,
+  defaultFuelEnergy,
+  type FuelLog,
+  fuelEnergiesOf,
+  type Vehicle,
+} from '@ikrive/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -13,6 +19,7 @@ import { settingsQuery } from '@/features/settings/queries';
 import { todayIso, useFormat } from '@/lib/format';
 import { defaultsFrom, type FuelFormInput, type FuelFormValues, formErrorFor, fuelFormSchema } from './form';
 import {
+  chargeContext,
   computeThirdValue,
   FUEL_FRACTION_DIGITS,
   FUEL_VALUE_FIELDS,
@@ -65,15 +72,18 @@ function FuelLogForm({
 }) {
   const { t, i18n } = useTranslation();
   const format = useFormat();
-  const fuel = useFuelFormat(vehicle.fuelType);
   const { data: settings = DEFAULT_USER_SETTINGS } = useQuery(settingsQuery);
   const create = useCreateFuelLog(vehicle.id);
   const update = useUpdateFuelLog(vehicle.id);
   const form = useForm<FuelFormInput, unknown, FuelFormValues>({
     resolver: zodResolver(fuelFormSchema),
-    defaultValues: defaultsFrom({ log, lastOdometer: vehicle.odometer?.value }),
+    defaultValues: defaultsFrom({ fuelType: vehicle.fuelType, log, lastOdometer: vehicle.odometer?.value }),
   });
   const { errors, isSubmitting, isSubmitted } = form.formState;
+  /** The energy chosen in a plug-in hybrid; undefined in the vehicles that admit only one. */
+  const chosenEnergy = form.watch('energy');
+  const fuel = useFuelFormat(chosenEnergy ?? defaultFuelEnergy(vehicle.fuelType));
+  const context = chargeContext(vehicle.fuelType, chosenEnergy);
   /** The value filled in from the other two. When editing, the three come from the ticket. */
   const [computed, setComputed] = useState<FuelValueField | null>(null);
   /** A computed value the user took over; it stays as typed until another value changes. */
@@ -160,7 +170,7 @@ function FuelLogForm({
       form.setError(error.field, { message: t(error.messageKey) });
       return;
     }
-    toast.success(t(log ? 'fuel.updated' : 'fuel.created'));
+    toast.success(t(log ? 'fuel.updated' : 'fuel.created', { context }));
     onDone();
   });
 
@@ -168,6 +178,27 @@ function FuelLogForm({
 
   return (
     <form onSubmit={onSubmit} className="grid gap-5" noValidate>
+      {chosenEnergy && (
+        <fieldset className="grid gap-1">
+          <legend className="text-sm font-semibold">{t('fuel.fields.energy')}</legend>
+          <div className="flex flex-wrap gap-x-6">
+            {fuelEnergiesOf(vehicle.fuelType).map((energy) => (
+              <label
+                key={energy}
+                className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold"
+              >
+                <input
+                  type="radio"
+                  value={energy}
+                  className="size-5 cursor-pointer accent-primary"
+                  {...form.register('energy')}
+                />
+                {t(`fuel.energyOptions.${energy}`)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <FormField {...field('odometer')}>
         <div className="relative">
           <Input
@@ -217,7 +248,7 @@ function FuelLogForm({
             className="size-5 cursor-pointer accent-primary"
             {...form.register('fullTank')}
           />
-          {t('fuel.fields.fullTank')}
+          {t('fuel.fields.fullTank', { context })}
         </label>
         <label className="flex items-center gap-3 text-sm font-semibold">
           <input
@@ -225,7 +256,7 @@ function FuelLogForm({
             className="size-5 cursor-pointer accent-primary"
             {...form.register('missedPrevious')}
           />
-          {t('fuel.fields.missedPrevious')}
+          {t('fuel.fields.missedPrevious', { context })}
         </label>
       </div>
       <FormField {...field('date')}>
