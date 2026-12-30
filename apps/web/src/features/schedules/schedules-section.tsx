@@ -1,5 +1,6 @@
 import type { MaintenanceSchedule, ScheduleStatus, Vehicle } from '@ikrive/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -43,10 +44,17 @@ export function SchedulesSection({ vehicle }: { vehicle: SectionVehicle }) {
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
         <CardTitle>{t('schedules.title')}</CardTitle>
         {vehicle.status === 'active' && (
-          <Button variant="accent" size="sm" onClick={() => openForm()}>
-            <Plus aria-hidden />
-            {t('schedules.add')}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link to="/vehicles/$vehicleId/suggested-schedules" params={{ vehicleId: vehicle.id }}>
+                {t('schedules.suggestions.open')}
+              </Link>
+            </Button>
+            <Button variant="accent" size="sm" onClick={() => openForm()}>
+              <Plus aria-hidden />
+              {t('schedules.add')}
+            </Button>
+          </div>
         )}
       </CardHeader>
       <CardContent>

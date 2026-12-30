@@ -593,6 +593,36 @@ describe('local mode', () => {
     expect(within(dialog).getByRole('button', { name: 'Descargar' })).toBeEnabled();
   });
 
+  it('creates a vehicle and adds suggested plans on the device', async () => {
+    const local = await localData();
+    const { user, router } = await renderApp('/vehicles/new');
+
+    await user.type(await screen.findByLabelText('Marca'), 'Seat');
+    await user.type(screen.getByLabelText('Modelo'), 'Ibiza');
+    await user.type(screen.getByLabelText('Fecha de compra'), '2018-05-01');
+    await user.type(screen.getByLabelText('Kilometraje en la compra (km)'), '3000');
+    await user.type(screen.getByLabelText('Kilometraje actual (km)'), '84000');
+    await user.click(screen.getByRole('button', { name: 'Añadir vehículo' }));
+
+    expect(await screen.findByRole('heading', { name: 'Mantenimientos sugeridos' })).toBeInTheDocument();
+    const [vehicle] = await local.vehicles.list('all');
+    const vehicleId = vehicle?.id ?? '';
+    expect(await local.schedules.list(vehicleId)).toEqual([]);
+    await user.click(screen.getByRole('checkbox', { name: 'Aceite y filtro de aceite' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Revisión de frenos' }));
+    await user.click(screen.getByRole('button', { name: 'Añadir seleccionados' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Seat Ibiza' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(`/vehicles/${vehicleId}`);
+    // Counted from today and the latest reading, not from the purchase, which would make them overdue.
+    const lastDone = { lastDoneDate: todayIso(), lastDoneOdometer: 84_000, status: 'ok' };
+    expect(await local.schedules.list(vehicleId)).toEqual([
+      expect.objectContaining({ title: 'Aceite y filtro de aceite', intervalDistance: 15_000, ...lastDone }),
+      expect.objectContaining({ title: 'Revisión de frenos', intervalDistance: 20_000, ...lastDone }),
+    ]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('vehicle page adds an expense on the device and counts it in the total cost', async () => {
     mockObjectUrls();
     const local = await localData();

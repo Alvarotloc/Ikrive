@@ -1,4 +1,5 @@
 import { DEFAULT_USER_SETTINGS, type MaintenanceRecord, type MaintenanceSchedule } from '@ikrive/shared';
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { screen, waitFor } from '@testing-library/react';
 import { Suspense, useState } from 'react';
 import { Toaster, toast } from 'sonner';
@@ -536,16 +537,23 @@ describe('MaintenanceFormDialog', () => {
           return { status: 201, body: { ...record, scheduleId: 'oil' } };
         },
       });
-      const { user } = renderWithProviders(
-        <>
-          <Suspense fallback={null}>
-            <SchedulesSection
-              vehicle={{ id: 'v1', status: 'active', name: null, make: 'Seat', model: 'León' }}
-            />
-          </Suspense>
-          <Harness />
-        </>,
-      );
+      // An in-memory router: the section links to the suggested schedules.
+      const router = createRouter({
+        routeTree: createRootRoute({
+          component: () => (
+            <>
+              <Suspense fallback={null}>
+                <SchedulesSection
+                  vehicle={{ id: 'v1', status: 'active', name: null, make: 'Seat', model: 'León' }}
+                />
+              </Suspense>
+              <Harness />
+            </>
+          ),
+        }),
+        history: createMemoryHistory(),
+      });
+      const { user } = renderWithProviders(<RouterProvider router={router} />);
 
       expect(await screen.findByText(`Vence: ${date('2025-03-10')}`)).toBeInTheDocument();
       expect(screen.getByText('Vencido')).toBeInTheDocument();

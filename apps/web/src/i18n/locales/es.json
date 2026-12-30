@@ -575,6 +575,41 @@
       "lastDoneOdometer": "Última vez ({{unit}})"
     },
     "lastDoneHelp": "Si lo dejas vacío, se cuenta desde la compra del vehículo.",
+    "templates": {
+      "oil": "Aceite y filtro de aceite",
+      "air_filter": "Filtro de aire",
+      "cabin_filter": "Filtro del habitáculo",
+      "fuel_filter": "Filtro de combustible",
+      "spark_plugs": "Bujías",
+      "timing_belt": "Correa de distribución",
+      "coolant": "Líquido refrigerante",
+      "brakes": "Revisión de frenos",
+      "brake_fluid": "Líquido de frenos",
+      "tyres": "Revisión de neumáticos",
+      "drive_chain": "Kit de arrastre",
+      "battery": "Revisión de la batería de 12 V",
+      "inspection": "ITV"
+    },
+    "templateHints": {
+      "timing_belt": "Solo si tu motor lleva correa: muchos llevan cadena.",
+      "drive_chain": "Solo si tu moto lleva cadena. El engrase es mucho más frecuente.",
+      "inspection": "La frecuencia depende del país, del tipo de vehículo y de su antigüedad: ajústala con tu última inspección. Si ya la tienes en Documentos, no hace falta añadirla aquí."
+    },
+    "suggestions": {
+      "open": "Ver sugerencias",
+      "title": "Mantenimientos sugeridos",
+      "description": "Elige los que quieras seguir. Podrás cambiarlos o añadir otros desde la ficha.",
+      "disclaimer": "Los intervalos son orientativos. Manda siempre el manual del fabricante.",
+      "lastDoneHelp": "Si dejas vacía la última vez, se cuenta desde hoy. Si no sabes cuándo se hizo, puede que ya toque: compruébalo.",
+      "noOdometer": "Este vehículo no tiene kilometraje. Si no indicas la última vez en {{unit}}, solo se contará por fecha.",
+      "existing": "Ya tienes en {{category}}: {{titles}}",
+      "inspectionDateRequired": "Indica la fecha de la última inspección. Si aún no ha pasado ninguna, añade su vencimiento en Documentos.",
+      "skip": "Ahora no",
+      "submit": "Añadir seleccionados",
+      "added_one": "{{count}} regla añadida",
+      "added_other": "{{count}} reglas añadidas",
+      "partial": "Se han añadido {{saved}} de {{total}}. Vuelve a intentarlo para añadir el resto."
+    },
     "errors": {
       "intervalRequired": "Indica un intervalo en meses o en {{unit}}"
     },

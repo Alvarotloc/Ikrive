@@ -575,6 +575,41 @@
       "lastDoneOdometer": "Last done ({{unit}})"
     },
     "lastDoneHelp": "If you leave it blank, it counts from the vehicle's purchase.",
+    "templates": {
+      "oil": "Oil and oil filter",
+      "air_filter": "Air filter",
+      "cabin_filter": "Cabin filter",
+      "fuel_filter": "Fuel filter",
+      "spark_plugs": "Spark plugs",
+      "timing_belt": "Timing belt",
+      "coolant": "Coolant",
+      "brakes": "Brake check",
+      "brake_fluid": "Brake fluid",
+      "tyres": "Tire check",
+      "drive_chain": "Chain and sprockets",
+      "battery": "12 V battery check",
+      "inspection": "Vehicle inspection"
+    },
+    "templateHints": {
+      "timing_belt": "Only if your engine has a belt: many use a chain.",
+      "drive_chain": "Only if your motorcycle has a chain. Lubrication is much more frequent.",
+      "inspection": "How often depends on the country, the vehicle type and its age: set it from your last inspection. If you already have it in Documents, there is no need to add it here."
+    },
+    "suggestions": {
+      "open": "See suggestions",
+      "title": "Suggested maintenance",
+      "description": "Choose the ones you want to track. You can change them or add others from the vehicle file.",
+      "disclaimer": "These intervals are only a guide. The manufacturer's manual always comes first.",
+      "lastDoneHelp": "If you leave the last time blank, it counts from today. If you don't know when it was done, it may already be due: check it.",
+      "noOdometer": "This vehicle has no mileage. Unless you enter when it was last done in {{unit}}, it only counts by date.",
+      "existing": "You already have in {{category}}: {{titles}}",
+      "inspectionDateRequired": "Enter the date of the last inspection. If it hasn't had one yet, add its expiry date in Documents.",
+      "skip": "Not now",
+      "submit": "Add selected",
+      "added_one": "{{count}} schedule added",
+      "added_other": "{{count}} schedules added",
+      "partial": "{{saved}} of {{total}} were added. Try again to add the rest."
+    },
     "errors": {
       "intervalRequired": "Enter an interval in months or in {{unit}}"
     },

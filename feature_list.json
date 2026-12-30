@@ -2294,7 +2294,7 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
-      "status": "pending"
+      "status": "done"
     },
     {
       "id": 137,
@@ -2360,6 +2360,22 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": true,
+      "status": "pending"
+    },
+    {
+      "id": 141,
+      "name": "security-dependency-updates",
+      "phase": "11",
+      "title": "Actualizar las dependencias con alertas de seguridad",
+      "description": "Alertas abiertas de Dependabot el 2026-12-30: better-auth (alta, corregida en 1.7.16), es-toolkit (alta, llega por recharts, 1.53.1), tar (altas y media, 8.1.9) y minimatch (media, 11.0.25). El PR #140 de Dependabot sube better-auth y falla en 4 tests de apps/api/test/auth-console.test.ts: con 1.7.16, un error inesperado en el callback de OIDC escribe en el log la URL con code y state, que hoy se oculta, y cambia lo que se registra en onAPIError. No basta con adaptar los tests: hay que volver a ocultarlo. Las transitivas se suben con los overrides de pnpm-workspace.yaml. Va antes de #137.",
+      "acceptance": [
+        "better-auth queda en 1.7.16 o posterior, con la misma versión en apps/api y apps/web, y es-toolkit, tar y minimatch en una versión sin alertas abiertas",
+        "Un error inesperado en el callback de OIDC no deja en el log el code, el state ni el resto de la query (los tests de auth-console.test.ts que lo comprueban pasan sin rebajar sus aserciones)",
+        "Los errores inesperados de las demás rutas de autenticación se siguen registrando",
+        "El login con contraseña y con OIDC, el restablecimiento de contraseña y la sesión por token de la app funcionan igual que ahora",
+        "pnpm harness --full pasa en verde"
+      ],
+      "sdd": false,
       "status": "pending"
     }
   ]

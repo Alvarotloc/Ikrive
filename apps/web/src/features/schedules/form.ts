@@ -2,6 +2,7 @@ import {
   type CreateMaintenanceScheduleInput,
   createMaintenanceScheduleSchema,
   type DistanceUnit,
+  hasScheduleInterval,
   type MaintenanceSchedule,
   type UpdateMaintenanceScheduleInput,
 } from '@ikrive/shared';
@@ -18,31 +19,38 @@ const shape = createMaintenanceScheduleSchema.shape;
 const integerText = <T extends z.ZodType<number | null>>(schema: T) =>
   z.string().pipe(z.preprocess((text) => parseInteger(String(text)), schema));
 
+/** The intervals and last done fields typed as text; the form of the suggested schedules reuses them. */
+export const scheduleValueFields = {
+  intervalMonths: integerText(shape.intervalMonths.unwrap()),
+  intervalDistance: integerText(shape.intervalDistance.unwrap()),
+  lastDoneDate: z
+    .string()
+    .transform((value) => value || undefined)
+    .pipe(shape.lastDoneDate),
+  lastDoneOdometer: integerText(shape.lastDoneOdometer.unwrap()),
+};
+
+/** Error of a schedule without any interval; `unit` is the user's distance unit, shown in it. */
+export const intervalRequired = (unit: DistanceUnit) => ({
+  path: ['intervalMonths'],
+  error: () => i18n.t('schedules.errors.intervalRequired', { unit }),
+});
+
 /**
  * The shared create schema with the numeric fields typed as text. Its own interval refine replaces the
  * shared one, whose literal English message would take precedence over the translated zod messages.
- * `unit` is the user's distance unit, shown in the interval error.
  */
 export const scheduleFormSchema = (unit: DistanceUnit) =>
   z
     .object({
       title: shape.title,
       category: shape.category,
-      intervalMonths: integerText(shape.intervalMonths.unwrap()),
-      intervalDistance: integerText(shape.intervalDistance.unwrap()),
+      ...scheduleValueFields,
       // `unwrap()` drops the default: a blank threshold is an error, not 30 days.
       warnDays: integerText(shape.warnDays.unwrap()),
       warnDistance: integerText(shape.warnDistance.unwrap()),
-      lastDoneDate: z
-        .string()
-        .transform((value) => value || undefined)
-        .pipe(shape.lastDoneDate),
-      lastDoneOdometer: integerText(shape.lastDoneOdometer.unwrap()),
     })
-    .refine((value) => value.intervalMonths !== null || value.intervalDistance !== null, {
-      path: ['intervalMonths'],
-      error: () => i18n.t('schedules.errors.intervalRequired', { unit }),
-    });
+    .refine(hasScheduleInterval, intervalRequired(unit));
 
 export type ScheduleFormInput = z.input<ReturnType<typeof scheduleFormSchema>>;
 export type ScheduleFormValues = z.output<ReturnType<typeof scheduleFormSchema>>;

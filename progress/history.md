@@ -1430,3 +1430,15 @@
 - **Avisos aceptados:** en un móvil de 390×844, con una carga y un valor calculado, hay que desplazar el diálogo para llegar a «Guardar».
 - **Backlog:** añadida #140 `csv-import-energy`.
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-30 — #136 schedule-templates
+
+- **Rama:** `feat/schedule-templates`. Gate 1 aprobado con un cambio: la sugerencia de batería se llama «Revisión de la batería de 12 V».
+- **Cambios:** `suggestedSchedules` en `packages/shared` devuelve los mantenimientos sugeridos según tipo de vehículo, combustible y unidad. Página `/vehicles/:id/suggested-schedules`, que se abre tras crear un vehículo y desde la ficha («Ver sugerencias»), con nada marcado, intervalos y última vez editables y «Ahora no». Cada sugerencia crea un plan normal con la petición que ya existía, en serie; si una falla, se conservan las anteriores. Sin cambios en la API ni en la base de datos.
+- **Decisiones del humano (Gate 1):** la tabla de intervalos, orientativa y sin fuente de fabricante; la última vez vacía cuenta desde hoy y no desde la compra; ITV cada 12 meses con la fecha de la última obligatoria; el título se guarda como texto en el idioma del usuario; los duplicados se avisan por categoría, sin bloquear.
+- **Revisión:** APPROVED a la primera (`progress/review_schedule-templates.md`), con 25 mutaciones, todas detectadas.
+- **Tests:** api 1032, web 1333, shared 429, db 3, e2e unitarios 6, y `vehicles.spec.ts` con un E2E nuevo. `pnpm harness --full` en verde, con 4 workers y un paquete a la vez.
+- **Sin probar:** el resto de los E2E y la imagen Docker (CI del PR), el APK (#137), Safari y Firefox.
+- **Avisos aceptados:** sin kilometraje, un plan al que se le quitan los meses y sin km de la última vez no avisa hasta vincularle un mantenimiento con km o editarlo; una respuesta perdida puede duplicar un plan al reintentar; la página se abre por URL directa en un vehículo vendido o archivado.
+- **Backlog:** añadida #141 `security-dependency-updates`: con `better-auth` 1.7.16, un error inesperado del callback de OIDC deja `code` y `state` en el log.
+- **Gate 2:** «merge» → PR.
