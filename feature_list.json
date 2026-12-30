@@ -2376,6 +2376,21 @@
         "pnpm harness --full pasa en verde"
       ],
       "sdd": false,
+      "status": "in_progress"
+    },
+    {
+      "id": 142,
+      "name": "tooling-dependency-advisories",
+      "phase": "11",
+      "title": "Actualizar parse5 y esbuild",
+      "description": "Los 3 avisos que quedan en pnpm audit tras #141 (2026-12-30), sin alerta abierta en Dependabot: parse5 8.0.1 (alta, GHSA-wp8c-jm64-5g84, corregida en 8.1.1, llega por jsdom), esbuild 0.18.20 (media, GHSA-67mh-4wv8-2f99, corregida en 0.24.3, llega por drizzle-kit y @esbuild-kit/core-utils) y esbuild 0.27.7 (baja, GHSA-g7r4-m6w7-qqqr, corregida en 0.28.1, llega por tsup y vite). Son dependencias transitivas de herramientas de tests, build y migraciones. Se suben con los overrides de pnpm-workspace.yaml.",
+      "acceptance": [
+        "pnpm audit no muestra avisos de parse5 ni de esbuild",
+        "El diff de pnpm-lock.yaml solo cambia parse5, esbuild y sus dependencias",
+        "pnpm db:generate funciona y no genera ninguna migración nueva",
+        "pnpm build y pnpm harness --full pasan en verde"
+      ],
+      "sdd": false,
       "status": "pending"
     }
   ]
