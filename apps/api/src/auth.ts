@@ -7,7 +7,7 @@ import {
   createLogger,
 } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { getOAuthState, getSessionFromCtx, isAPIError } from 'better-auth/api';
+import { getOAuthState, getSessionFromCtx } from 'better-auth/api';
 import { bearer } from 'better-auth/plugins';
 import { count, eq } from 'drizzle-orm';
 import type { Config } from './config';
@@ -64,14 +64,17 @@ const logAuth: NonNullable<NonNullable<BetterAuthOptions['logger']>['log']> = (l
   writeAuthLog(betterAuthLogger[level], message, args);
 
 /**
- * Errors that reach Better Auth's router. Its own handler writes the message of some of them, and then
- * the router writes the rest whole to `console`, not to the logger. An `APIError` is a response: throwing
- * one answers the same 500 without that.
+ * Runs a request through Better Auth. The errors it does not expect are rejected by its router
+ * (`onAPIError.throw`) and logged here, once: otherwise the router writes them whole to `console`, not to
+ * the logger, whatever `onAPIError.onError` does. The answer is the one of an `APIError` without a body.
  */
-function onAuthError(error: unknown) {
-  if (isAPIError(error) && error.status !== 'INTERNAL_SERVER_ERROR') return;
-  logAuth('error', UNEXPECTED_AUTH_ERROR, error);
-  if (!isAPIError(error)) throw new APIError('INTERNAL_SERVER_ERROR');
+export async function handleAuthRequest(auth: Auth, request: Request): Promise<Response> {
+  try {
+    return await auth.handler(request);
+  } catch (error) {
+    logAuth('error', UNEXPECTED_AUTH_ERROR, error);
+    return Response.json(null, { status: 500 });
+  }
 }
 
 /** `newUserId`: id of the user that an OIDC callback creates, so that the callback can undo it. */
@@ -165,7 +168,8 @@ export function createAuth(
     logger: { log: logAuth },
     onAPIError: {
       ...(oidc ? { errorURL: `${trimSlashes(config.BASE_URL)}${OIDC_COMPLETE_PATH}` } : {}),
-      onError: onAuthError,
+      // For `handleAuthRequest`. An `APIError` is still answered as such.
+      throw: true,
     },
     rateLimit: {
       enabled: config.NODE_ENV === 'production',

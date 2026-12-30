@@ -1442,3 +1442,15 @@
 - **Avisos aceptados:** sin kilometraje, un plan al que se le quitan los meses y sin km de la última vez no avisa hasta vincularle un mantenimiento con km o editarlo; una respuesta perdida puede duplicar un plan al reintentar; la página se abre por URL directa en un vehículo vendido o archivado.
 - **Backlog:** añadida #141 `security-dependency-updates`: con `better-auth` 1.7.16, un error inesperado del callback de OIDC deja `code` y `state` en el log.
 - **Gate 2:** «merge» → PR.
+
+## 2026-12-30 — #141 security-dependency-updates
+
+- **Rama:** `feat/security-dependency-updates` (`sdd: false`, sin spec).
+- **Cambios:** better-auth 1.7.16 en la API y la web; es-toolkit 1.54.0, tar 8.2.3 y minimatch 11.0.31 por overrides. better-auth 1.7.16 captura lo que lanza `onAPIError.onError` y su router escribía el error entero en `console.error`, con `code` y `state`. Ahora el router lo relanza (`onAPIError.throw`) y `handleAuthRequest` lo registra una vez, filtrado, y responde el mismo 500. Sin migración.
+- **Decisiones:** better-auth se queda en 1.7.16, la primera versión corregida, porque las siguientes traen más cambios de comportamiento; tar sube a 8.2.1 como mínimo y no a 8.1.9, por otro aviso de gravedad baja.
+- **Revisión:** APPROVED a la primera (`progress/review_security-dependency-updates.md`).
+- **Tests:** api 1036, web 1333, shared 429, db 3, e2e unitarios 6, mobile 45. `pnpm harness --full` y `pnpm build` en verde.
+- **Sin probar:** los E2E y la imagen Docker (CI del PR) y `cap sync`, que usa tar.
+- **Avisos aceptados:** un fallo de better-auth fuera de su router responde un 500 con `null` en vez de `problem+json`, sin test que lo cubra.
+- **Backlog:** añadida #142 `tooling-dependency-advisories` (parse5 y esbuild).
+- **Gate 2:** «merge» → PR. El PR #140 de Dependabot lo cierra el humano.

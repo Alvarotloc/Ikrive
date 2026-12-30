@@ -136,18 +136,19 @@ export const isOidcRequest = () => oidcRequest.getStore() === true;
 export const UNEXPECTED_AUTH_ERROR = 'Unexpected error';
 
 /**
- * Texts Better Auth 1.7.7 logs on the OIDC endpoints that are literals in its code. Any other is
+ * Texts Better Auth 1.7.16 logs on the OIDC endpoints that are literals in its code. Any other is
  * taken for one built with values of the request (`Invalid callbackURL: ${url}`).
  */
 const FIXED_AUTH_MESSAGES = new Set([
   UNEXPECTED_AUTH_ERROR,
-  // The callback (`api/routes/callback.mjs`).
+  // The callback (`api/routes/callback.mjs` and `oauth2/callback.mjs`).
   'INVALID_CALLBACK_REQUEST',
   'State not found',
   'Code not found',
   'OAuth provider not found',
   'OAuth issuer mismatch',
   'OAuth id_token nonce binding required but no expected nonce was found in state',
+  'Failed to validate authorization code',
   'Unable to get user info',
   'Unable to derive provider account identity',
   'No callback URL found',

@@ -25,6 +25,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - El export incluye los canales de correo, sin ninguna dirección. Una versión anterior rechaza un zip que tenga alguno.
 - El export incluye la `energy` de cada repostaje. Una versión anterior importa las cargas como combustible, **sin ningún aviso**. Un zip antiguo se sigue importando, con la energía que corresponde a cada vehículo.
 - Cambiar el tipo de combustible de un híbrido enchufable a uno que no admite la energía de alguno de sus repostajes responde `400` y no cambia nada: antes hay que corregir la `energy` de esos repostajes o borrarlos. El formulario del vehículo explica en el campo qué repostajes lo impiden.
+- Dependencias con vulnerabilidades conocidas actualizadas a versiones corregidas.
 
 ## [0.5.0] - 2026-12-17
 
