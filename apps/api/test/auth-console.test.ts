@@ -381,6 +381,50 @@ describe('console of Better Auth during the flow', () => {
     expect(consoleOutput()).not.toContain(new URL(url).searchParams.get('code'));
   });
 
+  // The router of Better Auth would write it whole to `console`, not to the logger.
+  it.each<[string, (url: string) => unknown]>([
+    [
+      'cause, inner errors and nested properties',
+      (url) =>
+        Object.assign(
+          new AggregateError([new Error(url)], `failed ${url}`, {
+            cause: Object.assign(new Error(`cause ${url}`), { input: url }),
+          }),
+          { request: { url, query: Object.fromEntries(new URL(url).searchParams) } },
+        ),
+    ],
+    [
+      'stack',
+      (url) => {
+        const error = new Error(`first ${url}`);
+        // Node writes the message in the stack when it is first read.
+        expect(error.stack).toContain(url);
+        error.message = 'replaced';
+        return error;
+      },
+    ],
+    ['thrown object', (url) => ({ message: url, input: url })],
+    ['thrown text', (url) => url],
+  ])('writes an unexpected error once and without the query: %s', async (_kind, build) => {
+    const { app, db, idp } = await createOidcApp();
+    const jar = new CookieJar();
+    const url = `${idp.authorize(await jar.start(app))}&device_id=${SECRET}`;
+    const select = db.select.bind(db);
+    vi.spyOn(db, 'select').mockImplementation(((fields: Record<string, unknown>) => {
+      if (fields && 'disabledAt' in fields) throw build(url);
+      return fields ? select(fields as never) : select();
+    }) as never);
+    calls = [];
+    const response = await jar.get(app, url);
+    expect(response.headers.location).toBe('/api/auth/oidc/complete?error=provider_error');
+    expect(calls).toHaveLength(1);
+    expect(entries()[0]).toMatch(/^Unexpected error/);
+    for (const value of new URL(url).searchParams.values()) {
+      expect(consoleOutput()).not.toContain(value);
+      expect(consoleOutput()).not.toContain(encodeURIComponent(value));
+    }
+  });
+
   it('does not mix concurrent requests of both kinds', async () => {
     const { app, idp } = await createOidcApp();
     const jar = new CookieJar();
