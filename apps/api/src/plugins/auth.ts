@@ -2,7 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
-import { type Auth, REQUEST_RESET_PATH, type SessionUser } from '../auth';
+import { type Auth, handleAuthRequest, REQUEST_RESET_PATH, type SessionUser } from '../auth';
 import { BadRequestError, ForbiddenError, UnauthorizedError } from '../lib/errors';
 import { withAuthLogging } from '../lib/logging';
 import { apiTokenFromHeader } from '../lib/tokens';
@@ -131,7 +131,7 @@ export default fp(
           headers: fromNodeHeaders(request.headers),
           body: request.body === undefined ? undefined : JSON.stringify(request.body),
         });
-        const handle = () => withAuthLogging(url.pathname, () => auth.handler(authRequest));
+        const handle = () => withAuthLogging(url.pathname, () => handleAuthRequest(auth, authRequest));
         const respond = () => (runTurn && url.pathname === OIDC_CALLBACK_PATH ? runTurn(handle) : handle());
         const response = await (url.pathname === REQUEST_RESET_PATH
           ? atLeast(REQUEST_RESET_MIN_MS, respond)
