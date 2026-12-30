@@ -26,7 +26,10 @@ function NewVehiclePage() {
         onSubmit={async (values) => {
           const vehicle = await create.mutateAsync(values);
           toast.success(t('vehicles.created'));
-          await navigate({ to: '/vehicles/$vehicleId', params: { vehicleId: vehicle.id } });
+          await navigate({
+            to: '/vehicles/$vehicleId/suggested-schedules',
+            params: { vehicleId: vehicle.id },
+          });
         }}
       />
     </div>

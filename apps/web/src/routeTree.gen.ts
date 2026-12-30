@@ -26,6 +26,7 @@ import { Route as AppVehiclesIndexRouteImport } from './routes/_app/vehicles/ind
 import { Route as AppVehiclesNewRouteImport } from './routes/_app/vehicles/new'
 import { Route as AppVehiclesVehicleIdIndexRouteImport } from './routes/_app/vehicles/$vehicleId/index'
 import { Route as AppVehiclesVehicleIdEditRouteImport } from './routes/_app/vehicles/$vehicleId/edit'
+import { Route as AppVehiclesVehicleIdSuggestedSchedulesRouteImport } from './routes/_app/vehicles/$vehicleId/suggested-schedules'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -113,6 +114,12 @@ const AppVehiclesVehicleIdEditRoute =
     path: '/vehicles/$vehicleId/edit',
     getParentRoute: () => AppRoute,
   } as any)
+const AppVehiclesVehicleIdSuggestedSchedulesRoute =
+  AppVehiclesVehicleIdSuggestedSchedulesRouteImport.update({
+    id: '/vehicles/$vehicleId/suggested-schedules',
+    path: '/vehicles/$vehicleId/suggested-schedules',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -130,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/vehicles/new': typeof AppVehiclesNewRoute
   '/vehicles/': typeof AppVehiclesIndexRoute
   '/vehicles/$vehicleId/edit': typeof AppVehiclesVehicleIdEditRoute
+  '/vehicles/$vehicleId/suggested-schedules': typeof AppVehiclesVehicleIdSuggestedSchedulesRoute
   '/vehicles/$vehicleId/': typeof AppVehiclesVehicleIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -148,6 +156,7 @@ export interface FileRoutesByTo {
   '/vehicles/new': typeof AppVehiclesNewRoute
   '/vehicles': typeof AppVehiclesIndexRoute
   '/vehicles/$vehicleId/edit': typeof AppVehiclesVehicleIdEditRoute
+  '/vehicles/$vehicleId/suggested-schedules': typeof AppVehiclesVehicleIdSuggestedSchedulesRoute
   '/vehicles/$vehicleId': typeof AppVehiclesVehicleIdIndexRoute
 }
 export interface FileRoutesById {
@@ -168,6 +177,7 @@ export interface FileRoutesById {
   '/_app/vehicles/new': typeof AppVehiclesNewRoute
   '/_app/vehicles/': typeof AppVehiclesIndexRoute
   '/_app/vehicles/$vehicleId/edit': typeof AppVehiclesVehicleIdEditRoute
+  '/_app/vehicles/$vehicleId/suggested-schedules': typeof AppVehiclesVehicleIdSuggestedSchedulesRoute
   '/_app/vehicles/$vehicleId/': typeof AppVehiclesVehicleIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -188,6 +198,7 @@ export interface FileRouteTypes {
     | '/vehicles/new'
     | '/vehicles/'
     | '/vehicles/$vehicleId/edit'
+    | '/vehicles/$vehicleId/suggested-schedules'
     | '/vehicles/$vehicleId/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -206,6 +217,7 @@ export interface FileRouteTypes {
     | '/vehicles/new'
     | '/vehicles'
     | '/vehicles/$vehicleId/edit'
+    | '/vehicles/$vehicleId/suggested-schedules'
     | '/vehicles/$vehicleId'
   id:
     | '__root__'
@@ -225,6 +237,7 @@ export interface FileRouteTypes {
     | '/_app/vehicles/new'
     | '/_app/vehicles/'
     | '/_app/vehicles/$vehicleId/edit'
+    | '/_app/vehicles/$vehicleId/suggested-schedules'
     | '/_app/vehicles/$vehicleId/'
   fileRoutesById: FileRoutesById
 }
@@ -360,6 +373,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppVehiclesVehicleIdEditRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/vehicles/$vehicleId/suggested-schedules': {
+      id: '/_app/vehicles/$vehicleId/suggested-schedules'
+      path: '/vehicles/$vehicleId/suggested-schedules'
+      fullPath: '/vehicles/$vehicleId/suggested-schedules'
+      preLoaderRoute: typeof AppVehiclesVehicleIdSuggestedSchedulesRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -372,6 +392,7 @@ interface AppRouteChildren {
   AppVehiclesNewRoute: typeof AppVehiclesNewRoute
   AppVehiclesIndexRoute: typeof AppVehiclesIndexRoute
   AppVehiclesVehicleIdEditRoute: typeof AppVehiclesVehicleIdEditRoute
+  AppVehiclesVehicleIdSuggestedSchedulesRoute: typeof AppVehiclesVehicleIdSuggestedSchedulesRoute
   AppVehiclesVehicleIdIndexRoute: typeof AppVehiclesVehicleIdIndexRoute
 }
 
@@ -384,6 +405,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppVehiclesNewRoute: AppVehiclesNewRoute,
   AppVehiclesIndexRoute: AppVehiclesIndexRoute,
   AppVehiclesVehicleIdEditRoute: AppVehiclesVehicleIdEditRoute,
+  AppVehiclesVehicleIdSuggestedSchedulesRoute:
+    AppVehiclesVehicleIdSuggestedSchedulesRoute,
   AppVehiclesVehicleIdIndexRoute: AppVehiclesVehicleIdIndexRoute,
 }
 
