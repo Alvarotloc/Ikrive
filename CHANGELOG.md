@@ -16,6 +16,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Las cargas de un híbrido enchufable que quedaron apuntadas como combustible se corrigen al editar el repostaje: marca **Carga eléctrica** y guarda; la cantidad y los precios se conservan.
 - Las estadísticas de un híbrido enchufable separan en `byEnergy` el consumo, el gasto y el coste por distancia del combustible y de las cargas. `consumption` y `consumptionBySegment` son los del combustible, y los importes `fuel` suman ambos. En los demás vehículos `byEnergy` es `null`.
 - Al importar un CSV en un híbrido enchufable, los repostajes eléctricos de Drivvo y los ficheros con `sourceUnits.quantity: "kwh"` se guardan como cargas.
+- **Mantenimientos sugeridos:** al crear un vehículo, y desde **Ver sugerencias** en *Próximos mantenimientos* de su ficha, se ofrece una lista de reglas (aceite, filtros, frenos, neumáticos, ITV…) según el tipo de vehículo y el combustible. Ninguna viene marcada y el paso se puede omitir; antes de añadirlas se pueden cambiar los intervalos y la última vez que se hizo, que si se deja vacía cuenta desde hoy. Los intervalos son orientativos: manda siempre el manual del fabricante. En servidor y en el modo «En este teléfono».
 - `GET /api/config` indica en `emailEnabled` si el servidor puede enviar correo, y `GET /api/public/auth-config`, en `passwordReset`, si se puede recuperar la contraseña.
 
 ### Changed
