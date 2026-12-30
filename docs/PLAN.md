@@ -316,6 +316,7 @@ Sin orden fijo, antes del cierre:
 - `password-change-session-race`: que un login simultáneo con la contraseña antigua no sobreviva a cambiarla o restablecerla.
 - `signup-account-enumeration`: que el registro cerrado no revele si un correo tiene cuenta.
 - `csv-import-energy`: elegir entre combustible y carga al importar un CSV en un híbrido enchufable. Va después de `plug-in-hybrid-web`.
+- `security-dependency-updates`: actualizar las dependencias con alertas de seguridad (`better-auth`, `es-toolkit`, `tar` y `minimatch`).
 
 **Fuera de la fase:**
 - Candidatas para la fase 12: compartir vehículos entre usuarios (cambia la autorización por propiedad en toda la API), adjuntos en otros gastos, 2FA y gestión de neumáticos.
