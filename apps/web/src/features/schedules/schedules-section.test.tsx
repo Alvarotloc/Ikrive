@@ -1,4 +1,11 @@
 import { DEFAULT_USER_SETTINGS, type MaintenanceSchedule, type VehicleStatus } from '@ikrive/shared';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
 import { screen, within } from '@testing-library/react';
 import { Suspense } from 'react';
 import { Toaster, toast } from 'sonner';
@@ -67,12 +74,27 @@ function setup(
     'GET /settings': { body: { ...DEFAULT_USER_SETTINGS, distanceUnit } },
     ...routes,
   });
+  // An in-memory router: the section links to the suggestions.
+  const rootRoute = createRootRoute();
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path: '/',
+        component: () => (
+          <Suspense fallback={null}>
+            <SchedulesSection vehicle={{ id: 'v1', status, name: 'Clio', make: 'Renault', model: 'Clio' }} />
+          </Suspense>
+        ),
+      }),
+      createRoute({ getParentRoute: () => rootRoute, path: '/vehicles/$vehicleId/suggested-schedules' }),
+    ]),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  });
   const rendered = renderWithProviders(
     <>
       <Toaster />
-      <Suspense fallback={null}>
-        <SchedulesSection vehicle={{ id: 'v1', status, name: 'Clio', make: 'Renault', model: 'Clio' }} />
-      </Suspense>
+      <RouterProvider router={router} />
     </>,
   );
   return { fetchMock, ...rendered };
@@ -205,6 +227,23 @@ describe('SchedulesSection', () => {
     expect(screen.queryByRole('button', { name: 'Añadir regla' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Editar «Cambio de aceite»' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Eliminar «Cambio de aceite»' })).toBeInTheDocument();
+  });
+
+  it('links to the suggestions only for active vehicles', async () => {
+    const active = setup({ 'GET /vehicles/v1/schedules': { body: [] } });
+
+    expect(await screen.findByRole('link', { name: 'Ver sugerencias' })).toHaveAttribute(
+      'href',
+      '/vehicles/v1/suggested-schedules',
+    );
+    active.unmount();
+
+    for (const status of ['archived', 'sold'] as const) {
+      const { unmount } = setup({ 'GET /vehicles/v1/schedules': { body: [oil] } }, { status });
+      expect(await screen.findByText('Cambio de aceite')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Ver sugerencias' }), status).not.toBeInTheDocument();
+      unmount();
+    }
   });
 
   it('opens the form prefilled when editing a schedule', async () => {

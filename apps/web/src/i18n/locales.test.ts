@@ -16,6 +16,7 @@ import {
   NOTIFICATION_CHANNEL_TYPES,
   NOTIFICATION_TYPES,
   OIDC_ERROR_CODES,
+  SCHEDULE_TEMPLATE_KEYS,
 } from '@ikrive/shared';
 import { describe, expect, it } from 'vitest';
 import { DECIMAL_SEPARATOR_KEYS } from '@/features/csv-import/wizard';
@@ -80,6 +81,25 @@ describe('locales', () => {
       expect(spanish, key).toEqual(expect.stringMatching(/\S/));
       expect(english, key).toEqual(expect.stringMatching(/\S/));
       expect(english, key).not.toBe(spanish);
+    }
+  });
+
+  it('has the suggested maintenance texts in both languages', () => {
+    for (const locale of [es, en]) {
+      expect(Object.keys(locale.schedules.templates)).toEqual([...SCHEDULE_TEMPLATE_KEYS]);
+      const { templates, templateHints, suggestions } = locale.schedules;
+      expect(Object.keys(templateHints)).toEqual(['timing_belt', 'drive_chain', 'inspection']);
+      for (const [key, text] of Object.entries({ ...templates, ...templateHints, ...suggestions })) {
+        expect(text, key).toEqual(expect.stringMatching(/\S/));
+      }
+    }
+    expect(es.schedules.templates.battery).toBe('Revisión de la batería de 12 V');
+    expect(en.schedules.templates.battery).toBe('12 V battery check');
+    for (const section of ['templates', 'templateHints', 'suggestions'] as const) {
+      const english: Record<string, string> = en.schedules[section];
+      for (const [key, text] of Object.entries(es.schedules[section])) {
+        expect(english[key], key).not.toBe(text);
+      }
     }
   });
 
