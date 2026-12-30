@@ -13,6 +13,7 @@ export * from './domain/reminders';
 export * from './domain/report-shares';
 export * from './domain/sale-report';
 export * from './domain/sale-report-fonts';
+export * from './domain/schedule-templates';
 export * from './domain/schedules';
 export * from './domain/stats';
 export * from './domain/vehicle-identifiers';
